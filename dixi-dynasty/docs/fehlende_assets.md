@@ -1,85 +1,128 @@
-# Fehlende Assets
+# Bilder für den realistischen Look
 
-Der Ordner `assets/` ist leer. Darum wird **alles** im Spiel im Code gezeichnet
-(einfache Formen mit dicken Umrissen) und alle Sounds werden im Code erzeugt.
-Das Spiel ist so komplett spielbar. Diese Liste zeigt, was später durch echte
-Grafiken und Sounds ersetzt werden kann.
+**Stil:** realistisch und ernst, wie echte Fotos. Keine Comic-Grafik.
+**Ansicht:** Seitenansicht, also Kamera auf Augenhöhe. Die Dixis stehen in
+einer Reihe, die Menschen laufen davor.
 
-Wenn ein Asset da ist, wird nur die jeweilige Zeichenfunktion ausgetauscht
-(z. B. `_draw()` → `Sprite2D`). Spiel-Logik und Daten bleiben gleich.
+Das Spiel lädt die Bilder **automatisch** aus `assets/sprites/`. Fehlt ein
+Bild, zeichnet es den alten Platzhalter. Man kann also Bild für Bild
+austauschen. Größen und Perspektive stehen in `data/art.json`.
 
-## Grafik – Spielwelt (Draufsicht, leicht von schräg oben)
+## Regeln für alle Bilder
+- Format **PNG**.
+- Figuren und Objekte mit **transparentem Hintergrund**. Leere Ränder sind
+  egal, das Spiel schneidet sie selbst ab.
+- **Füße bzw. Boden genau unten** im Bild.
+- Alle Personen **schauen nach rechts**. Das Spiel spiegelt sie, wenn sie
+  nach links laufen.
+- Mindestens **1024 px hoch**.
+- Gleiches Licht überall: Tageslicht, später Nachmittag, Sonne von links.
+- Damit die Hauptfigur in allen Posen gleich aussieht: zuerst `player_idle`
+  erzeugen. Dieses Bild dann bei allen anderen Posen als
+  **Referenzbild** mitgeben. Beim Mitarbeiter genauso.
 
-| Asset | Größe (ca.) | Wo im Code | Hinweise |
-|---|---|---|---|
-| Dixi, 4 Dreckstufen (sauber, benutzt, voll, Biohazard) | 150×210 px | `scripts/view/dixi_view.gd` | Tür offen und zu. Farbe am besten neutral, damit sie im Code eingefärbt werden kann |
-| Dreck-Spritzer und Fliegen | 16–40 px | `dixi_view.gd` | Mehrere Varianten |
-| Spielfigur | 64×110 px | `scripts/view/person_painter.gd` | Laufen, Putzen, Kotzen, Rutschen, Rauchen, im Dixi |
-| Masken auf dem Kopf (OP-Maske, Baumarkt, Militär, Astronautenhelm) | 50×50 px | `person_painter.gd` | Als eigene Ebene über dem Kopf |
-| Werkzeug in der Hand (Bürste, Schrubber, Hochdruckreiniger, Saugwagen) | 40×40 px | `person_painter.gd` | |
-| Mitarbeiter | wie Spielfigur | `person_painter.gd` | Mit Helm, mehrere Farben |
-| Festbesucher (5–8 Varianten) | wie Spielfigur | `scripts/view/guest_view.gd` | Pipi-Tanz beim Warten |
-| Pipi-Pfütze | 60×40 px | `scripts/view/puddle_view.gd` | |
-| Hintergrund Dorffest | 1920×1080 | `scripts/view/festival_background.gd` | Wiese, Zaun, Maibaum, Bäume, Wimpelkette, Bierzelt, Schild |
-| Bierbank, Heuballen, Mülltonne | 100–300 px | `scripts/view/props.gd` | |
-| Partikel: Schaum, Kotze, Rauch, Funkeln, Münze | 8–24 px | `scripts/view/fx.gd` | |
+**Grund-Prompt** (an jeden Prompt unten anhängen):
+> photorealistic, real photograph, full body, side view facing right,
+> isolated on transparent background, natural daylight from the left,
+> 50mm lens, sharp focus, no text, no watermark
 
-## Grafik – Oberfläche
+## Liste (Phase 1: Dorffest)
 
-| Asset | Wo im Code | Hinweise |
-|---|---|---|
-| Icons für Shop und Knöpfe (Werkzeuge, Masken, Seife, Turnschuhe, Gummistiefel, Kippen, Trinkgeldglas, Freibier, Duftbaum, Mitarbeiter, Kippe, Pipi, Kacka, Menü, Pokal) | `scripts/ui/item_icon.gd` | 128×128 px, mit Umriss |
-| Münze (Geld-Anzeige) | `scripts/ui/hud.gd` | |
-| Smiley der Gestank-Leiste (5 Stimmungen) | `scripts/ui/action_bar.gd` | |
-| Panels und Knöpfe (9-Slice) | `scripts/ui/ui_theme.gd` | Im Moment sind es abgerundete `StyleBoxFlat` |
-| Spiel-Icon / Steam-Kapselbilder | `icon.svg` | Im Moment ein Platzhalter-Dixi |
-| Maskottchen im Hauptmenü | `scripts/ui/main_menu.gd` | |
+### Umgebung
+| Datei | Inhalt / Prompt |
+|---|---|
+| `bg_village_fest.png` (1920×1080, ohne Transparenz) | German village fair on a meadow, eye-level wide shot, beer tent with blue-white stripes on the left, maypole, bunting, wooden fence, trees, empty trampled grass area in the middle for portable toilets, late afternoon sun |
+| `menu_bg.png` (optional) | Row of blue portable toilets at a German village fair, dramatic evening light, cinematic |
+| `prop_beer_table.png` (optional) | German beer garden table with benches and beer mugs |
+| `prop_hay.png`, `prop_bin.png` (optional) | Hay bale; green plastic wheelie bin |
+
+### Dixis (Mobiltoilette, Front, Tür zu)
+| Datei | Prompt |
+|---|---|
+| `dixi_0.png` | Clean blue portable toilet cabin, front view, door closed, brand-new plastic |
+| `dixi_1.png` | Same portable toilet, slightly used, some dirt and footprints at the bottom |
+| `dixi_2.png` | Same portable toilet, dirty, stains, muddy, toilet paper stuck on the door |
+| `dixi_3.png` | Same portable toilet, extremely filthy, grime, stains, flies, overflowing feel |
+| `dixi_open.png` | Same portable toilet, door wide open, inside visible |
+
+### Hauptfigur (junger Mann, Arbeitskleidung, rote Kappe, Gummihandschuhe)
+| Datei | Pose |
+|---|---|
+| `player_idle.png` | standing relaxed, holding a toilet brush |
+| `player_walk1.png`, `player_walk2.png` | walking, left leg forward / right leg forward |
+| `player_clean.png` | scrubbing forward with a brush, bent slightly |
+| `player_puke.png` | bent over, vomiting (nicht eklig zeigen, nur die Pose) |
+| `player_slip.png` | slipping on a wet floor, falling backwards |
+| `player_smoke.png` | standing, smoking a cigarette, relieved |
+| `player_m1_….png` | dieselben 7 Posen, mit OP-Maske (surgical mask) |
+
+### Mitarbeiter (Mann mit gelbem Bauhelm und Warnweste)
+`worker_idle`, `worker_walk1`, `worker_walk2`, `worker_clean`,
+`worker_puke`, `worker_slip`, `worker_smoke`. Optional `worker_m1_…` mit
+OP-Maske.
+
+### Festbesucher (6 verschiedene Personen, Freizeitkleidung)
+| Datei | Pose |
+|---|---|
+| `guest_1.png` … `guest_6.png` | standing, normal festival outfit (Tracht, T-Shirt, Lederhose …) |
+| `guest_1_wait.png` … (optional) | the same person, legs crossed, urgently needing a toilet |
+
+### Sonstiges
+| Datei | Inhalt |
+|---|---|
+| `puddle.png` | small yellow puddle on grass, top-down, transparent |
+
+### Icons (quadratisch, 512×512, transparent, Produktfoto)
+`icon_brush`, `icon_scrubber`, `icon_pressure_washer`, `icon_vacuum_truck`,
+`icon_op_mask`, `icon_respirator`, `icon_gas_mask`, `icon_space_helmet`,
+`icon_soap`, `icon_sneakers`, `icon_boots`, `icon_cigs` (Kippenschachtel),
+`icon_cig` (eine Kippe), `icon_jar` (Trinkgeldglas), `icon_beer`,
+`icon_tree` (Duftbaum), `icon_worker`, `icon_pee`, `icon_poop`,
+`icon_stench`, `icon_coin`, `icon_trophy`, `icon_lock`
+
+Prompt-Beispiel:
+> product photo of a yellow rubber boot, studio lighting, isolated on
+> transparent background, no text
+
+## Umfang und Kosten
+Phase 1 braucht etwa **60–70 Bilder**. Mit Fehlversuchen sind es rund 100
+Generierungen.
+
+Bei Higgsfield kostet ein Bild etwa 1,25 Credits (GPT Image, hohe Qualität,
+transparent). Der Hintergrund kostet etwa 1,75 Credits. Insgesamt also grob
+**100–130 Credits**.
 
 ## Schrift
+Die eingebaute Godot-Schrift ist sachlich genug. Wer will, kann eine
+OFL-Schrift wie **Inter** oder **Barlow** nach `assets/fonts/` legen und sie in
+`UiTheme.main_font()` laden.
 
-Im Moment wird die eingebaute Godot-Schrift (fett gemacht) benutzt. Empfehlung:
-eine runde, freundliche Schrift mit **OFL-Lizenz** (frei auch für Steam):
+## Sounds und Musik (noch synthetisch)
+Für den realistischen Look wären echte Aufnahmen besser.
 
-- **Fredoka** oder **Baloo 2** für Überschriften und Zahlen
-- **Nunito** für Fließtext
-
-Einbau: Datei nach `assets/fonts/` legen und in `UiTheme.main_font()` laden.
-
-## Sounds (im Moment synthetisch erzeugt)
-
-Alle in `scripts/audio/sfx_library.gd`:
+Effekte (`scripts/audio/sfx_library.gd`):
 
 | ID | Wofür |
 |---|---|
 | click, hover | Knöpfe |
-| scrub | Putzen (läuft wiederholt) |
-| coin, cash | Geld bekommen, etwas kaufen |
-| puke, gag | Kotzen, Würgen bei viel Gestank |
+| scrub | Schrubben |
+| coin, cash | Geld bekommen, kaufen |
+| puke, gag | Kotzen, Würgen |
 | slip | Ausrutschen |
-| lighter | Kippe anzünden |
+| lighter | Feuerzeug |
 | pee, fart | Pissen, Kacken |
-| door | Dixi-Tür |
+| door | Plastiktür |
 | level_up | Mitarbeiter steigt auf |
-| goal, achievement | Ziel erreicht, Erfolg freigeschaltet |
+| goal, achievement | Ziel, Erfolg |
 | deny | Zu wenig Geld |
 | pop, sparkle | Dixi sauber |
-| tick | Fortschritt, Countdown |
-| welcome | Willkommen-zurück-Fenster |
+| tick | Fortschritt |
+| welcome | Willkommen zurück |
 | whoosh | Fenster und Szenenwechsel |
 
-Zusätzlich fehlen (wären schön):
+Dazu wären gut:
+- Hintergrund-Geräusche vom Fest: Stimmen, Blasmusik aus dem Zelt
+- Fliegen-Summen
 
-- Hintergrund-Geräusche vom Fest: Stimmen, Blasmusik aus der Ferne, Vögel
-- Fliegen-Summen nahe bei dreckigen Dixis
-
-## Musik
-
-`scripts/audio/music_synth.gd` erzeugt beim Start einen kleinen Walzer in F-Dur
-(Blasmusik-Stil). Gewünscht wäre eine echte, lizenzfreie Loop-Musik pro Ort:
-
-- Dorffest: Blasmusik oder Polka
-- Baustelle: Radio-Rock
-- Stadtfest: Schlager
-- Festival: Elektro
-- Biogas: Ambient
-- Ende: Yacht-Jazz
+Musik (`scripts/audio/music_synth.gd`): eine echte Blasmusik-Aufnahme
+(lizenzfrei) statt des erzeugten Walzers.

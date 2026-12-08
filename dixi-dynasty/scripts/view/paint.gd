@@ -74,11 +74,12 @@ static func line(ci: CanvasItem, a: Vector2, b: Vector2, color: Color, width: fl
 ## Fortschrittsbalken (Welt-Overlays).
 static func bar(ci: CanvasItem, center: Vector2, width: float, height: float, ratio: float, fill: Color) -> void:
 	var r := Rect2(center - Vector2(width, height) * 0.5, Vector2(width, height))
-	rrect(ci, r, height * 0.5, Color("3d3346"), 3.0)
+	# Schlichter Balken: dunkler, halbtransparenter Hintergrund, kein Comic-Rand.
+	rrect(ci, r.grow(2.0), 4.0, Color(0, 0, 0, 0.6), 0.0)
 	if ratio > 0.01:
-		var inner := Rect2(r.position + Vector2(3, 3), Vector2(maxf(height - 6.0, (width - 6.0) * clampf(ratio, 0.0, 1.0)), height - 6.0))
-		rrect(ci, inner, (height - 6.0) * 0.5, fill, 0.0)
-		ci.draw_rect(Rect2(inner.position + Vector2(4, 2), Vector2(maxf(0.0, inner.size.x - 8.0), 3)), Color(1, 1, 1, 0.35))
+		var inner := Rect2(r.position, Vector2(width * clampf(ratio, 0.0, 1.0), height))
+		rrect(ci, inner, 3.0, fill, 0.0)
+		ci.draw_rect(Rect2(inner.position, Vector2(inner.size.x, height * 0.35)), Color(1, 1, 1, 0.18))
 
 
 ## Kleine Fliege (für dreckige Dixis).

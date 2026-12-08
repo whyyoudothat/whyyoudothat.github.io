@@ -57,7 +57,7 @@ func setup(p_world: World, p_view: WorldView) -> void:
 	add_child(_actions)
 	_hint = UiTheme.outlined_label("", 26, Color.WHITE, 0)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.add_theme_stylebox_override("normal", UiTheme.box(Color(0.17, 0.13, 0.2, 0.82), 20, 0, UiTheme.INK, 0, 18))
+	_hint.add_theme_stylebox_override("normal", UiTheme.box(Color(0.17, 0.13, 0.2, 0.82), 20, 0, UiTheme.TEXT, 0, 18))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_hint)
 	_toasts = VBoxContainer.new()
@@ -78,7 +78,7 @@ func _build_money() -> void:
 	_money_panel = PanelContainer.new()
 	_money_panel.position = Vector2(16, 14)
 	_money_panel.custom_minimum_size = Vector2(400, 0)
-	_money_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CREAM, 22, 5, UiTheme.INK, 7, 16))
+	_money_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, 22, 5, UiTheme.TEXT, 7, 16))
 	_money_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_money_panel)
 	var row := HBoxContainer.new()
@@ -91,9 +91,9 @@ func _build_money() -> void:
 	row.add_child(col)
 	_money_label = Juice.label("", 52)
 	col.add_child(_money_label)
-	_rate_label = Juice.label("", 20, Color("4f8a38"))
+	_rate_label = Juice.label("", 20, Color("7bd88f"))
 	col.add_child(_rate_label)
-	_location_label = Juice.label("", 18, Color("8a7a90"))
+	_location_label = Juice.label("", 18, UiTheme.TEXT_MUTED)
 	col.add_child(_location_label)
 
 
@@ -196,8 +196,8 @@ func _on_achievement(id: String) -> void:
 
 func show_toast(text: String, kind: String = "info") -> void:
 	var panel := PanelContainer.new()
-	var bg := UiTheme.CREAM if kind != "achievement" else Color("fff0b3")
-	panel.add_theme_stylebox_override("panel", UiTheme.box(bg, 18, 4, UiTheme.INK, 6, 14))
+	var bg := UiTheme.PANEL if kind != "achievement" else Color("2b2616")
+	panel.add_theme_stylebox_override("panel", UiTheme.box(bg, 18, 4, UiTheme.TEXT, 6, 14))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -207,7 +207,7 @@ func show_toast(text: String, kind: String = "info") -> void:
 	col.add_theme_constant_override("separation", 0)
 	row.add_child(col)
 	if kind == "achievement":
-		col.add_child(Juice.label(tr("TOAST_ACHIEVEMENT"), 16, Color("c08a00")))
+		col.add_child(Juice.label(tr("TOAST_ACHIEVEMENT"), 16, UiTheme.GOLD_TEXT))
 	var l := Juice.label(text, 22)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(340, 0)

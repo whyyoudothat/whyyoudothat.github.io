@@ -17,7 +17,12 @@ var _scrub_timer: float = 0.0
 
 func setup(p_world: World) -> void:
 	world = p_world
-	add_child(FestivalBackground.new())
+	var loc_id := str(world.data.location(world.state.location).get("id", "village_fest"))
+	var real_bg := RealBackground.try_make("bg_" + loc_id)
+	if real_bg != null:
+		add_child(real_bg)
+	else:
+		add_child(FestivalBackground.new())
 	_ground = Node2D.new()
 	add_child(_ground)
 	_ysort = Node2D.new()
@@ -34,10 +39,15 @@ func setup(p_world: World) -> void:
 	_add_actor_view(world.player)
 	for w in world.workers:
 		_add_actor_view(w)
-	_ysort.add_child(Prop.make(Prop.Kind.BEER_TABLE, Vector2(700, 985)))
-	_ysort.add_child(Prop.make(Prop.Kind.BEER_TABLE, Vector2(1080, 985)))
-	_ysort.add_child(Prop.make(Prop.Kind.HAY, Vector2(1360, 520)))
-	_ysort.add_child(Prop.make(Prop.Kind.BIN, Vector2(1170, 420)))
+	# Deko: echtes Bild, falls vorhanden. Mit echtem Hintergrund ohne Deko-Bild entfällt
+	# der Comic-Platzhalter (die Deko ist dann meist schon im Hintergrundbild).
+	for pr: Array in [[Prop.Kind.BEER_TABLE, Vector2(700, 985)], [Prop.Kind.BEER_TABLE, Vector2(1080, 985)],
+			[Prop.Kind.HAY, Vector2(1360, 520)], [Prop.Kind.BIN, Vector2(1170, 420)]]:
+		var prop := Prop.make(int(pr[0]), pr[1])
+		if real_bg == null or prop.has_real_art():
+			_ysort.add_child(prop)
+		else:
+			prop.free()
 	_connect_world()
 
 

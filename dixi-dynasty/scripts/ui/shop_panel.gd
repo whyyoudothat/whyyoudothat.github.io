@@ -19,7 +19,7 @@ var _refresh: float = 0.0
 
 func setup(p_world: World) -> void:
 	world = p_world
-	add_theme_stylebox_override("panel", UiTheme.box(Color("f7e7c9"), 26, 5, UiTheme.INK, 0, 16))
+	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, 6, 1, UiTheme.TEXT, 0, 16))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	add_child(v)
@@ -35,8 +35,8 @@ func setup(p_world: World) -> void:
 	burger.position = Vector2(10, 6)
 	menu.add_child(burger)
 	menu.focus_mode = Control.FOCUS_NONE
-	menu.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.CREAM))
-	menu.add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE))
+	menu.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL))
+	menu.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PANEL_HOVER))
 	menu.add_theme_font_size_override("font_size", 34)
 	Juice.button(menu)
 	menu.pressed.connect(func() -> void:
@@ -53,12 +53,14 @@ func setup(p_world: World) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 54)
 		b.add_theme_font_size_override("font_size", 21)
-		for fc: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
-			b.add_theme_color_override(fc, UiTheme.INK)
-		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.CREAM_DARK, 14, 4, UiTheme.INK, 3, 6))
-		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.CREAM, 14, 4, UiTheme.INK, 3, 6))
-		b.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.GOLD, 14, 4, UiTheme.INK, 3, 6))
-		b.add_theme_stylebox_override("hover_pressed", UiTheme.box(UiTheme.GOLD, 14, 4, UiTheme.INK, 3, 6))
+		for fc: String in ["font_color", "font_hover_color", "font_focus_color"]:
+			b.add_theme_color_override(fc, UiTheme.TEXT)
+		for fc: String in ["font_pressed_color", "font_hover_pressed_color"]:
+			b.add_theme_color_override(fc, Color("15191c"))
+		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_2, 14, 4, UiTheme.TEXT, 3, 6))
+		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PANEL, 14, 4, UiTheme.TEXT, 3, 6))
+		b.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.GOLD, 14, 4, UiTheme.TEXT, 3, 6))
+		b.add_theme_stylebox_override("hover_pressed", UiTheme.box(UiTheme.GOLD, 14, 4, UiTheme.TEXT, 3, 6))
 		var cat: String = TABS[i]
 		b.pressed.connect(func() -> void:
 			Audio.play("pop", 0.05, -4.0)
@@ -67,7 +69,7 @@ func setup(p_world: World) -> void:
 		tabs.add_child(b)
 		_tab_buttons.append(b)
 		var badge := UiTheme.outlined_label("", 18, Color.WHITE, 0)
-		badge.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.RED, 12, 3, UiTheme.INK, 0, 6))
+		badge.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.RED, 12, 3, UiTheme.TEXT, 0, 6))
 		badge.position = Vector2(-6, -12)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(badge)

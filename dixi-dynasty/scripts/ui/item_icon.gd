@@ -20,10 +20,19 @@ func set_icon(p_icon: String) -> void:
 	queue_redraw()
 
 
+## Name des echten Icons: "tool:scrubber" → icon_scrubber, "soap" → icon_soap.
+static func art_id(p_icon: String) -> String:
+	return "icon_" + (p_icon.get_slice(":", 1) if p_icon.contains(":") else p_icon)
+
+
 func _draw() -> void:
+	var tex := Art.tex(art_id(icon), size.y * 2.0) if icon != "" else null
+	if tex != null:
+		_draw_real(tex)
+		return
 	var s := size.x / 72.0
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(s, s))
-	Paint.circle(self, Vector2(36, 36), 33, Color("f3e2c3") if not dim else Color("d6d0c4"), 3.5)
+	Paint.circle(self, Vector2(36, 36), 33, Color("3a4249") if not dim else Color("2a2f34"), 2.0, Color(1, 1, 1, 0.15))
 	var c := Vector2(36, 38)
 	match icon.get_slice(":", 0):
 		"soap":
@@ -104,6 +113,22 @@ func _draw() -> void:
 		for i in 25:
 			var a := -PI / 2.0 + TAU * pie * float(i) / 24.0
 			pts.append(Vector2(36, 36) + Vector2(cos(a), sin(a)) * 33.0)
+		draw_colored_polygon(pts, pie_color)
+
+
+func _draw_real(tex: Texture2D) -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	var ts := Vector2(tex.get_size())
+	var k := minf(size.x / ts.x, size.y / ts.y) * 0.92
+	var d := ts * k
+	var tint := Color(0.55, 0.55, 0.55) if dim else Color.WHITE
+	draw_texture_rect(tex, Rect2(r.get_center() - d / 2.0, d), false, tint)
+	if pie > 0.0:
+		var c := r.get_center()
+		var pts := PackedVector2Array([c])
+		for i in 25:
+			var a := -PI / 2.0 + TAU * pie * float(i) / 24.0
+			pts.append(c + Vector2(cos(a), sin(a)) * size.x * 0.46)
 		draw_colored_polygon(pts, pie_color)
 
 

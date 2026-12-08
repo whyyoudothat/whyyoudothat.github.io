@@ -24,6 +24,9 @@ godot --headless -s res://tools/flow_test.gd
 godot --headless -s res://tools/balance_sim.gd -- --minutes=50
 ```
 
+Echte Bilder: PNGs nach `assets/sprites/` legen (Namen und Prompts in
+`docs/fehlende_assets.md`). Das Spiel benutzt sie automatisch.
+
 Mehr dazu: `docs/plan.md`, `docs/balancing.md`, `docs/fehlende_assets.md`.
 
 Spielstand (Windows): `%APPDATA%\Godot\app_userdata\Dixi Dynasty\`

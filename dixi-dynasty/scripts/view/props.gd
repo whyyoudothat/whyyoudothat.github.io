@@ -14,7 +14,22 @@ static func make(p_kind: int, at: Vector2) -> Prop:
 	return p
 
 
+const ART_IDS: Array[String] = ["beer_table", "hay", "bin"]
+
+
+func has_real_art() -> bool:
+	return Art.has("prop_" + ART_IDS[kind])
+
+
 func _draw() -> void:
+	var id: String = ART_IDS[kind]
+	var h: float = float(Art.cfg().get("prop_heights", {}).get(id, 100.0)) * Art.depth_scale(position.y)
+	var tex := Art.tex("prop_" + id, h * 1.2)
+	if tex != null:
+		var w := h * float(tex.get_width()) / float(tex.get_height())
+		Art.soft_shadow(self, Vector2(0, 2), w * 0.5, 14)
+		Art.draw_feet(self, tex, h, Transform2D.IDENTITY)
+		return
 	match kind:
 		Kind.BEER_TABLE:
 			Paint.shadow(self, Vector2(0, 4), 150, 22)

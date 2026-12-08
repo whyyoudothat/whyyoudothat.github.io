@@ -14,11 +14,11 @@ var _refresh: float = 0.0
 func setup(p_world: World) -> void:
 	world = p_world
 	custom_minimum_size = Vector2(700, 0)
-	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CREAM, 22, 5, UiTheme.INK, 7, 16))
+	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, 22, 5, UiTheme.TEXT, 7, 16))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	add_child(v)
-	_header = Juice.label("", 18, Color("c08a00"))
+	_header = Juice.label("", 18, UiTheme.GOLD_TEXT)
 	_header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_header)
 	_text = Juice.label("", 30)
@@ -34,9 +34,9 @@ func setup(p_world: World) -> void:
 	_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_bar)
-	_count = Juice.label("", 20, Color("6a5a70"))
+	_count = Juice.label("", 20, UiTheme.TEXT_MUTED)
 	row.add_child(_count)
-	_hint = Juice.label("", 18, Color("6a5a70"))
+	_hint = Juice.label("", 18, UiTheme.TEXT_MUTED)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_hint)

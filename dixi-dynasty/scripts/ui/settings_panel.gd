@@ -36,8 +36,8 @@ func _ready() -> void:
 	_fullscreen.button_pressed = Settings.fullscreen
 	_fullscreen.focus_mode = Control.FOCUS_NONE
 	_fullscreen.custom_minimum_size = Vector2(220, 56)
-	_fullscreen.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.CREAM_DARK))
-	_fullscreen.add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE))
+	_fullscreen.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_2))
+	_fullscreen.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PANEL_HOVER))
 	_fullscreen.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.GREEN))
 	_fullscreen.add_theme_stylebox_override("hover_pressed", UiTheme.box(UiTheme.GREEN_HOVER))
 	Juice.button(_fullscreen)

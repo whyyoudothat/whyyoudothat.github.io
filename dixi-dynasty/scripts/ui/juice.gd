@@ -52,7 +52,7 @@ static func appear(c: Control) -> void:
 	tw.tween_property(c, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-static func label(text: String, size: int, color: Color = UiTheme.INK) -> Label:
+static func label(text: String, size: int, color: Color = UiTheme.TEXT) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)

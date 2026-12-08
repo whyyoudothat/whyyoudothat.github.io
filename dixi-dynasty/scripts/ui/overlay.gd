@@ -48,8 +48,8 @@ static func confirm(text_key: String, yes_key: String, no_key: String, on_yes: C
 	no.text = TranslationServer.translate(no_key)
 	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	no.custom_minimum_size = Vector2(0, 70)
-	no.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.CREAM_DARK))
-	no.add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE))
+	no.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_2))
+	no.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PANEL_HOVER))
 	Juice.button(no)
 	no.pressed.connect(func() -> void:
 		Audio.play("click")

@@ -19,9 +19,9 @@ func setup(p_world: World, p_item: Dictionary) -> void:
 	world = p_world
 	custom_minimum_size = Vector2(0, 136)
 	focus_mode = Control.FOCUS_NONE
-	add_theme_stylebox_override("normal", UiTheme.box(UiTheme.CREAM, 18, 4, UiTheme.INK, 5, 10))
-	add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE, 18, 4, UiTheme.INK, 5, 10))
-	add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.CREAM_DARK, 18, 4, UiTheme.INK, 2, 10))
+	add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL_2, 18, 4, UiTheme.TEXT, 5, 10))
+	add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PANEL_HOVER, 18, 4, UiTheme.TEXT, 5, 10))
+	add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.PANEL, 18, 4, UiTheme.TEXT, 2, 10))
 	var row := HBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 12
@@ -43,9 +43,9 @@ func setup(p_world: World, p_item: Dictionary) -> void:
 	_name = Juice.label("", 22)
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(_name)
-	_level = Juice.label("", 17, Color("7a6a80"))
+	_level = Juice.label("", 17, UiTheme.TEXT_MUTED)
 	col.add_child(_level)
-	_desc = Juice.label("", 16, Color("4a3f50"))
+	_desc = Juice.label("", 16, Color("c9d1d6"))
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.max_lines_visible = 3
 	_desc.add_theme_constant_override("line_spacing", -3)
@@ -74,10 +74,11 @@ func update_item(p_item: Dictionary) -> void:
 	_level.text = _level_text()
 	var affordable := Shop.can_buy(world, item)
 	var pill_col := UiTheme.GREEN
-	var text_col := UiTheme.INK
+	var text_col := UiTheme.TEXT
 	if bool(item["maxed"]):
 		_cost.text = tr("SHOP_MAX")
 		pill_col = UiTheme.GOLD
+		text_col = Color("15191c")
 	elif bool(item["locked_phase"]):
 		_cost.text = tr("SHOP_LOCKED")
 		pill_col = UiTheme.GREY
@@ -87,10 +88,10 @@ func update_item(p_item: Dictionary) -> void:
 	else:
 		_cost.text = Fmt.money(float(item["cost"]))
 		if not affordable:
-			pill_col = Color("e8d9bf")
-			text_col = Color("b04a4a")
+			pill_col = UiTheme.GREY
+			text_col = Color("ff8a80")
 	_cost.add_theme_color_override("font_color", text_col)
-	_cost_panel.add_theme_stylebox_override("panel", UiTheme.box(pill_col, 14, 3, UiTheme.INK, 3, 8))
+	_cost_panel.add_theme_stylebox_override("panel", UiTheme.box(pill_col, 14, 3, UiTheme.TEXT, 3, 8))
 	_icon.dim = bool(item["locked_phase"])
 	modulate = Color(1, 1, 1, 0.7) if bool(item["locked_phase"]) or bool(item["maxed"]) else Color.WHITE
 	tooltip_text = _tooltip()

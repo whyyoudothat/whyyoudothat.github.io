@@ -17,7 +17,7 @@ func _ready() -> void:
 	add_child(view)
 	view.setup(world)
 	camera = ShakeCamera.new()
-	camera.position = Vector2(900, 495)
+	camera.position = Vector2(900, 460)
 	add_child(camera)
 	camera.make_current()
 	_ui = CanvasLayer.new()

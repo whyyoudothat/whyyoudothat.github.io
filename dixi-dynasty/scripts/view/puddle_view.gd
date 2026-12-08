@@ -29,6 +29,12 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var w := Art.num("puddle_width", 130.0) * puddle.radius / 30.0
+	var tex := Art.tex("puddle", w)
+	if tex != null:
+		var h := w * float(tex.get_height()) / float(tex.get_width())
+		draw_texture_rect(tex, Rect2(-w / 2.0, -h / 2.0, w, h), false, Color(1, 1, 1, 0.9))
+		return
 	draw_colored_polygon(_pts, Color(1.0, 0.86, 0.25, 0.75))
 	var closed := _pts.duplicate()
 	closed.append(_pts[0])

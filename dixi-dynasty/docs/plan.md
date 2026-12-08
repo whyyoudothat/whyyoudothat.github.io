@@ -3,9 +3,14 @@
 ## Entscheidungen
 - **Godot 4.5**, typisiertes GDScript, Renderer "Kompatibilität" (läuft auch
   auf schwacher Hardware und auf dem Steam Deck).
-- **Draufsicht** (leicht schräg). Die Figur läuft per Klick.
-- **Platzhalter:** `assets/` ist leer. Darum wird alles im Code gezeichnet und
-  alle Sounds im Code erzeugt. Liste: `docs/fehlende_assets.md`.
+- **Realistischer, ernster Look** (Änderung nach Phase-1-Feedback):
+  - echte Bilder statt Comic
+  - **Seitenansicht** mit leichter Tiefe: hinten etwas kleiner (`data/art.json`)
+  - dunkle, schlichte Oberfläche
+- **Bilder:** KI-generiert (vom Nutzer erlaubt) und in `assets/sprites/`
+  abgelegt. Das Spiel lädt sie automatisch (`scripts/view/art.gd`). Solange
+  ein Bild fehlt, wird der alte Platzhalter gezeichnet. Liste mit Prompts:
+  `docs/fehlende_assets.md`.
 - **Projekt im Unterordner `dixi-dynasty/`.** Die Website im Repo bleibt
   unberührt.
 - 1920×1080. Skaliert mit `canvas_items` und `expand`. Bei 1280×800

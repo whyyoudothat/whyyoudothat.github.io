@@ -43,8 +43,43 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _sprite_height() -> float:
+	return Art.num("guest_height", 184.0) * Art.depth_scale(position.y) * float(_look["size"]) / 0.9
+
+
+func _sprite(waiting: bool) -> Texture2D:
+	var n := Art.count("guest")
+	if n == 0:
+		return null
+	var id := "guest_%d" % (1 + guest.look % n)
+	var ids: Array[String] = [id]
+	if waiting:
+		ids.push_front(id + "_wait")
+	return Art.first(ids, _sprite_height() * 1.2)
+
+
+func _draw_real(tex: Texture2D, waiting: bool) -> void:
+	var h := _sprite_height()
+	var facing := 1.0 if guest.target.x >= guest.pos.x else -1.0
+	var off := Vector2.ZERO
+	var rot := 0.0
+	if waiting:
+		# Von einem Bein aufs andere treten – muss dringend!
+		off.x = sin(_t * 9.0) * 3.0
+		rot = sin(_t * 9.0) * 0.03
+	elif guest.pos.distance_to(guest.target) > 1.0:
+		off.y = -absf(sin(_walk)) * 3.0
+	var tint := Color(0.85, 1.0, 0.78) if guest.disgusted and guest.state == Guest.State.LEAVING else Color.WHITE
+	Art.soft_shadow(self, Vector2(0, 2), h * 0.16, h * 0.04)
+	Art.draw_feet(self, tex, h, Transform2D(rot, Vector2(facing, 1.0), 0.0, off), tint)
+
+
 func _draw() -> void:
 	var waiting := guest.state == Guest.State.WAITING
+	var tex := _sprite(waiting)
+	if tex != null:
+		_draw_real(tex, waiting)
+		return
 	var o := _look.duplicate()
 	var facing := 1.0 if guest.target.x >= guest.pos.x else -1.0
 	o["facing"] = facing
