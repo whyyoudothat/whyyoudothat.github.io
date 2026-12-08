@@ -1,0 +1,10 @@
+{
+	"_comment": "Gasmasken-Stufen. stench_mult = wie viel Gestank noch ankommt (0.55 = 45 % weniger).",
+	"tiers": [
+		{"id": "none", "name": "MASK_NONE", "desc": "MASK_NONE_DESC", "stench_mult": 1.0, "cost": 0, "worker_cost": 0, "phase": 1},
+		{"id": "op_mask", "name": "MASK_OP", "desc": "MASK_OP_DESC", "stench_mult": 0.55, "cost": 150, "worker_cost": 600, "phase": 1},
+		{"id": "respirator", "name": "MASK_RESPIRATOR", "desc": "MASK_RESPIRATOR_DESC", "stench_mult": 0.3, "cost": 8000, "worker_cost": 25000, "phase": 2},
+		{"id": "gas_mask", "name": "MASK_GAS", "desc": "MASK_GAS_DESC", "stench_mult": 0.12, "cost": 400000, "worker_cost": 1200000, "phase": 3},
+		{"id": "space_helmet", "name": "MASK_SPACE", "desc": "MASK_SPACE_DESC", "stench_mult": 0.02, "cost": 50000000, "worker_cost": 150000000, "phase": 4}
+	]
+}

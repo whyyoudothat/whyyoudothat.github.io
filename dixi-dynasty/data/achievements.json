@@ -1,0 +1,19 @@
+{
+	"_comment": "Erfolge. Später 1:1 auf Steam-Achievements abbildbar (id = Steam-API-Name).",
+	"achievements": [
+		{"id": "ACH_FIRST_CLEAN", "key": "cleans", "target": 1},
+		{"id": "ACH_CLEAN_100", "key": "cleans", "target": 100},
+		{"id": "ACH_BIO_25", "key": "cleans_bio", "target": 25},
+		{"id": "ACH_FIRST_PUKE", "key": "pukes", "target": 1},
+		{"id": "ACH_PUKE_10", "key": "pukes", "target": 10},
+		{"id": "ACH_FIRST_SLIP", "key": "slips", "target": 1},
+		{"id": "ACH_CIGS_25", "key": "cigs", "target": 25},
+		{"id": "ACH_FIRST_PEE", "key": "pees", "target": 1},
+		{"id": "ACH_FIRST_POOP", "key": "poops", "target": 1},
+		{"id": "ACH_POOP_10", "key": "poops", "target": 10},
+		{"id": "ACH_POOP_BIO", "key": "poops_bio", "target": 1},
+		{"id": "ACH_HIRE", "key": "workers_hired", "target": 1},
+		{"id": "ACH_EARN_1000", "key": "earned", "target": 1000},
+		{"id": "ACH_EARN_10000", "key": "earned", "target": 10000}
+	]
+}

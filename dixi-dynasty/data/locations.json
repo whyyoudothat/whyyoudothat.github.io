@@ -1,0 +1,20 @@
+{
+	"_comment": "Orte. layout-Koordinaten in Weltpixeln (Basis 1920x1080, rechts liegt der Shop).",
+	"locations": [
+		{
+			"id": "village_fest",
+			"name": "LOC_VILLAGE_FEST",
+			"phase": 1,
+			"max_workers": 1,
+			"guest_rate": 1.0,
+			"layout": {
+				"dixis": [[470, 430], [720, 430], [970, 430]],
+				"guest_spawn": [250, 790],
+				"player_start": [720, 640],
+				"bounds": [70, 470, 1380, 1010],
+				"idle_spots": [[1180, 600], [1240, 760], [1120, 900]],
+				"waiting_spots": [[590, 560], [840, 560], [1100, 540]]
+			}
+		}
+	]
+}

@@ -1,0 +1,16 @@
+{
+	"_comment": "Reihenfolge der 'Nächstes Ziel'-Anzeige. type: stat (key), tool_tier, mask_tier, workers, worker_tool_tier, phase_complete.",
+	"goals": [
+		{"id": "first_clean", "text": "GOAL_FIRST_CLEAN", "hint": "HINT_FIRST_CLEAN", "type": "stat", "key": "cleans", "target": 1, "reward": 0},
+		{"id": "first_upgrade", "text": "GOAL_FIRST_UPGRADE", "hint": "HINT_FIRST_UPGRADE", "type": "stat", "key": "upgrades_bought", "target": 1, "reward": 0},
+		{"id": "smoke", "text": "GOAL_SMOKE", "hint": "HINT_SMOKE", "type": "stat", "key": "cigs", "target": 1, "reward": 2},
+		{"id": "scrubber", "text": "GOAL_SCRUBBER", "hint": "HINT_SCRUBBER", "type": "tool_tier", "target": 1, "reward": 0},
+		{"id": "bio", "text": "GOAL_BIO", "hint": "HINT_BIO", "type": "stat", "key": "cleans_bio", "target": 1, "reward": 5},
+		{"id": "mask", "text": "GOAL_MASK", "hint": "HINT_MASK", "type": "mask_tier", "target": 1, "reward": 0},
+		{"id": "cleans_40", "text": "GOAL_CLEANS", "hint": "HINT_CLEANS", "type": "stat", "key": "cleans", "target": 40, "reward": 25},
+		{"id": "hire", "text": "GOAL_HIRE", "hint": "HINT_HIRE", "type": "workers", "target": 1, "reward": 0},
+		{"id": "worker_tool", "text": "GOAL_WORKER_TOOL", "hint": "HINT_WORKER_TOOL", "type": "worker_tool_tier", "target": 1, "reward": 0},
+		{"id": "earn_5000", "text": "GOAL_EARN", "hint": "HINT_EARN", "type": "stat", "key": "earned", "target": 5000, "reward": 0},
+		{"id": "phase_done", "text": "GOAL_PHASE_DONE", "hint": "HINT_PHASE_DONE", "type": "phase_complete", "target": 1, "reward": 0}
+	]
+}

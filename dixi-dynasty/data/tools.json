@@ -1,0 +1,9 @@
+{
+	"_comment": "Werkzeug-Stufen. speed = Putz-Tempo-Faktor. cost = Preis für den Spieler, worker_cost = Preis für alle Mitarbeiter. phase = ab welchem Ort kaufbar.",
+	"tiers": [
+		{"id": "brush", "name": "TOOL_BRUSH", "desc": "TOOL_BRUSH_DESC", "speed": 1.0, "cost": 0, "worker_cost": 0, "phase": 1},
+		{"id": "scrubber", "name": "TOOL_SCRUBBER", "desc": "TOOL_SCRUBBER_DESC", "speed": 2.0, "cost": 100, "worker_cost": 800, "phase": 1},
+		{"id": "pressure_washer", "name": "TOOL_PRESSURE", "desc": "TOOL_PRESSURE_DESC", "speed": 4.5, "cost": 15000, "worker_cost": 40000, "phase": 2},
+		{"id": "vacuum_truck", "name": "TOOL_VACUUM", "desc": "TOOL_VACUUM_DESC", "speed": 12.0, "cost": 900000, "worker_cost": 2500000, "phase": 3}
+	]
+}

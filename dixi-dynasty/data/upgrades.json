@@ -1,0 +1,26 @@
+{
+	"_comment": "Kosten: base_cost * growth^Stufe. effects pro Stufe: op mul = Faktor hoch Stufe, op add = Wert mal Stufe.",
+	"upgrades": [
+		{"id": "soap", "name": "UPG_SOAP", "desc": "UPG_SOAP_DESC", "icon": "soap", "phase": 1,
+			"base_cost": 50, "growth": 1.6, "max_level": 8,
+			"effects": [{"stat": "reward_mult", "op": "mul", "value": 1.25}]},
+		{"id": "sneakers", "name": "UPG_SNEAKERS", "desc": "UPG_SNEAKERS_DESC", "icon": "sneakers", "phase": 1,
+			"base_cost": 62, "growth": 1.7, "max_level": 5,
+			"effects": [{"stat": "move_speed", "op": "mul", "value": 1.15}]},
+		{"id": "rubber_boots", "name": "UPG_BOOTS", "desc": "UPG_BOOTS_DESC", "icon": "boots", "phase": 1,
+			"base_cost": 112, "growth": 1.0, "max_level": 1,
+			"effects": [{"stat": "slip_chance", "op": "mul", "value": 0.25}]},
+		{"id": "cig_pack", "name": "UPG_CIGPACK", "desc": "UPG_CIGPACK_DESC", "icon": "cigs", "phase": 1,
+			"base_cost": 88, "growth": 2.2, "max_level": 3,
+			"effects": [{"stat": "cig_duration", "op": "add", "value": 10}, {"stat": "cig_cooldown", "op": "mul", "value": 0.8}]},
+		{"id": "tip_jar", "name": "UPG_TIPJAR", "desc": "UPG_TIPJAR_DESC", "icon": "jar", "phase": 1,
+			"base_cost": 175, "growth": 1.8, "max_level": 5,
+			"effects": [{"stat": "tip_per_use", "op": "add", "value": 0.4}]},
+		{"id": "free_beer", "name": "UPG_BEER", "desc": "UPG_BEER_DESC", "icon": "beer", "phase": 1,
+			"base_cost": 225, "growth": 1.9, "max_level": 5,
+			"effects": [{"stat": "guest_rate", "op": "add", "value": 0.25}]},
+		{"id": "air_freshener", "name": "UPG_FRESHENER", "desc": "UPG_FRESHENER_DESC", "icon": "tree", "phase": 1,
+			"base_cost": 375, "growth": 2.0, "max_level": 3,
+			"effects": [{"stat": "stench_mult", "op": "mul", "value": 0.85}, {"stat": "worker_stench_mult", "op": "mul", "value": 0.85}]}
+	]
+}

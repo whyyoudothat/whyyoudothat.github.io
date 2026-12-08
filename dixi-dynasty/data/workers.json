@@ -1,0 +1,14 @@
+{
+	"_comment": "Mitarbeiter. hire-Kosten: base_cost * growth^Anzahl. Level: xp_base * xp_growth^(Level-1) XP pro Level, 1 XP pro Dreckstufe.",
+	"hire": {"base_cost": 650, "growth": 1.15},
+	"base": {
+		"move_speed": 210,
+		"clean_speed": 0.75,
+		"slip_chance": 0.5,
+		"smoke_threshold": 65,
+		"smoke_break": 4.0,
+		"think_delay": 0.7
+	},
+	"level": {"xp_base": 6, "xp_growth": 1.45, "speed_per_level": 0.1, "max_level": 20},
+	"names": ["Kevin", "Mandy", "Uwe", "Chantal", "Dieter", "Jacqueline", "Horst", "Ronny", "Biggi", "Detlef"]
+}

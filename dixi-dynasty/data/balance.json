@@ -1,0 +1,50 @@
+{
+	"_comment": "Globale Spielwerte. Zeiten in Sekunden, Geschwindigkeiten in Pixel/Sekunde.",
+	"start_money": 0,
+	"start_dirt": [0.9, 1.6, 0.4],
+	"dirt": {
+		"per_use": 0.75,
+		"max": 3.0,
+		"stages": [
+			{"id": "clean", "name": "STAGE_CLEAN", "clean_time": 0.0, "reward": 0, "stench": 0},
+			{"id": "used", "name": "STAGE_USED", "clean_time": 2.5, "reward": 1, "stench": 5},
+			{"id": "full", "name": "STAGE_FULL", "clean_time": 5.0, "reward": 4, "stench": 9},
+			{"id": "biohazard", "name": "STAGE_BIOHAZARD", "clean_time": 8.0, "reward": 12, "stench": 12}
+		]
+	},
+	"player": {
+		"move_speed": 280,
+		"hold_after_click": 0.35
+	},
+	"stench": {
+		"max": 100,
+		"drain_per_sec": 4,
+		"puke_duration": 3.0
+	},
+	"cigarette": {
+		"price": 2,
+		"duration": 30,
+		"cooldown": 60,
+		"light_time": 0.8
+	},
+	"slip": {
+		"chance": 0.55,
+		"duration": 1.1,
+		"slide_speed": 220,
+		"puddle_chance_per_use": 0.07,
+		"max_puddles": 3,
+		"puddle_lifetime": 35,
+		"radius": 30
+	},
+	"guests": {
+		"interval": 1.3,
+		"use_time": 1.6,
+		"walk_speed": 170,
+		"max_alive": 12,
+		"give_up_after": 6.0
+	},
+	"pee": {"duration": 2.5, "cooldown": 20, "dirt": 0.25},
+	"poop": {"duration": 4.0, "cooldown": 90, "dirt": 1.0},
+	"offline": {"max_hours": 8, "efficiency": 1.0, "min_seconds": 60, "ema_seconds": 60},
+	"autosave_seconds": 30
+}
