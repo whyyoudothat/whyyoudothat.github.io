@@ -11,6 +11,7 @@ var _t := 0.0
 var _lang := ""
 var _popup := ""
 var _popup_done := false
+var _fresh := false
 
 
 func _initialize() -> void:
@@ -23,6 +24,8 @@ func _initialize() -> void:
 			_seconds = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--lang="):
 			_lang = arg.get_slice("=", 1)
+		elif arg == "--fresh":
+			_fresh = true
 		elif arg.begins_with("--popup="):
 			_popup = arg.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -48,7 +51,7 @@ func _process(delta: float) -> bool:
 			"welcome":
 				g.set("pending_offline", {"seconds": 40000.0, "capped": 28800.0, "amount": 1234.0})
 				current_scene.call("_show_welcome_back")
-	if _scene == "game" and g != null and g.get("world") != null:
+	if _scene == "game" and not _fresh and g != null and g.get("world") != null:
 		_drive(g.get("world"))
 	if not _shots.is_empty() and _t >= _shots[0]:
 		_shots.pop_front()

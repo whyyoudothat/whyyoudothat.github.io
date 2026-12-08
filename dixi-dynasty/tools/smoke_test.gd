@@ -19,6 +19,7 @@ func _run() -> void:
 	_test_offline(data)
 	_test_shop(data)
 	_test_simulation(data)
+	_test_audio()
 	print("\n%d Prüfungen, %d Fehler" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -157,6 +158,17 @@ func _test_offline(data: GameData) -> void:
 	_check(s.dixi_dirt[0] > 0.0, "Dixis nach Abwesenheit nicht dreckig")
 	game.set("state", null)
 	game.set("pending_offline", {})
+
+
+func _test_audio() -> void:
+	print("Audio-Synthese …")
+	var sfx := SfxLibrary.build_all()
+	_check(sfx.size() >= 20, "Zu wenige Soundeffekte")
+	for id: String in sfx:
+		var st: AudioStreamWAV = sfx[id]
+		_check(st.data.size() > 100, "Leerer Sound: %s" % id)
+	var music := MusicSynth.generate()
+	_check(music != null and music.get_length() > 10.0, "Musik nicht erzeugt")
 
 
 func _test_shop(data: GameData) -> void:

@@ -60,6 +60,13 @@ func _update_tag() -> void:
 	_tag.modulate.a = 1.0 if hovered or st >= 2 or dixi.progress > 0.0 else 0.75
 
 
+func _is_dirtiest() -> bool:
+	for d in world.dixis:
+		if d.dirt > dixi.dirt + 0.001:
+			return false
+	return dixi.stage() > 0
+
+
 func _occupied() -> bool:
 	return dixi.occupant != null
 
@@ -160,6 +167,11 @@ func _draw_overlays(st: int) -> void:
 	if dixi.progress > 0.0 and st > 0:
 		var need: float = float(world.data.stage(st)["clean_time"])
 		Paint.bar(self, Vector2(0, -H - 52), 120, 20, dixi.progress / need, Color("7fe0ff"))
+	# Erste Schritte: hüpfender Pfeil über dem dreckigsten Dixi
+	if world.state.stat("cleans") < 1 and _is_dirtiest():
+		var y := -H - 114.0 + sin(_t * 6.0) * 6.0
+		Paint.shape(self, PackedVector2Array([Vector2(-22, y), Vector2(22, y), Vector2(22, y + 22),
+			Vector2(38, y + 22), Vector2(0, y + 56), Vector2(-38, y + 22), Vector2(-22, y + 22)]), UiTheme.GOLD, 4.0)
 	# Glitzern nach dem Putzen
 	if _sparkle > 0.0:
 		for i in 6:

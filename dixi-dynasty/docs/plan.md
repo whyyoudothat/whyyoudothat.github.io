@@ -1,75 +1,92 @@
-# Dixi Dynasty – Plan Phase 1 (Vertical Slice)
+# Dixi Dynasty – Plan
 
-Stand: vor Projektstart. Offene Punkte stehen unten unter "Annahmen".
+## Entscheidungen
+- **Godot 4.5**, typisiertes GDScript, Renderer "Kompatibilität" (läuft auch
+  auf schwacher Hardware und auf dem Steam Deck).
+- **Draufsicht** (leicht schräg). Die Figur läuft per Klick.
+- **Platzhalter:** `assets/` ist leer. Darum wird alles im Code gezeichnet und
+  alle Sounds im Code erzeugt. Liste: `docs/fehlende_assets.md`.
+- **Projekt im Unterordner `dixi-dynasty/`.** Die Website im Repo bleibt
+  unberührt.
+- 1920×1080. Skaliert mit `canvas_items` und `expand`. Bei 1280×800
+  (Steam Deck) wird die Spielwelt etwas breiter oder höher angezeigt, und die
+  Oberfläche bleibt an den Rändern.
 
-## Ziel von Phase 1
-Ein spielbares Dorffest mit 3 Dixis, das sich schon "fertig" anfühlt:
-putzen, Geld verdienen, upgraden, ersten Mitarbeiter einstellen, speichern.
-Spielzeit für Phase 1: ca. 15–20 Minuten bis "alles aus Phase 1 gekauft".
-
-## Projektstruktur (Godot 4.5, GDScript typisiert)
+## Struktur
 ```
 project.godot
-scenes/   main_menu, game (Dorffest), player, dixi, worker, puddle, ui/*
-scripts/  autoload/ (GameState, Economy, SaveSystem, Settings, Audio, Events)
-          gameplay/ (player, dixi, worker, puddle, stench)
-          ui/       (hud, shop, tooltip, popups, welcome_back)
-data/     dixis.json, tools.json, masks.json, upgrades.json, workers.json,
-          balance.json (globale Werte: Gestank-Raten, Kippe, Rutsch-Chance …)
-i18n/     texts.csv  (Englisch + Deutsch, Godot-Übersetzungssystem)
-assets/   nur vorhandene Assets; sonst Platzhalter-Formen
-docs/     plan.md, fehlende_assets.md, balancing.md
-tools/    balance_sim.gd (headless Simulation des Spieldurchlaufs)
+scenes/        main_menu.tscn, game.tscn
+scripts/core/      Spiel-Logik ohne Grafik: World, Actor, Dixi, Gäste,
+                   Mitarbeiter-KI, Shop, Ziele, Speichern, Formatierung
+scripts/view/      Zeichnen der Spielwelt, Partikel, Kamera
+scripts/ui/        HUD, Shop, Ziel-Karte, Menüs, Fenster, Theme
+scripts/audio/     Synthesizer für Effekte und Musik
+scripts/autoload/  Events (Signalbus), Settings, Audio, Game
+data/          alle Zahlen (JSON)
+i18n/          texts.csv (EN/DE) → Godot-Übersetzungen
+tools/         balance_sim, smoke_test, flow_test, capture
+docs/          plan, balancing, fehlende_assets
 ```
 
-## Architektur-Grundsätze
-- **Events-Autoload (Signalbus):** Spiel-Ereignisse wie `dixi_cleaned`,
-  `player_puked`, `poop_done`. Später hängen sich Steam-Achievements nur an
-  diese Signale – kein Umbau nötig.
-- **Daten getrennt vom Code:** Alle Preise/Raten in `data/*.json`,
-  geladen von einem `DataDb`-Autoload. Kostenformel `base * growth^owned`.
-- **Große Zahlen:** `float` + eigene Formatierung (1.2K, 3.4M …). Reicht bis
-  1e308, für dieses Spiel mehr als genug.
-- **Eingabe über InputMap-Actions** (nicht direkt Maus/Tasten abfragen) →
-  Controller-Support später leicht.
-- **Speichern:** `SaveSystem` schreibt JSON mit `version`-Feld in
-  `user://save.tmp`, prüft es, benennt alte Datei zu `save.bak` um, dann
-  `save.tmp → save.json`. Laden: erst `save.json`, bei Fehler `save.bak`.
-  Migrationen pro Versionsnummer. Autosave alle 30 s + beim Beenden
-  (`NOTIFICATION_WM_CLOSE_REQUEST`). Pfad zentral → Steam-Cloud später einfach.
-- **Offline-Einnahmen:** Zeitstempel im Save, Ertrag der Mitarbeiter
-  hochgerechnet, max. 8 h, Willkommen-zurück-Fenster.
+## Architektur
+- **`World` ist reine Logik** (`RefCounted`, ohne Nodes). Dieselbe Klasse
+  läuft im Spiel und in der Balance-Simulation. Die Ansicht (`scripts/view`)
+  hört nur auf Signale.
+- **Events-Autoload als Signalbus:** Erfolge, Ziele, Käufe, Speichern.
+  Steam-Achievements hängen sich später nur an `Events.achievement_unlocked`.
+  Die IDs in `data/achievements.json` sind schon Steam-API-Namen.
+- **Eingabe nur über InputMap-Actions** (`InputSetup`), nie direkt über
+  Tasten. Für den Controller kommen später nur Bindings dazu.
+- **Speichern (`SaveSystem`):**
+  - Hülle mit Magic, Version, Zeitstempel, MD5-Prüfsumme.
+  - Schreiben: `save.tmp` → prüfen → altes `save.json` wird `save.bak` →
+    `tmp` umbenennen.
+  - Laden: das neueste gültige von main und tmp, sonst das Backup.
+  - `migrate()` für spätere Versionen.
+  - Autosave alle 30 s, beim Schließen und beim Verlust des Fensterfokus.
+  - Pfade zentral, damit Steam-Cloud später einfach ist.
+- **Offline-Einnahmen:** gleitender Durchschnitt des passiven Einkommens,
+  maximal 8 h. Dazu ein Willkommen-zurück-Fenster.
 
-## Inhalte Phase 1
-| Bereich | Umfang |
+## Phase 1 (fertig): Dorffest
+| Bereich | Umgesetzt |
 |---|---|
-| Dixis | 3 Stück, Dreckstufen Sauber → Benutzt → Voll → Biohazard (verdrecken mit der Zeit) |
-| Putzen | Hinlaufen, Klicken/Halten, Fortschrittsbalken, Schaum-/Fliegen-Partikel, Geld-Popups |
-| Gestank | Leiste füllt sich im Dixi (stärker bei mehr Dreck), voll → Kotzen ~3 s + Screen-Shake |
-| Kippe | Stoppt Gestank 30 s, Cooldown, kleiner Preis |
-| Maske | OP-Maske (Stufe 1), sichtbar an der Figur |
-| Ausrutschen | Zufällige Pfützen, ~1 s Rutsch-Animation |
-| Pissen/Kacken | Zwei Spaß-Buttons; Kacken verdreckt einen Dixi |
-| Mitarbeiter | 1 Mitarbeiter mit eigener Gestank-Leiste, Raucherpause, Kotzen, Level |
-| Upgrades (7) | Schrubber, OP-Maske, Gummistiefel, Bessere Seife (+Geld), Flinke Füße (Tempo), Trinkgeldglas (+Geld), Mitarbeiter-Schrubber |
-| UI | HUD (Geld, Gestank, Kippe), Shop mit Tooltips, "Nächstes Ziel"-Anzeige |
-| Menü | Hauptmenü, Einstellungen (Musik/Effekte, Vollbild/Fenster, Sprache) |
-| Juice | Zahlen-Popups, Partikel, Tweens auf Buttons, Shake, Sound bei jeder Aktion |
-| Technik | Speichern/Laden, Autosave, Backup, Offline-Einnahmen, EN/DE |
+| Dixis | 3 Stück, 4 Dreckstufen. Gäste benutzen sie und stellen sich an |
+| Putzen | Klicken/Halten, Fortschrittsbalken, Schaum, Funkeln, Geld-Popups, Münzflug |
+| Gestank | Leiste, wird im Dixi voll. Voll → Kotzen (3 s, Bildschirm wackelt) |
+| Kippe | Stoppt den Gestank 30 s. Cooldown 60 s, kostet 2 € |
+| Maske | OP-Maske, sichtbar an der Figur |
+| Rutschen | Pfützen von Gästen. Gummistiefel senken die Chance |
+| Pissen/Kacken | Knöpfe 2/3. Kacken macht ein Dixi dreckiger. Mit Erfolgen |
+| Mitarbeiter | 1 Mitarbeiter: KI, eigener Gestank, Raucherpause, Kotzen, Level, eigenes Werkzeug und eigene Maske |
+| Upgrades | Schrubber, OP-Maske, Gummistiefel, Seife, Turnschuhe, Kippenschachtel, Trinkgeldglas, Freibier, Duftbaum, Mitarbeiter-Schrubber, Mitarbeiter-Maske |
+| Ziele | "Nächstes Ziel" mit Fortschritt und Tipp. Pfeil beim allerersten Putzen |
+| Erfolge | 14 Erfolge (Steam-fähig) |
+| Menü | Hauptmenü, Weiterspielen/Neues Spiel, Einstellungen, Pause |
+| Einstellungen | Musik, Effekte, Vollbild, Sprache (EN/DE) |
+| Technik | Speichern mit Backup, Offline-Einnahmen, Balance-Simulation, automatische Tests |
 
-## Zielwerte (Phase 1)
-- Erstes Upgrade nach ~1 Minute
-- Erster Mitarbeiter nach ~8–12 Minuten
-- Die Balancing-Simulation (`tools/balance_sim.gd`, headless) gibt die
-  Zeitpunkte aus; Werte in `data/` werden angepasst, bis es passt.
+## Nächste Phasen (noch nicht gebaut)
+2. **Baustellen:** Vermietung (passives Einkommen pro Dixi), mehr
+   Mitarbeiter, Hochdruckreiniger, Baumarkt-Atemschutz.
+3. **Stadtfest:** Saugwagen, Militär-Gasmaske, Teams.
+4. **Festival:** riesige Dixi-Reihen, Astronautenhelm.
+5. **Biogas:** Dreck wird zu Geld, volle Automatisierung → Yacht-Ende mit
+   Abspann. Danach geht das Spiel weiter.
+
+Werkzeug- und Masken-Stufen für diese Phasen stehen schon in `data/`
+(`phase`-Feld) und werden im Shop als "Gesperrt" angezeigt.
+
+## Später
+- **GodotSteam:** Achievements über `Events`. Cloud-Saves über die Pfade im
+  `SaveSystem`.
+- **Controller:** Bindings in `InputSetup`, Fokus-Navigation in der UI.
+- **Export-Presets** für Windows, Linux und Steam Deck.
 
 ## Testen
-Nach jedem größeren Schritt: `godot --headless --import` und ein kurzer
-headless Lauf, alle Fehler/Warnungen beheben. Zusätzlich die Balance-Sim.
-
-## Annahmen (bis zur Antwort auf die Rückfragen)
-- Der Ordner `assets/` existiert noch nicht → alles als saubere,
-  einheitliche Platzhalter-Formen; Liste in `docs/fehlende_assets.md`.
-- Seitenansicht (Dixis nebeneinander auf einer Wiese), Figur läuft per
-  Klick auf einen Dixi bzw. mit A/D.
-- Godot 4.5 stable.
+```
+godot --headless --import
+godot --headless -s res://tools/smoke_test.gd     # Logik, Speichern, Shop, Übersetzungen, Audio
+godot --headless -s res://tools/flow_test.gd      # Menü → Spiel → Pause → Menü → Weiterspielen
+godot --headless -s res://tools/balance_sim.gd -- --minutes=50
+```
