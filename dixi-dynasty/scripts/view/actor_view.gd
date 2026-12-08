@@ -119,14 +119,25 @@ func _sprite() -> Texture2D:
 	poses.append("idle")
 	var ids: Array[String] = []
 	for p in poses:
-		if mask > 0:
-			ids.append("%s_m%d_%s" % [pre, mask, p])
+		# Höhere Masken ohne eigenes Bild fallen auf die nächstniedrigere zurück.
+		for m in range(mask, 0, -1):
+			ids.append("%s_m%d_%s" % [pre, m, p])
 		ids.append("%s_%s" % [pre, p])
 	return Art.first(ids, _sprite_height() * 1.2)
 
 
+## Gebückte oder fallende Posen sind niedriger als die stehende Figur.
+static func _pose_scale(tex: Texture2D) -> float:
+	var scales: Variant = Art.cfg().get("pose_scale", {})
+	if scales is Dictionary:
+		for key: String in scales:
+			if tex.resource_name.ends_with("_" + key):
+				return float(scales[key])
+	return 1.0
+
+
 func _draw_real(tex: Texture2D) -> void:
-	var h := _sprite_height()
+	var h := _sprite_height() * _pose_scale(tex)
 	var off := Vector2.ZERO
 	var rot := 0.0
 	var sy := _squash

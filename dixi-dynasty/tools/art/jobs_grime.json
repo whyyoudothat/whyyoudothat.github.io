@@ -1,0 +1,13 @@
+[
+ {
+  "id": "grime",
+  "prompt": "RAW photo, texture of brown mud splatter, dirt streaks and grime stains on a white plastic wall, high detail, flat even lighting",
+  "w": 1024,
+  "h": 1024,
+  "seeds": [
+   600,
+   601
+  ],
+  "cutout": false
+ }
+]

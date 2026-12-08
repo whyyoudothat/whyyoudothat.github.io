@@ -1,6 +1,6 @@
 class_name PuddleView
 extends Node2D
-## Eine gelbe Pfütze (rutschig!).
+## Eine Pfütze (rutschig!).
 
 var puddle: Puddle
 var _pts: PackedVector2Array
@@ -13,10 +13,16 @@ func setup(p: Puddle) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p.seed_value
 	_pts = PackedVector2Array()
-	for i in 18:
-		var a := TAU * i / 18.0
-		var r := p.radius * rng.randf_range(0.8, 1.15)
-		_pts.append(Vector2(cos(a) * r * 1.3, sin(a) * r * 0.6))
+	# Flache, unregelmäßige Lache (von der Seite gesehen stark gestaucht).
+	var bumps: Array[float] = []
+	for i in 6:
+		bumps.append(rng.randf_range(0.8, 1.15))
+	for i in 32:
+		var a := TAU * i / 32.0
+		var k := float(i) / 32.0 * 6.0
+		var b := lerpf(bumps[int(k) % 6], bumps[(int(k) + 1) % 6], k - floorf(k))
+		var r := p.radius * b
+		_pts.append(Vector2(cos(a) * r * 1.35, sin(a) * r * 0.38))
 
 
 func _process(delta: float) -> void:
@@ -35,8 +41,15 @@ func _draw() -> void:
 		var h := w * float(tex.get_height()) / float(tex.get_width())
 		draw_texture_rect(tex, Rect2(-w / 2.0, -h / 2.0, w, h), false, Color(1, 1, 1, 0.9))
 		return
-	draw_colored_polygon(_pts, Color(1.0, 0.86, 0.25, 0.75))
-	var closed := _pts.duplicate()
-	closed.append(_pts[0])
-	draw_polyline(closed, Color(0.85, 0.65, 0.1, 0.8), 3.0, true)
-	draw_colored_polygon(Paint.ellipse_points(Vector2(-puddle.radius * 0.4, -puddle.radius * 0.15), puddle.radius * 0.35, puddle.radius * 0.12, 10), Color(1, 1, 1, 0.55))
+	# Nasser, dunkler Rand im Gras, dann trübe gelbliche Flüssigkeit und ein matter Himmelsglanz.
+	var wet := PackedVector2Array()
+	for pt in _pts:
+		wet.append(pt * 1.18)
+	draw_colored_polygon(wet, Color(0.12, 0.16, 0.04, 0.32))
+	draw_colored_polygon(_pts, Color(0.42, 0.4, 0.16, 0.45))
+	var inner := PackedVector2Array()
+	for pt in _pts:
+		inner.append(pt * 0.72 + Vector2(0, -1))
+	draw_colored_polygon(inner, Color(0.6, 0.55, 0.22, 0.28))
+	var r := puddle.radius
+	draw_colored_polygon(Paint.ellipse_points(Vector2(-r * 0.3, -r * 0.1), r * 0.55, r * 0.06, 14), Color(0.92, 0.95, 1.0, 0.28))

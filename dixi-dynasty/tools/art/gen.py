@@ -1,6 +1,6 @@
 """Erzeugt realistische Bilder lokal (SDXL + Lightning, CPU) und stellt sie frei (rembg).
 Aufruf: python gen.py jobs.json [nur_id ...]"""
-import gc, json, os, sys, time
+import ctypes, gc, json, os, sys, time
 import torch
 from diffusers import StableDiffusionXLPipeline, EulerDiscreteScheduler, AutoencoderKL
 from huggingface_hub import hf_hub_download
@@ -24,16 +24,25 @@ def _local_or_id(repo: str) -> str:
 BASE = _local_or_id("stabilityai/stable-diffusion-xl-base-1.0")
 VAE = _local_or_id("madebyollin/sdxl-vae-fp16-fix")
 
+def trim():
+    # Freigegebenen Speicher wirklich ans System zurückgeben (sonst OOM auf kleinen Rechnern).
+    gc.collect()
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except OSError:
+        pass
+
+
 def load():
     vae = AutoencoderKL.from_pretrained(VAE, torch_dtype=DT)
     pipe = StableDiffusionXLPipeline.from_pretrained(BASE,
         vae=vae, torch_dtype=DT, variant="fp16", use_safetensors=True)
     pipe.load_lora_weights(hf_hub_download("ByteDance/SDXL-Lightning", "sdxl_lightning_4step_lora.safetensors"))
-    pipe.fuse_lora()
-    pipe.unload_lora_weights()  # Gewichte sind eingebrannt, LoRA-Kopie spart Speicher
+    # Nicht einbrennen (fuse_lora): das braucht beim Laden kurz doppelt so viel Speicher.
     vae.enable_tiling()
     pipe.scheduler = EulerDiscreteScheduler.from_config(pipe.scheduler.config, timestep_spacing="trailing")
     pipe.set_progress_bar_config(disable=True)
+    trim()
     return pipe
 
 
@@ -104,7 +113,7 @@ def main():
                 elif j.get("init"):
                     # Bild-zu-Bild: gleiche Form, nur verändert (z. B. dreckiger).
                     from diffusers import StableDiffusionXLImg2ImgPipeline
-                    i2i = StableDiffusionXLImg2ImgPipeline.from_pipe(pipe)
+                    i2i = StableDiffusionXLImg2ImgPipeline(**pipe.components)  # teilt die Gewichte, keine Kopie
                     init = Image.open(os.path.join(S, j["init"]))
                     if init.mode == "RGBA":
                         bg = Image.new("RGB", init.size, (255, 255, 255))
@@ -118,7 +127,7 @@ def main():
                     img = pipe(j["prompt"] + STYLE, num_inference_steps=4, guidance_scale=0.0,
                                width=j.get("w", 832), height=j.get("h", 1216), generator=g, **extra).images[0]
             img.save(os.path.join(RAW, name + ".png"))
-            gc.collect()
+            trim()
             print(f"{name}: {time.time()-t:.0f}s", flush=True)
         del pipe
         gc.collect()

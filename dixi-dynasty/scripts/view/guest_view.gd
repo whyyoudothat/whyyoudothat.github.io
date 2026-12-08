@@ -12,6 +12,8 @@ var _last_pos: Vector2
 var _t: float = 0.0
 var _alpha: float = 0.0
 var _look: Dictionary = {}
+## Welches echte Foto (guest_N) diese Person zeigt; -1 = keins.
+var art_index: int = -1
 
 
 func setup(p_guest: Guest) -> void:
@@ -28,6 +30,19 @@ func setup(p_guest: Guest) -> void:
 		"hat_color": HAIR[rng.randi() % HAIR.size()],
 		"size": rng.randf_range(0.82, 0.95),
 	}
+
+
+## Wählt ein Foto, das gerade niemand sonst auf dem Platz trägt (sonst sieht man Klone).
+func pick_art(used: Array[int]) -> void:
+	var n := Art.count("guest")
+	if n == 0:
+		return
+	art_index = 1 + guest.look % n
+	for i in n:
+		var candidate := 1 + (guest.look + i) % n
+		if not used.has(candidate):
+			art_index = candidate
+			return
 
 
 func _process(delta: float) -> void:
@@ -48,10 +63,9 @@ func _sprite_height() -> float:
 
 
 func _sprite(waiting: bool) -> Texture2D:
-	var n := Art.count("guest")
-	if n == 0:
+	if art_index < 1:
 		return null
-	var id := "guest_%d" % (1 + guest.look % n)
+	var id := "guest_%d" % art_index
 	var ids: Array[String] = [id]
 	if waiting:
 		ids.push_front(id + "_wait")

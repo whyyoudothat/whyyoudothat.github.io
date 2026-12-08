@@ -1,11 +1,25 @@
 {
-	"_comment": "Größen für echte Bilder aus assets/sprites/ (Seitenansicht, Füße unten mittig). Fehlt ein Bild, wird der Platzhalter gezeichnet.",
-	"person_height": 196,
-	"guest_height": 184,
-	"dixi_height": 270,
-	"puddle_width": 130,
-	"prop_heights": {"beer_table": 120, "hay": 80, "bin": 110},
-	"walk_fps": 7.0,
-	"depth": {"y_far": 430, "y_near": 960, "scale_far": 0.86, "scale_near": 1.1},
-	"background_rect": [-240, -180, 2280, 1282]
+ "_comment": "Größen für echte Bilder aus assets/sprites/ (Seitenansicht, Füße unten mittig). Fehlt ein Bild, wird der Platzhalter gezeichnet.",
+ "person_height": 196,
+ "guest_height": 184,
+ "dixi_height": 270,
+ "puddle_width": 130,
+ "prop_heights": {
+  "beer_table": 120,
+  "hay": 80,
+  "bin": 110
+ },
+ "walk_fps": 7.0,
+ "depth": {
+  "y_far": 430,
+  "y_near": 960,
+  "scale_far": 0.86,
+  "scale_near": 1.1
+ },
+ "background_rect": [-955, -1105, 3710, 2120],
+ "pose_scale": {
+  "clean": 0.91,
+  "puke": 0.68,
+  "slip": 0.88
+ }
 }

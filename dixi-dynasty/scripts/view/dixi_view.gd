@@ -88,7 +88,11 @@ func _sprite(st: int) -> Texture2D:
 		var open := Art.first(["dixi_open_%d" % st, "dixi_open"] as Array[String], h)
 		if open != null:
 			return open
-	return Art.tex("dixi_%d" % st, h)
+	# Fehlt das Bild einer Schmutzstufe, nimm die nächstsaubere.
+	var ids: Array[String] = []
+	for i in range(st, -1, -1):
+		ids.append("dixi_%d" % i)
+	return Art.first(ids, h)
 
 
 func _sprite_height() -> float:

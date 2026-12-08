@@ -1,53 +1,5 @@
 [
  {
-  "id": "dixi2_1",
-  "prompt": "RAW photo, single blue plastic portable toilet cabin, door closed, plain white background, slightly used, some mud at the bottom",
-  "w": 832,
-  "h": 1216,
-  "seeds": [
-   400,
-   401
-  ],
-  "init": "out/dixi_0.png",
-  "strength": 0.35
- },
- {
-  "id": "dixi2_2",
-  "prompt": "RAW photo, single blue plastic portable toilet cabin, door closed, plain white background, dirty, brown stains, mud splashes",
-  "w": 832,
-  "h": 1216,
-  "seeds": [
-   400,
-   401
-  ],
-  "init": "out/dixi_0.png",
-  "strength": 0.5
- },
- {
-  "id": "dixi2_3",
-  "prompt": "RAW photo, single blue plastic portable toilet cabin, door closed, plain white background, extremely filthy, covered in brown grime and stains, disgusting",
-  "w": 832,
-  "h": 1216,
-  "seeds": [
-   400,
-   401
-  ],
-  "init": "out/dixi_0.png",
-  "strength": 0.62
- },
- {
-  "id": "dixi2_open",
-  "prompt": "RAW photo, single blue plastic portable toilet cabin, door wide open, toilet seat visible inside, plain white background",
-  "w": 832,
-  "h": 1216,
-  "seeds": [
-   400,
-   401
-  ],
-  "init": "out/dixi_0.png",
-  "strength": 0.7
- },
- {
   "id": "icon_tree",
   "prompt": "product photo, green pine tree car air freshener, no logo, centered, plain white background, studio lighting",
   "w": 1024,

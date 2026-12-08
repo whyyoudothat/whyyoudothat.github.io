@@ -20,7 +20,7 @@ austauschen. Größen und Perspektive stehen in `data/art.json`.
 - **Füße bzw. Boden genau unten** im Bild.
 - Alle Personen **schauen nach rechts**. Das Spiel spiegelt sie, wenn sie
   nach links laufen.
-- Mindestens **1024 px hoch**.
+- Figuren reichen mit **640 px Höhe** (das Spiel zeigt sie etwa 200 px hoch).
 - Gleiches Licht überall: Tageslicht, später Nachmittag, Sonne von links.
 - Damit die Hauptfigur in allen Posen gleich aussieht: zuerst `player_idle`
   erzeugen. Dieses Bild dann bei allen anderen Posen als
@@ -48,7 +48,11 @@ austauschen. Größen und Perspektive stehen in `data/art.json`.
 | `dixi_1.png` | Same portable toilet, slightly used, some dirt and footprints at the bottom |
 | `dixi_2.png` | Same portable toilet, dirty, stains, muddy, toilet paper stuck on the door |
 | `dixi_3.png` | Same portable toilet, extremely filthy, grime, stains, flies, overflowing feel |
-| `dixi_open.png` | Same portable toilet, door wide open, inside visible |
+| `dixi_open.png` (optional, fehlt noch) | Same portable toilet, door wide open, inside visible |
+
+`dixi_1` bis `dixi_3` entstehen aus `dixi_0` mit `tools/art/dirt.py`
+(echtes Schmutz-Foto darübergelegt). Fehlt eine Stufe, nimmt das Spiel die
+nächstsaubere.
 
 ### Hauptfigur (junger Mann, Arbeitskleidung, rote Kappe, Gummihandschuhe)
 | Datei | Pose |
@@ -64,18 +68,19 @@ austauschen. Größen und Perspektive stehen in `data/art.json`.
 ### Mitarbeiter (Mann mit gelbem Bauhelm und Warnweste)
 `worker_idle`, `worker_walk1`, `worker_walk2`, `worker_clean`,
 `worker_puke`, `worker_slip`, `worker_smoke`. Optional `worker_m1_…` mit
-OP-Maske.
+OP-Maske. Für bessere Masken (`_m2_`, `_m3_` …) ohne eigenes Bild nimmt das
+Spiel das Bild der nächstniedrigeren Maske.
 
 ### Festbesucher (6 verschiedene Personen, Freizeitkleidung)
 | Datei | Pose |
 |---|---|
-| `guest_1.png` … `guest_6.png` | standing, normal festival outfit (Tracht, T-Shirt, Lederhose …) |
+| `guest_1.png` … `guest_10.png` | standing, normal festival outfit (Tracht, T-Shirt, Lederhose …). Das Spiel zählt einfach hoch, bis eine Nummer fehlt. |
 | `guest_1_wait.png` … (optional) | the same person, legs crossed, urgently needing a toilet |
 
 ### Sonstiges
 | Datei | Inhalt |
 |---|---|
-| `puddle.png` | small yellow puddle on grass, top-down, transparent |
+| `puddle.png` (optional) | small puddle on grass, transparent. Ohne Bild zeichnet das Spiel eine flache, nasse Lache. |
 
 ### Icons (quadratisch, 512×512, transparent, Produktfoto)
 `icon_brush`, `icon_scrubber`, `icon_pressure_washer`, `icon_vacuum_truck`,
@@ -90,12 +95,8 @@ Prompt-Beispiel:
 > transparent background, no text
 
 ## Umfang und Kosten
-Phase 1 braucht etwa **60–70 Bilder**. Mit Fehlversuchen sind es rund 100
-Generierungen.
-
-Bei Higgsfield kostet ein Bild etwa 1,25 Credits (GPT Image, hohe Qualität,
-transparent). Der Hintergrund kostet etwa 1,75 Credits. Insgesamt also grob
-**100–130 Credits**.
+Phase 1 hat etwa **75 Bilder**. Sie wurden kostenlos auf dem eigenen Rechner
+erzeugt (CPU, etwa 50 s pro Bild), siehe `tools/art/LIESMICH.md`.
 
 ## Schrift
 Die eingebaute Godot-Schrift ist sachlich genug. Wer will, kann eine

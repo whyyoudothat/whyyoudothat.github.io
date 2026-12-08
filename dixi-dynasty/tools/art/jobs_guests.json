@@ -1,0 +1,62 @@
+[
+ {
+  "id": "guestb_1",
+  "prompt": "RAW photo, older man with beer belly, grey beard, traditional Bavarian hat, checkered shirt, lederhosen, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   320,
+   340
+  ]
+ },
+ {
+  "id": "guestb_2",
+  "prompt": "RAW photo, young woman with blonde braids, white blouse, red dirndl apron, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   321,
+   341
+  ]
+ },
+ {
+  "id": "guestb_3",
+  "prompt": "RAW photo, man around 40, sunglasses, polo shirt, cargo shorts, sandals, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   322,
+   342
+  ]
+ },
+ {
+  "id": "guestb_4",
+  "prompt": "RAW photo, young woman, festival outfit, denim shorts, band t-shirt, sneakers, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   323,
+   343
+  ]
+ },
+ {
+  "id": "guestb_5",
+  "prompt": "RAW photo, older woman, short grey hair, rain jacket, trousers, sensible shoes, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   324,
+   344
+  ]
+ },
+ {
+  "id": "guestb_6",
+  "prompt": "RAW photo, burly man, 30, tank top, tattoos, jeans, holding a beer mug, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   325,
+   345
+  ]
+ }
+]

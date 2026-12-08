@@ -89,6 +89,10 @@ func _sync_guests() -> void:
 		if not _guest_views.has(g):
 			var v := GuestView.new()
 			v.setup(g)
+			var used: Array[int] = []
+			for other: GuestView in _guest_views.values():
+				used.append(other.art_index)
+			v.pick_art(used)
 			_ysort.add_child(v)
 			_guest_views[g] = v
 	for g: Guest in _guest_views.keys():
