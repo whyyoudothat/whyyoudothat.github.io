@@ -1,0 +1,170 @@
+keys,en,de
+FMT_MONEY,$%s,%s €
+STAGE_CLEAN,Sparkling,Blitzblank
+STAGE_USED,Used,Benutzt
+STAGE_FULL,Full,Voll
+STAGE_BIOHAZARD,Biohazard!,Biohazard!
+TOOL_BRUSH,Brush,Bürste
+TOOL_BRUSH_DESC,Grandma's old toilet brush. It's a start.,Omas alte Klobürste. Immerhin.
+TOOL_SCRUBBER,Scrubber,Schrubber
+TOOL_SCRUBBER_DESC,A proper scrubber on a stick. Cleans twice as fast.,Ein echter Schrubber am Stiel. Putzt doppelt so schnell.
+TOOL_PRESSURE,Pressure Washer,Hochdruckreiniger
+TOOL_PRESSURE_DESC,Blasts away anything. Including your eyebrows.,Pustet alles weg. Auch die Augenbrauen.
+TOOL_VACUUM,Vacuum Truck,Saugwagen
+TOOL_VACUUM_DESC,A whole truck that slurps. The dream.,"Ein ganzer LKW, der schlürft. Der Traum."
+MASK_NONE,Bare Nose,Nackte Nase
+MASK_NONE_DESC,You smell everything. Everything.,Du riechst alles. Wirklich alles.
+MASK_OP,Surgical Mask,OP-Maske
+MASK_OP_DESC,45% less stench. Looks very professional.,45 % weniger Gestank. Sieht sehr professionell aus.
+MASK_RESPIRATOR,Hardware Store Respirator,Baumarkt-Atemschutz
+MASK_RESPIRATOR_DESC,70% less stench. Smells like new plastic.,70 % weniger Gestank. Riecht nach neuem Plastik.
+MASK_GAS,Military Gas Mask,Militär-Gasmaske
+MASK_GAS_DESC,88% less stench. You sound like a villain now.,88 % weniger Gestank. Du klingst jetzt wie ein Bösewicht.
+MASK_SPACE,Astronaut Helmet,Astronautenhelm
+MASK_SPACE_DESC,"In space, no one can smell you clean.",Im Weltall riecht dich niemand putzen.
+UPG_SOAP,Scented Soap,Duftseife
+UPG_SOAP_DESC,+25% money per clean. Lavender beats everything.,+25 % Geld pro Putz-Durchgang. Lavendel schlägt alles.
+UPG_SNEAKERS,Running Shoes,Turnschuhe
+UPG_SNEAKERS_DESC,+15% walking speed. Gotta go fast.,+15 % Lauftempo. Ab dafür!
+UPG_BOOTS,Rubber Boots,Gummistiefel
+UPG_BOOTS_DESC,You slip on puddles 75% less often. Fashion!,Du rutschst 75 % seltener auf Pfützen aus. Mode!
+UPG_CIGPACK,Cigarette Carton,Kippenschachtel
+UPG_CIGPACK_DESC,Smokes last 10s longer and are ready 20% sooner.,Kippen wirken 10 s länger und sind 20 % schneller wieder bereit.
+UPG_TIPJAR,Tip Jar,Trinkgeldglas
+UPG_TIPJAR_DESC,Every visitor tips a little. Free money while you watch!,Jeder Besucher gibt ein bisschen Trinkgeld. Geld fürs Zuschauen!
+UPG_BEER,Free Beer,Freibier
+UPG_BEER_DESC,"+25% festival visitors. More beer, more business.","+25 % Festbesucher. Mehr Bier, mehr Kundschaft."
+UPG_FRESHENER,Pine Air Freshener,Duftbäumchen
+UPG_FRESHENER_DESC,-15% stench for you and your team. Smells like a forest. A sad forest.,-15 % Gestank für dich und dein Team. Riecht nach Wald. Nach traurigem Wald.
+LOC_VILLAGE_FEST,Village Fair,Dorffest
+GOAL_HEADER,NEXT GOAL,NÄCHSTES ZIEL
+GOAL_FIRST_CLEAN,Clean your first porta-potty,Putze dein erstes Dixi
+HINT_FIRST_CLEAN,"Click a dirty porta-potty, then hold the mouse button.",Klicke auf ein dreckiges Dixi und halte dann die Maustaste gedrückt.
+GOAL_FIRST_UPGRADE,Buy your first upgrade,Kaufe dein erstes Upgrade
+HINT_FIRST_UPGRADE,Open the shop on the right. Scented Soap is a great start!,Schau rechts in den Shop. Duftseife ist ein super Start!
+GOAL_SMOKE,Have a smoke,Rauch eine Kippe
+HINT_SMOKE,A smoke stops the stench meter for a while. Button bottom left or Q.,Eine Kippe stoppt die Gestank-Leiste für eine Weile. Knopf unten links oder Q.
+GOAL_SCRUBBER,Buy the Scrubber,Kaufe den Schrubber
+HINT_SCRUBBER,Shop > Gear. Cleans twice as fast!,Shop > Ausrüstung. Putzt doppelt so schnell!
+GOAL_BIO,Clean a Biohazard porta-potty,Putze ein Biohazard-Dixi
+HINT_BIO,"The dirtier, the more money. Let one get really nasty!","Je dreckiger, desto mehr Geld. Lass eins richtig eklig werden!"
+GOAL_MASK,Buy a Surgical Mask,Kaufe eine OP-Maske
+HINT_MASK,"Less stench, less puking. Shop > Gear.","Weniger Gestank, weniger Kotzen. Shop > Ausrüstung."
+GOAL_CLEANS,Clean %s porta-potties,Putze %s Dixis
+HINT_CLEANS,Practice makes the master. Of toilets.,Übung macht den Meister. Den Klo-Meister.
+GOAL_HIRE,Hire your first employee,Stelle deinen ersten Mitarbeiter ein
+HINT_HIRE,"Shop > Team. Employees clean on their own, even while you're away!","Shop > Team. Mitarbeiter putzen alleine, sogar wenn du nicht spielst!"
+GOAL_WORKER_TOOL,Give your team scrubbers,Gib deinem Team Schrubber
+HINT_WORKER_TOOL,"Shop > Team. Happy staff, fast staff.",Shop > Team. Glückliche Mitarbeiter sind schnelle Mitarbeiter.
+GOAL_EARN,Earn %s in total,Verdiene insgesamt %s
+HINT_EARN,Keep the money flowing. Buy upgrades along the way.,Lass das Geld fließen. Kauf nebenbei Upgrades.
+GOAL_PHASE_DONE,Buy everything at the Village Fair,Kaufe alles auf dem Dorffest
+HINT_PHASE_DONE,Max out every upgrade. Then you're the king of the village!,Bring alle Upgrades aufs Maximum. Dann bist du der König vom Dorf!
+GOAL_ALL_DONE,Village Fair mastered!,Dorffest gemeistert!
+HINT_ALL_DONE,Construction sites are coming in the next update. Your team keeps earning!,Baustellen kommen im nächsten Update. Dein Team verdient weiter!
+ACH_FIRST_CLEAN,Fresh Start,Frischer Start
+ACH_FIRST_CLEAN_DESC,Clean your very first porta-potty.,Putze dein allererstes Dixi.
+ACH_CLEAN_100,Hundred Flushes,Hundert Spülungen
+ACH_CLEAN_100_DESC,Clean 100 porta-potties.,Putze 100 Dixis.
+ACH_BIO_25,Hazmat Hero,Biohazard-Held
+ACH_BIO_25_DESC,Clean 25 Biohazard porta-potties.,Putze 25 Biohazard-Dixis.
+ACH_FIRST_PUKE,Technicolor Yawn,Bunter Rückwärtsgang
+ACH_FIRST_PUKE_DESC,Puke for the first time.,Musste zum ersten Mal kotzen.
+ACH_PUKE_10,Weak Stomach,Schwacher Magen
+ACH_PUKE_10_DESC,Puke 10 times. Maybe buy a mask?,10-mal gekotzt. Vielleicht mal 'ne Maske kaufen?
+ACH_FIRST_SLIP,Whoopsie!,Hoppla!
+ACH_FIRST_SLIP_DESC,Slip on a puddle.,Auf einer Pfütze ausgerutscht.
+ACH_CIGS_25,Chain Smoker,Kettenraucher
+ACH_CIGS_25_DESC,Smoke 25 cigarettes against the stench.,25 Kippen gegen den Gestank geraucht.
+ACH_FIRST_PEE,Taking a Leak,Kurz für kleine Putzer
+ACH_FIRST_PEE_DESC,Use your own porta-potty.,Benutze dein eigenes Dixi.
+ACH_FIRST_POOP,Number Two,Großes Geschäft
+ACH_FIRST_POOP_DESC,Do your business. Someone has to clean that up. You.,Erledige dein Geschäft. Jemand muss das putzen. Du.
+ACH_POOP_10,Poop Monarch,Kackwurst-König
+ACH_POOP_10_DESC,Poop 10 times. Royal flush.,10-mal gekackt. Majestätisch.
+ACH_POOP_BIO,Making It Worse,Noch schlimmer machen
+ACH_POOP_BIO_DESC,Poop in a Biohazard porta-potty. Why?!,Kacke in ein Biohazard-Dixi. Warum?!
+ACH_HIRE,The Boss,Der Chef
+ACH_HIRE_DESC,Hire your first employee.,Stelle deinen ersten Mitarbeiter ein.
+ACH_EARN_1000,Four Digits,Vierstellig
+ACH_EARN_1000_DESC,"Earn 1,000 in total.",Verdiene insgesamt 1.000.
+ACH_EARN_10000,Toilet Tycoon,Klo-Tycoon
+ACH_EARN_10000_DESC,"Earn 10,000 in total.",Verdiene insgesamt 10.000.
+SHOP_TITLE,Shop,Shop
+SHOP_TAB_GEAR,Gear,Ausrüstung
+SHOP_TAB_UPGRADES,Upgrades,Upgrades
+SHOP_TAB_TEAM,Team,Team
+SHOP_HIRE,Hire Employee,Mitarbeiter einstellen
+SHOP_HIRE_DESC,Cleans porta-potties on their own. Smokes. Pukes. Levels up.,Putzt Dixis von alleine. Raucht. Kotzt. Steigt im Level auf.
+SHOP_WORKER_TOOL,Team Tools,Team-Werkzeug
+SHOP_WORKER_MASK,Team Masks,Team-Masken
+SHOP_MAX,MAX,MAX
+SHOP_LOCKED,Locked,Gesperrt
+SHOP_LOCKED_HINT,Unlocks at a later location.,Wird an einem späteren Ort freigeschaltet.
+SHOP_NEEDS_WORKER,Hire an employee first.,Stelle zuerst einen Mitarbeiter ein.
+SHOP_LEVEL,Level %d / %d,Stufe %d / %d
+SHOP_WORKERS_COUNT,Employees: %d / %d,Mitarbeiter: %d / %d
+SHOP_CURRENT,Now: %s,Aktuell: %s
+SHOP_NEXT_TIER,Next: %s,Als Nächstes: %s
+HUD_LEVEL_SHORT,Lv,Lv
+HUD_PASSIVE,+%s/s passive,+%s/s passiv
+HUD_NO_PASSIVE,No passive income yet,Noch kein passives Einkommen
+HUD_STENCH,Stench,Gestank
+HUD_STENCH_TIP,"Fills up while you clean. When it's full, you puke.
+Smoke a cigarette or buy a mask!","Füllt sich beim Putzen. Wenn sie voll ist, musst du kotzen.
+Rauch eine Kippe oder kauf eine Maske!"
+HUD_CIG_ACTIVE,Smoke break: %ds,Kippe wirkt: %ds
+HUD_PUKING,Bleaaargh...,Bwuäääh...
+ACT_SMOKE_TIP,Cigarette (%s): the stench meter stops for %d seconds.,Kippe (%s): Die Gestank-Leiste bleibt %d Sekunden stehen.
+ACT_PEE,Pee,Pissen
+ACT_PEE_TIP,Go pee. Just for fun. Makes the porta-potty a little dirtier.,Geh pissen. Nur zum Spaß. Macht das Dixi etwas dreckiger.
+ACT_POOP,Poop,Kacken
+ACT_POOP_TIP,Do your business. The porta-potty gets dirtier. Who's cleaning that? Exactly.,Großes Geschäft. Das Dixi wird dreckiger. Wer putzt das? Genau.
+TOAST_GOAL_REWARD,Goal reached! Bonus: %s,Ziel erreicht! Bonus: %s
+TOAST_ACHIEVEMENT,ACHIEVEMENT UNLOCKED,ERFOLG FREIGESCHALTET
+FX_PUKE,BLEARGH!,BWUÄÄH!
+FX_SLIP,WHOOPS!,HUIII!
+FX_SMOKE_BREAK,Smoke break!,Raucherpause!
+FX_PEE_DONE,Ahhh...,Ahhh...
+FX_POOP_DONE,Much better!,Viel besser!
+FX_HIRED,%s is on the team!,%s ist im Team!
+FX_LEVEL_UP,Level %d!,Level %d!
+DECO_BEER_TENT,BEER,BIER
+DECO_VILLAGE_FEST,VILLAGE FAIR,DORFFEST
+HINT_CTX_PUKING,Oh no... wait a moment.,Oh nein... kurz warten.
+HINT_CTX_SLIPPING,Watch out for puddles!,"Vorsicht, Pfütze!"
+HINT_CTX_IN_DIXI,Occupied!,Besetzt!
+HINT_CTX_SMOKE,You're about to puke! Smoke a cigarette (Q),Gleich kommt's hoch! Rauch eine Kippe (Q)
+HINT_CTX_OCCUPIED,Occupied! Wait a moment...,Besetzt! Kurz warten...
+HINT_CTX_ALREADY_CLEAN,Sparkling clean. Click a dirty one!,Blitzblank. Klick ein dreckiges an!
+HINT_CTX_HOLD,Hold the mouse button (or Space) to clean,Maustaste (oder Leertaste) gedrückt halten zum Putzen
+HINT_CTX_CLICK_DIXI,Click a dirty porta-potty,Klicke auf ein dreckiges Dixi
+HINT_CTX_DIRTIER,"Tip: the dirtier, the more money!","Tipp: Je dreckiger, desto mehr Geld!"
+SET_TITLE,Settings,Einstellungen
+SET_MUSIC,Music,Musik
+SET_SFX,Sound effects,Soundeffekte
+SET_FULLSCREEN,Fullscreen,Vollbild
+SET_LANGUAGE,Language,Sprache
+SET_CLOSE,Done,Fertig
+PAUSE_TITLE,Paused,Pause
+PAUSE_RESUME,Continue,Weiter
+PAUSE_SETTINGS,Settings,Einstellungen
+PAUSE_MENU,Main Menu,Hauptmenü
+PAUSE_QUIT,Quit Game,Spiel beenden
+WB_TITLE,Welcome back!,Willkommen zurück!
+WB_AWAY,You were away for %s.,Du warst %s weg.
+WB_EARNED,Your team kept cleaning and earned this for you:,Dein Team hat weitergeputzt und das für dich verdient:
+WB_CAPPED,(Offline earnings are capped at %s.),(Offline-Einnahmen sind auf %s begrenzt.)
+WB_COLLECT,Cash in!,Einsacken!
+WB_THANKS,Ka-ching!,Ka-ching!
+MENU_SUBTITLE,From toilet scrubber to toilet tycoon,Vom Klo-Putzer zum Dixi-Mogul
+MENU_PLAY,Play,Spielen
+MENU_CONTINUE,Continue,Weiterspielen
+MENU_NEW,New Game,Neues Spiel
+MENU_SETTINGS,Settings,Einstellungen
+MENU_QUIT,Quit,Beenden
+MENU_NEW_CONFIRM,"Really start over?
+Your old save will be kept as a backup.","Wirklich neu anfangen?
+Dein alter Spielstand wird als Sicherung behalten."
+MENU_NEW_YES,Start over,Neu anfangen
+MENU_NEW_NO,Cancel,Abbrechen
