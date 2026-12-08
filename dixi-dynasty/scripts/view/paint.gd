@@ -35,26 +35,26 @@ static func ellipse_points(center: Vector2, rx: float, ry: float, seg: int = 28)
 
 
 ## Gefülltes Polygon mit Kontur.
-static func shape(ci: CanvasItem, pts: PackedVector2Array, fill: Color, outline: float = OUTLINE, line: Color = INK) -> void:
+static func shape(ci: CanvasItem, pts: PackedVector2Array, fill: Color, outline: float = OUTLINE, line_col: Color = INK) -> void:
 	ci.draw_colored_polygon(pts, fill)
 	if outline > 0.0:
 		var closed := pts.duplicate()
 		closed.append(pts[0])
-		ci.draw_polyline(closed, line, outline, true)
+		ci.draw_polyline(closed, line_col, outline, true)
 
 
-static func rrect(ci: CanvasItem, r: Rect2, radius: float, fill: Color, outline: float = OUTLINE, line: Color = INK) -> void:
-	shape(ci, rounded_rect_points(r, radius), fill, outline, line)
+static func rrect(ci: CanvasItem, r: Rect2, radius: float, fill: Color, outline: float = OUTLINE, line_col: Color = INK) -> void:
+	shape(ci, rounded_rect_points(r, radius), fill, outline, line_col)
 
 
-static func circle(ci: CanvasItem, c: Vector2, radius: float, fill: Color, outline: float = OUTLINE, line: Color = INK) -> void:
+static func circle(ci: CanvasItem, c: Vector2, radius: float, fill: Color, outline: float = OUTLINE, line_col: Color = INK) -> void:
 	if outline > 0.0:
-		ci.draw_circle(c, radius + outline * 0.5, line, true, -1.0, true)
+		ci.draw_circle(c, radius + outline * 0.5, line_col, true, -1.0, true)
 	ci.draw_circle(c, radius - outline * 0.5, fill, true, -1.0, true)
 
 
-static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, fill: Color, outline: float = OUTLINE, line: Color = INK) -> void:
-	shape(ci, ellipse_points(c, rx, ry), fill, outline, line)
+static func ellipse(ci: CanvasItem, c: Vector2, rx: float, ry: float, fill: Color, outline: float = OUTLINE, line_col: Color = INK) -> void:
+	shape(ci, ellipse_points(c, rx, ry), fill, outline, line_col)
 
 
 static func shadow(ci: CanvasItem, c: Vector2, rx: float, ry: float) -> void:

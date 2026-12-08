@@ -13,6 +13,9 @@ var target_pos: Vector2 = Vector2.ZERO
 var state: int = State.IDLE
 var task: int = Task.NONE
 var task_dixi: Dixi = null
+## Das Dixi, in dem die Figur gerade sitzt (unabhängig von neuen Befehlen).
+var inside_dixi: Dixi = null
+var inside_kind: int = Task.NONE
 var stench: float = 0.0
 ## Restzeit für PUKING / SLIPPING / SMOKING / IN_DIXI.
 var stun: float = 0.0

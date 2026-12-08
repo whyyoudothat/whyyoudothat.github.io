@@ -81,9 +81,11 @@ static func _read(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return {}
-	var env: Variant = JSON.parse_string(file.get_as_text())
-	if not (env is Dictionary):
+	var json := JSON.new()
+	if json.parse(file.get_as_text()) != OK or not (json.data is Dictionary):
+		push_warning("SaveSystem: %s is not readable" % path)
 		return {}
+	var env: Variant = json.data
 	var e: Dictionary = env
 	if e.get("magic", "") != MAGIC or not e.has("data") or not e.has("checksum"):
 		return {}
@@ -91,9 +93,10 @@ static func _read(path: String) -> Dictionary:
 	if payload.md5_text() != str(e["checksum"]):
 		push_warning("SaveSystem: checksum mismatch in %s" % path)
 		return {}
-	var data: Variant = JSON.parse_string(payload)
-	if not (data is Dictionary):
+	var inner := JSON.new()
+	if inner.parse(payload) != OK or not (inner.data is Dictionary):
 		return {}
+	var data: Variant = inner.data
 	return {"data": data, "version": int(e.get("version", 1)), "saved_unix": float(e.get("saved_unix", 0.0))}
 
 

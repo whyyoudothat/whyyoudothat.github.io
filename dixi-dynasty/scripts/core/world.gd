@@ -3,6 +3,7 @@ extends RefCounted
 ## Die komplette Spielsimulation ohne Grafik. Wird von der Spielszene UND
 ## vom Balancing-Skript benutzt – so stimmt die Simulation mit dem Spiel überein.
 
+@warning_ignore_start("unused_signal")
 signal dixi_cleaned(dixi: Dixi, reward: float, actor: Actor, stage: int)
 signal guest_finished(dixi: Dixi, guest: Guest, tip: float)
 signal actor_puked(actor: Actor)
@@ -16,6 +17,7 @@ signal worker_leveled(actor: Actor)
 signal purchased(item_id: String)
 signal goal_completed(index: int, reward: float)
 signal achievement_unlocked(id: String)
+@warning_ignore_restore("unused_signal")
 
 const MAX_STEP := 0.1
 
@@ -83,8 +85,10 @@ func dispose() -> void:
 	for g in guests:
 		g.dixi = null
 	player.task_dixi = null
+	player.inside_dixi = null
 	for w in workers:
 		w.task_dixi = null
+		w.inside_dixi = null
 	guests.clear()
 	puddles.clear()
 
@@ -135,6 +139,7 @@ func _step(delta: float) -> void:
 		WorkerAI.think(self, w, delta)
 		_tick_actor(w, delta)
 	_tick_puddles(delta)
+	_heal_occupancy()
 	_tick_passive(delta)
 	progression.tick(delta)
 
@@ -378,15 +383,19 @@ func _resume(a: Actor) -> void:
 func _enter_dixi(a: Actor, d: Dixi) -> void:
 	var key: String = "pee" if a.task == Actor.Task.PEE else "poop"
 	d.occupant = a
+	a.inside_dixi = d
+	a.inside_kind = a.task
 	a.state = Actor.State.IN_DIXI
 	a.stun = data.num(key, "duration", 3.0)
 	actor_entered_dixi.emit(a, d, a.task)
 
 
 func _leave_dixi(a: Actor) -> void:
-	var d: Dixi = a.task_dixi
-	var kind: int = a.task
+	var d: Dixi = a.inside_dixi
+	var kind: int = a.inside_kind
 	var key: String = "pee" if kind == Actor.Task.PEE else "poop"
+	a.inside_dixi = null
+	a.inside_kind = Actor.Task.NONE
 	a.state = Actor.State.IDLE
 	a.stun = 0.0
 	if d != null:
@@ -400,8 +409,28 @@ func _leave_dixi(a: Actor) -> void:
 		pee_cooldown = data.num("pee", "cooldown", 20.0)
 	else:
 		poop_cooldown = data.num("poop", "cooldown", 90.0)
-	a.task = Actor.Task.CLEAN if d != null else Actor.Task.NONE
+	# Wurde währenddessen ein neuer Befehl gegeben, wird der jetzt ausgeführt.
+	if a.task == kind:
+		a.task = Actor.Task.CLEAN if d != null else Actor.Task.NONE
+		a.task_dixi = d
+	_resume(a)
 	actor_left_dixi.emit(a, d, kind)
+
+
+## Sicherheitsnetz: Ein Dixi darf nie dauerhaft "besetzt" hängen bleiben.
+func _heal_occupancy() -> void:
+	for d in dixis:
+		var o: Object = d.occupant
+		if o == null:
+			continue
+		if o is Actor:
+			var a := o as Actor
+			if a.state != Actor.State.IN_DIXI or a.inside_dixi != d:
+				d.occupant = null
+		elif o is Guest:
+			var g := o as Guest
+			if g.state != Guest.State.INSIDE or g.dixi != d or not guests.has(g):
+				d.occupant = null
 
 
 # --------------------------------------------------------------------------

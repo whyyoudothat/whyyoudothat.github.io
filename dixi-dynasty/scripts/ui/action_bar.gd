@@ -138,14 +138,14 @@ class ActionButton extends Button:
 	var _key: String = ""
 	var _t: float = 0.0
 
-	func setup(icon: String, key: String) -> void:
+	func setup(icon_id: String, key: String) -> void:
 		_key = key
 		custom_minimum_size = Vector2(108, 104)
 		focus_mode = Control.FOCUS_NONE
 		add_theme_stylebox_override("normal", UiTheme.box(UiTheme.CREAM_DARK, 20, 4, UiTheme.INK, 5, 4))
 		add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE, 20, 4, UiTheme.INK, 5, 4))
 		add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.CREAM, 20, 4, UiTheme.INK, 2, 4))
-		_icon = ItemIcon.new(icon, 60)
+		_icon = ItemIcon.new(icon_id, 60)
 		_icon.position = Vector2(24, 8)
 		add_child(_icon)
 		Juice.button(self, 1.06)

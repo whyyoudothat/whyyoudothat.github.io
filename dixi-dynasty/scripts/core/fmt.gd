@@ -39,5 +39,5 @@ static func duration(seconds: float) -> String:
 	if s < 60:
 		return "%ds" % s
 	if s < 3600:
-		return "%dm %02ds" % [s / 60, s % 60]
-	return "%dh %02dm" % [s / 3600, (s % 3600) / 60]
+		return "%dm %02ds" % [floori(s / 60.0), s % 60]
+	return "%dh %02dm" % [floori(s / 3600.0), floori((s % 3600) / 60.0)]
