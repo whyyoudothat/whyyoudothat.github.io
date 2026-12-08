@@ -1,5 +1,10 @@
 # Bilder für den realistischen Look
 
+> **Stand:** Die Bilder für Phase 1 sind erzeugt und liegen in
+> `assets/sprites/`. Sie wurden kostenlos mit lokaler Open-Source-KI
+> gemacht, siehe `tools/art/LIESMICH.md`. Diese Liste beschreibt, welche
+> Dateien das Spiel kennt.
+
 **Stil:** realistisch und ernst, wie echte Fotos. Keine Comic-Grafik.
 **Ansicht:** Seitenansicht, also Kamera auf Augenhöhe. Die Dixis stehen in
 einer Reihe, die Menschen laufen davor.

@@ -1,0 +1,473 @@
+[
+ {
+  "id": "player_idle",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, standing relaxed, arms at his sides, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_walk1",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, walking, mid stride, left leg forward, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_walk2",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, walking, mid stride, right leg forward, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_clean",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, bending forward scrubbing with a long brush, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_puke",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, bent over, hands on knees, nauseous, about to throw up, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_slip",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, slipping and falling backwards, arms flailing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_smoke",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, standing, smoking a cigarette, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_m1_idle",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, blue surgical face mask, standing relaxed, arms at his sides, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_m1_walk1",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, blue surgical face mask, walking, mid stride, left leg forward, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_m1_walk2",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, blue surgical face mask, walking, mid stride, right leg forward, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_m1_clean",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, blue surgical face mask, bending forward scrubbing with a long brush, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_m1_puke",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, blue surgical face mask, bent over, hands on knees, nauseous, about to throw up, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_m1_slip",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, blue surgical face mask, slipping and falling backwards, arms flailing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "player_m1_smoke",
+  "prompt": "RAW photo, man, 30, short brown hair, stubble, red baseball cap, grey t-shirt, navy work trousers, black boots, yellow rubber gloves, blue surgical face mask, standing, smoking a cigarette, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 101
+ },
+ {
+  "id": "worker_idle",
+  "prompt": "RAW photo, stocky man, 45, grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, standing relaxed, arms at his sides, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 202
+ },
+ {
+  "id": "worker_walk1",
+  "prompt": "RAW photo, stocky man, 45, grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, walking, mid stride, left leg forward, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 202
+ },
+ {
+  "id": "worker_walk2",
+  "prompt": "RAW photo, stocky man, 45, grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, walking, mid stride, right leg forward, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 202
+ },
+ {
+  "id": "worker_clean",
+  "prompt": "RAW photo, stocky man, 45, grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, bending forward scrubbing with a long brush, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 202
+ },
+ {
+  "id": "worker_puke",
+  "prompt": "RAW photo, stocky man, 45, grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, bent over, hands on knees, nauseous, about to throw up, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 202
+ },
+ {
+  "id": "worker_slip",
+  "prompt": "RAW photo, stocky man, 45, grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, slipping and falling backwards, arms flailing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 202
+ },
+ {
+  "id": "worker_smoke",
+  "prompt": "RAW photo, stocky man, 45, grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, standing, smoking a cigarette, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 202
+ },
+ {
+  "id": "guest_1",
+  "prompt": "RAW photo, young woman in a Bavarian dirndl, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 300
+ },
+ {
+  "id": "guest_1_wait",
+  "prompt": "RAW photo, young woman in a Bavarian dirndl, legs crossed, desperately needs a toilet, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 300
+ },
+ {
+  "id": "guest_2",
+  "prompt": "RAW photo, middle aged man in lederhosen and checkered shirt, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 301
+ },
+ {
+  "id": "guest_2_wait",
+  "prompt": "RAW photo, middle aged man in lederhosen and checkered shirt, legs crossed, desperately needs a toilet, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 301
+ },
+ {
+  "id": "guest_3",
+  "prompt": "RAW photo, teenage boy in black hoodie and jeans, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 302
+ },
+ {
+  "id": "guest_3_wait",
+  "prompt": "RAW photo, teenage boy in black hoodie and jeans, legs crossed, desperately needs a toilet, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 302
+ },
+ {
+  "id": "guest_4",
+  "prompt": "RAW photo, elderly woman, grey hair, cardigan, handbag, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 303
+ },
+ {
+  "id": "guest_4_wait",
+  "prompt": "RAW photo, elderly woman, grey hair, cardigan, handbag, legs crossed, desperately needs a toilet, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 303
+ },
+ {
+  "id": "guest_5",
+  "prompt": "RAW photo, young man in football jersey and shorts, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 304
+ },
+ {
+  "id": "guest_5_wait",
+  "prompt": "RAW photo, young man in football jersey and shorts, legs crossed, desperately needs a toilet, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 304
+ },
+ {
+  "id": "guest_6",
+  "prompt": "RAW photo, woman, 35, jeans and denim jacket, standing, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 305
+ },
+ {
+  "id": "guest_6_wait",
+  "prompt": "RAW photo, woman, 35, jeans and denim jacket, legs crossed, desperately needs a toilet, three quarter view turned to the right, full body head to shoes, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seed": 305
+ },
+ {
+  "id": "dixi_0",
+  "prompt": "RAW photo, single blue plastic portable toilet cabin, straight front view, door closed, plain white background, brand new, spotless clean",
+  "w": 832,
+  "h": 1216,
+  "seed": 400
+ },
+ {
+  "id": "dixi_1",
+  "prompt": "RAW photo, single blue plastic portable toilet cabin, straight front view, door closed, plain white background, slightly used, some mud at the bottom",
+  "w": 832,
+  "h": 1216,
+  "seed": 400
+ },
+ {
+  "id": "dixi_2",
+  "prompt": "RAW photo, single blue plastic portable toilet cabin, straight front view, door closed, plain white background, dirty, brown stains, mud splashes",
+  "w": 832,
+  "h": 1216,
+  "seed": 400
+ },
+ {
+  "id": "dixi_3",
+  "prompt": "RAW photo, single blue plastic portable toilet cabin, straight front view, door closed, plain white background, extremely filthy, covered in brown grime and stains",
+  "w": 832,
+  "h": 1216,
+  "seed": 400
+ },
+ {
+  "id": "dixi_open",
+  "prompt": "RAW photo, single blue plastic portable toilet cabin, straight front view, door wide open, toilet seat visible inside, plain white background",
+  "w": 832,
+  "h": 1216,
+  "seed": 400
+ },
+ {
+  "id": "bg_village_fest",
+  "prompt": "RAW photo, German village fair on a green meadow, late afternoon sun, beer tent with blue white stripes on the left, maypole, bunting, wooden fence, trees, empty grass in foreground, eye level, no people",
+  "w": 1344,
+  "h": 768,
+  "seed": 500,
+  "cutout": false
+ },
+ {
+  "id": "menu_bg",
+  "prompt": "cinematic photo, row of blue portable toilets at a German village festival, golden hour, beer tent in background, shallow depth of field",
+  "w": 1344,
+  "h": 768,
+  "seed": 501,
+  "cutout": false
+ },
+ {
+  "id": "prop_beer_table",
+  "prompt": "RAW photo, wooden German beer garden table with two benches, side view, plain white background",
+  "w": 1024,
+  "h": 1024,
+  "seed": 600
+ },
+ {
+  "id": "prop_hay",
+  "prompt": "RAW photo, single rectangular hay bale, plain white background",
+  "w": 1024,
+  "h": 1024,
+  "seed": 600
+ },
+ {
+  "id": "prop_bin",
+  "prompt": "RAW photo, green plastic wheelie bin, lid closed, plain white background",
+  "w": 1024,
+  "h": 1024,
+  "seed": 600
+ },
+ {
+  "id": "puddle",
+  "prompt": "top down photo of a small yellow liquid puddle on dirt, plain white background",
+  "w": 1024,
+  "h": 1024,
+  "seed": 601
+ },
+ {
+  "id": "icon_brush",
+  "prompt": "product photo, white plastic toilet brush, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_scrubber",
+  "prompt": "product photo, floor scrubbing brush with long wooden handle, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_pressure_washer",
+  "prompt": "product photo, yellow pressure washer with spray gun, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_vacuum_truck",
+  "prompt": "product photo, white septic vacuum truck, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_op_mask",
+  "prompt": "product photo, light blue surgical face mask, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_respirator",
+  "prompt": "product photo, half face respirator with two filters, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_gas_mask",
+  "prompt": "product photo, military gas mask, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_space_helmet",
+  "prompt": "product photo, white astronaut helmet with gold visor, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_soap",
+  "prompt": "product photo, bottle of blue cleaning liquid, no label, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_sneakers",
+  "prompt": "product photo, pair of running shoes, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_boots",
+  "prompt": "product photo, pair of yellow rubber boots, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_cigs",
+  "prompt": "product photo, open white cigarette pack, no branding, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_cig",
+  "prompt": "product photo, single lit cigarette with smoke, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_jar",
+  "prompt": "product photo, glass tip jar full of coins and banknotes, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_beer",
+  "prompt": "product photo, full beer mug with foam, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_tree",
+  "prompt": "product photo, green pine tree car air freshener, no logo, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_worker",
+  "prompt": "product photo, yellow hard hat, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_pee",
+  "prompt": "product photo, roll of toilet paper, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_poop",
+  "prompt": "product photo, red rubber toilet plunger, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_stench",
+  "prompt": "product photo, wooden clothespin, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_coin",
+  "prompt": "product photo, shiny gold coin, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_trophy",
+  "prompt": "product photo, golden trophy cup, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ },
+ {
+  "id": "icon_lock",
+  "prompt": "product photo, closed metal padlock, centered, plain white background, studio lighting",
+  "w": 1024,
+  "h": 1024,
+  "seed": 700
+ }
+]

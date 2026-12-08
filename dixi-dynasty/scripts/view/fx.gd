@@ -78,8 +78,8 @@ static func puke() -> CPUParticles2D:
 	p.gravity = Vector2(0, 700)
 	p.scale_amount_min = 0.3
 	p.scale_amount_max = 0.7
-	p.color = Color("9ccc3c")
-	p.color_ramp = _alpha_ramp(Color("b4dc4a"))
+	p.color = Color("a89a5c")
+	p.color_ramp = _alpha_ramp(Color(0.72, 0.66, 0.42, 0.9))
 	p.emitting = false
 	return p
 
@@ -112,7 +112,7 @@ static func pee_stream() -> CPUParticles2D:
 	p.gravity = Vector2(0, 400)
 	p.scale_amount_min = 0.15
 	p.scale_amount_max = 0.3
-	p.color = Color("ffe25a")
+	p.color = Color(0.93, 0.82, 0.35, 0.8)
 	p.emitting = false
 	return p
 
@@ -130,7 +130,7 @@ static func burst(parent: Node, at: Vector2, kind: String) -> void:
 			p.scale_amount_min = 0.25
 			p.scale_amount_max = 0.55
 			p.scale_amount_curve = _fade_curve()
-			p.color_ramp = _alpha_ramp(Color("fff07a"))
+			p.color_ramp = _alpha_ramp(Color(1.0, 1.0, 0.95, 0.85))
 		"splash":
 			p = _base(16, 0.6, true)
 			p.direction = Vector2(0, -1)
@@ -140,7 +140,7 @@ static func burst(parent: Node, at: Vector2, kind: String) -> void:
 			p.gravity = Vector2(0, 600)
 			p.scale_amount_min = 0.2
 			p.scale_amount_max = 0.45
-			p.color_ramp = _alpha_ramp(Color("ffe25a"))
+			p.color_ramp = _alpha_ramp(Color(0.93, 0.82, 0.35, 0.75))
 		"puke_splat":
 			p = _base(20, 0.6, true)
 			p.direction = Vector2(0, -1)
@@ -150,7 +150,7 @@ static func burst(parent: Node, at: Vector2, kind: String) -> void:
 			p.gravity = Vector2(0, 500)
 			p.scale_amount_min = 0.25
 			p.scale_amount_max = 0.5
-			p.color_ramp = _alpha_ramp(Color("9ccc3c"))
+			p.color_ramp = _alpha_ramp(Color(0.72, 0.66, 0.42, 0.9))
 		"stink":
 			p = _base(10, 1.4, true)
 			p.texture = blob_texture(true)
@@ -161,7 +161,7 @@ static func burst(parent: Node, at: Vector2, kind: String) -> void:
 			p.gravity = Vector2(0, -20)
 			p.scale_amount_min = 0.8
 			p.scale_amount_max = 1.5
-			p.color_ramp = _alpha_ramp(Color(0.6, 0.85, 0.2, 0.6))
+			p.color_ramp = _alpha_ramp(Color(0.55, 0.6, 0.3, 0.35))
 		"dust":
 			p = _base(12, 0.5, true)
 			p.texture = blob_texture(true)

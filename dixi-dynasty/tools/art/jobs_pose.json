@@ -1,0 +1,296 @@
+[
+ {
+  "id": "player_idle",
+  "prompt": "RAW photo, young man wearing a red cap, grey t-shirt, blue jeans, brown boots, standing relaxed, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/idle.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_walk1",
+  "prompt": "RAW photo, young man wearing a red cap, grey t-shirt, blue jeans, brown boots, walking, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/walk1.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_walk2",
+  "prompt": "RAW photo, young man wearing a red cap, grey t-shirt, blue jeans, brown boots, walking, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/walk2.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_clean",
+  "prompt": "RAW photo, young man wearing a red cap, grey t-shirt, blue jeans, brown boots, bending forward scrubbing with a long brush, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/clean.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_puke",
+  "prompt": "RAW photo, young man wearing a red cap, grey t-shirt, blue jeans, brown boots, bent over, hands on knees, feeling sick, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/puke.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_slip",
+  "prompt": "RAW photo, young man wearing a red cap, grey t-shirt, blue jeans, brown boots, slipping and falling backwards, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/slip.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_smoke",
+  "prompt": "RAW photo, young man wearing a red cap, grey t-shirt, blue jeans, brown boots, standing, smoking a cigarette, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/smoke.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_m1_idle",
+  "prompt": "RAW photo, young man wearing a red cap and a light blue surgical face mask, grey t-shirt, blue jeans, brown boots, standing relaxed, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/idle.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_m1_walk1",
+  "prompt": "RAW photo, young man wearing a red cap and a light blue surgical face mask, grey t-shirt, blue jeans, brown boots, walking, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/walk1.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_m1_walk2",
+  "prompt": "RAW photo, young man wearing a red cap and a light blue surgical face mask, grey t-shirt, blue jeans, brown boots, walking, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/walk2.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_m1_clean",
+  "prompt": "RAW photo, young man wearing a red cap and a light blue surgical face mask, grey t-shirt, blue jeans, brown boots, bending forward scrubbing with a long brush, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/clean.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_m1_puke",
+  "prompt": "RAW photo, young man wearing a red cap and a light blue surgical face mask, grey t-shirt, blue jeans, brown boots, bent over, hands on knees, feeling sick, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/puke.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_m1_slip",
+  "prompt": "RAW photo, young man wearing a red cap and a light blue surgical face mask, grey t-shirt, blue jeans, brown boots, slipping and falling backwards, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/slip.png",
+  "cn": 0.85
+ },
+ {
+  "id": "player_m1_smoke",
+  "prompt": "RAW photo, young man wearing a red cap and a light blue surgical face mask, grey t-shirt, blue jeans, brown boots, standing, smoking a cigarette, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_player__2.png",
+  "ip": 0.5,
+  "pose": "poses/smoke.png",
+  "cn": 0.85
+ },
+ {
+  "id": "worker_idle",
+  "prompt": "RAW photo, stocky man with grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, standing relaxed, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_worker__2.png",
+  "ip": 0.5,
+  "pose": "poses/idle.png",
+  "cn": 0.85
+ },
+ {
+  "id": "worker_walk1",
+  "prompt": "RAW photo, stocky man with grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, walking, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_worker__2.png",
+  "ip": 0.5,
+  "pose": "poses/walk1.png",
+  "cn": 0.85
+ },
+ {
+  "id": "worker_walk2",
+  "prompt": "RAW photo, stocky man with grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, walking, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_worker__2.png",
+  "ip": 0.5,
+  "pose": "poses/walk2.png",
+  "cn": 0.85
+ },
+ {
+  "id": "worker_clean",
+  "prompt": "RAW photo, stocky man with grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, bending forward scrubbing with a long brush, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_worker__2.png",
+  "ip": 0.5,
+  "pose": "poses/clean.png",
+  "cn": 0.85
+ },
+ {
+  "id": "worker_puke",
+  "prompt": "RAW photo, stocky man with grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, bent over, hands on knees, feeling sick, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_worker__2.png",
+  "ip": 0.5,
+  "pose": "poses/puke.png",
+  "cn": 0.85
+ },
+ {
+  "id": "worker_slip",
+  "prompt": "RAW photo, stocky man with grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, slipping and falling backwards, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_worker__2.png",
+  "ip": 0.5,
+  "pose": "poses/slip.png",
+  "cn": 0.85
+ },
+ {
+  "id": "worker_smoke",
+  "prompt": "RAW photo, stocky man with grey moustache, yellow hard hat, orange hi-vis vest, blue shirt, grey work trousers, black boots, standing, smoking a cigarette, side view, full body, plain grey studio background",
+  "w": 768,
+  "h": 1344,
+  "seeds": [
+   7,
+   8
+  ],
+  "ref": "out/ref_worker__2.png",
+  "ip": 0.5,
+  "pose": "poses/smoke.png",
+  "cn": 0.85
+ }
+]

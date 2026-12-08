@@ -48,7 +48,15 @@ static func first(ids: Array[String], max_height: float = 0.0) -> Texture2D:
 
 
 static func has(id: String) -> bool:
-	return ResourceLoader.exists(DIR + id + ".png")
+	return _path(id) != ""
+
+
+## PNG (mit Transparenz) oder JPG (Fotos ohne Transparenz, z. B. Hintergründe).
+static func _path(id: String) -> String:
+	for ext: String in [".png", ".jpg"]:
+		if ResourceLoader.exists(DIR + id + ext):
+			return DIR + id + ext
+	return ""
 
 
 ## Wie viele nummerierte Varianten (prefix_1, prefix_2 …) es gibt.
@@ -83,8 +91,8 @@ static func soft_shadow(ci: CanvasItem, center: Vector2, rx: float, ry: float, a
 
 
 static func _load(id: String, max_height: float) -> Texture2D:
-	var path := DIR + id + ".png"
-	if not ResourceLoader.exists(path):
+	var path := _path(id)
+	if path == "":
 		return null
 	var res := load(path) as Texture2D
 	if res == null:

@@ -43,7 +43,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_pop = maxf(0.0, _pop - delta * 3.0)
 	_sparkle = maxf(0.0, _sparkle - delta)
-	var s := 1.0 + sin(_pop * PI) * 0.12
+	var s := 1.0 + sin(_pop * PI) * (0.025 if _real else 0.12)
 	scale = Vector2(1.0 + (s - 1.0) * 0.6, s)
 	_update_tag()
 	_tag.position.y = -_top - (48.0 if _real else 56.0)
@@ -254,4 +254,7 @@ func _draw_progress(st: int) -> void:
 			var r := 60.0 + (1.6 - _sparkle) * 40.0
 			var p := Vector2(cos(a) * r, -_top * 0.5 + sin(a) * r * 0.8)
 			var size := 12.0 * minf(1.0, _sparkle)
-			draw_colored_polygon(Paint.star_points(p, size, size * 0.35, 4, _t * 3.0), Color(1, 0.95, 0.5, minf(1.0, _sparkle)))
+			if _real:
+				draw_circle(p, size * 0.3, Color(1, 1, 1, 0.6 * minf(1.0, _sparkle)), true, -1.0, true)
+			else:
+				draw_colored_polygon(Paint.star_points(p, size, size * 0.35, 4, _t * 3.0), Color(1, 0.95, 0.5, minf(1.0, _sparkle)))
