@@ -19,7 +19,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	data = GameData.load_from("res://data")
 	InputSetup.ensure_actions()
-	get_tree().root.theme = UiTheme.build()
+	# Theme global setzen: gilt so auch unter CanvasLayern (HUD, Popups).
+	var theme := UiTheme.build()
+	ThemeDB.get_default_theme().merge_with(theme)
+	ThemeDB.fallback_font = theme.default_font
+	ThemeDB.fallback_font_size = theme.default_font_size
+	get_tree().root.theme = theme
 	get_tree().set_auto_accept_quit(false)
 	_autosave = Timer.new()
 	_autosave.wait_time = float(data.balance.get("autosave_seconds", 30.0))

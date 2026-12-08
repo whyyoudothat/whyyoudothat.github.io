@@ -7,7 +7,7 @@ signal closed
 var _labels: Dictionary = {}
 var _music: HSlider
 var _sfx: HSlider
-var _fullscreen: CheckButton
+var _fullscreen: Button
 var _lang: OptionButton
 var _close: Button
 var _title: Label
@@ -31,13 +31,21 @@ func _ready() -> void:
 		Settings.apply()
 		Audio.play("coin", 0.05))
 	var row := _row(v, "SET_FULLSCREEN")
-	_fullscreen = CheckButton.new()
+	_fullscreen = Button.new()
+	_fullscreen.toggle_mode = true
 	_fullscreen.button_pressed = Settings.fullscreen
 	_fullscreen.focus_mode = Control.FOCUS_NONE
+	_fullscreen.custom_minimum_size = Vector2(220, 56)
+	_fullscreen.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.CREAM_DARK))
+	_fullscreen.add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE))
+	_fullscreen.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.GREEN))
+	_fullscreen.add_theme_stylebox_override("hover_pressed", UiTheme.box(UiTheme.GREEN_HOVER))
+	Juice.button(_fullscreen)
 	_fullscreen.toggled.connect(func(on: bool) -> void:
 		Audio.play("click")
 		Settings.fullscreen = on
-		Settings.apply())
+		Settings.apply()
+		_refresh_texts())
 	row.add_child(_fullscreen)
 	var lrow := _row(v, "SET_LANGUAGE")
 	_lang = OptionButton.new()
@@ -94,3 +102,4 @@ func _refresh_texts() -> void:
 	for key: String in _labels:
 		(_labels[key] as Label).text = tr(key)
 	_close.text = tr("SET_CLOSE")
+	_fullscreen.text = tr("SET_ON") if _fullscreen.button_pressed else tr("SET_OFF")

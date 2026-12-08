@@ -19,20 +19,16 @@ const PURPLE := Color("8e6bd6")
 static var _main_font: Font
 
 
-## Gemeinsame Schrift (einmal erzeugt). Für Node2D-Zeichnungen ohne Theme.
+## Gemeinsame Schrift (einmal erzeugt). Basis ist die in Godot eingebaute Schrift,
+## leicht fett gemacht – sieht auf allen Systemen (auch Steam Deck) gleich aus.
+## Eine eigene Schrift kann später hier eingesetzt werden (siehe docs/fehlende_assets.md).
 static func main_font() -> Font:
 	if _main_font == null:
-		_main_font = font(700)
+		var v := FontVariation.new()
+		v.base_font = ThemeDB.fallback_font
+		v.variation_embolden = 0.55
+		_main_font = v
 	return _main_font
-
-
-static func font(weight: int = 700) -> Font:
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Fredoka", "Nunito", "Baloo 2", "Varela Round", "Arial Rounded MT Bold",
-		"Segoe UI", "Helvetica Neue", "Noto Sans", "DejaVu Sans", "Arial", "sans-serif"])
-	f.font_weight = weight
-	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-	return f
 
 
 static func box(bg: Color, radius: int = 16, border: int = 4, border_color: Color = INK,

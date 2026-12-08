@@ -39,11 +39,11 @@ UPG_FRESHENER_DESC,-15% stench for you and your team. Smells like a forest. A sa
 LOC_VILLAGE_FEST,Village Fair,Dorffest
 GOAL_HEADER,NEXT GOAL,NÄCHSTES ZIEL
 GOAL_FIRST_CLEAN,Clean your first porta-potty,Putze dein erstes Dixi
-HINT_FIRST_CLEAN,"Click a dirty porta-potty, then hold the mouse button.",Klicke auf ein dreckiges Dixi und halte dann die Maustaste gedrückt.
+HINT_FIRST_CLEAN,"Click a dirty porta-potty, then hold the mouse button.",Klick ein dreckiges Dixi an und halte die Maustaste gedrückt.
 GOAL_FIRST_UPGRADE,Buy your first upgrade,Kaufe dein erstes Upgrade
 HINT_FIRST_UPGRADE,Open the shop on the right. Scented Soap is a great start!,Schau rechts in den Shop. Duftseife ist ein super Start!
 GOAL_SMOKE,Have a smoke,Rauch eine Kippe
-HINT_SMOKE,A smoke stops the stench meter for a while. Button bottom left or Q.,Eine Kippe stoppt die Gestank-Leiste für eine Weile. Knopf unten links oder Q.
+HINT_SMOKE,A smoke pauses the stench meter. Button bottom left or Q.,Eine Kippe stoppt den Gestank. Knopf unten links oder Q.
 GOAL_SCRUBBER,Buy the Scrubber,Kaufe den Schrubber
 HINT_SCRUBBER,Shop > Gear. Cleans twice as fast!,Shop > Ausrüstung. Putzt doppelt so schnell!
 GOAL_BIO,Clean a Biohazard porta-potty,Putze ein Biohazard-Dixi
@@ -53,15 +53,15 @@ HINT_MASK,"Less stench, less puking. Shop > Gear.","Weniger Gestank, weniger Kot
 GOAL_CLEANS,Clean %s porta-potties,Putze %s Dixis
 HINT_CLEANS,Practice makes the master. Of toilets.,Übung macht den Meister. Den Klo-Meister.
 GOAL_HIRE,Hire your first employee,Stelle deinen ersten Mitarbeiter ein
-HINT_HIRE,"Shop > Team. Employees clean on their own, even while you're away!","Shop > Team. Mitarbeiter putzen alleine, sogar wenn du nicht spielst!"
+HINT_HIRE,"Shop > Team. Employees clean on their own, even offline!","Shop > Team. Mitarbeiter putzen alleine, sogar offline!"
 GOAL_WORKER_TOOL,Give your team scrubbers,Gib deinem Team Schrubber
 HINT_WORKER_TOOL,"Shop > Team. Happy staff, fast staff.",Shop > Team. Glückliche Mitarbeiter sind schnelle Mitarbeiter.
 GOAL_EARN,Earn %s in total,Verdiene insgesamt %s
 HINT_EARN,Keep the money flowing. Buy upgrades along the way.,Lass das Geld fließen. Kauf nebenbei Upgrades.
 GOAL_PHASE_DONE,Buy everything at the Village Fair,Kaufe alles auf dem Dorffest
-HINT_PHASE_DONE,Max out every upgrade. Then you're the king of the village!,Bring alle Upgrades aufs Maximum. Dann bist du der König vom Dorf!
+HINT_PHASE_DONE,Max out every upgrade to become king of the village!,Alle Upgrades aufs Maximum: Dann bist du König vom Dorf!
 GOAL_ALL_DONE,Village Fair mastered!,Dorffest gemeistert!
-HINT_ALL_DONE,Construction sites are coming in the next update. Your team keeps earning!,Baustellen kommen im nächsten Update. Dein Team verdient weiter!
+HINT_ALL_DONE,Construction sites arrive in the next update!,Baustellen kommen im nächsten Update!
 ACH_FIRST_CLEAN,Fresh Start,Frischer Start
 ACH_FIRST_CLEAN_DESC,Clean your very first porta-potty.,Putze dein allererstes Dixi.
 ACH_CLEAN_100,Hundred Flushes,Hundert Spülungen
@@ -146,6 +146,8 @@ SET_SFX,Sound effects,Soundeffekte
 SET_FULLSCREEN,Fullscreen,Vollbild
 SET_LANGUAGE,Language,Sprache
 SET_CLOSE,Done,Fertig
+SET_ON,On,An
+SET_OFF,Off,Aus
 PAUSE_TITLE,Paused,Pause
 PAUSE_RESUME,Continue,Weiter
 PAUSE_SETTINGS,Settings,Einstellungen

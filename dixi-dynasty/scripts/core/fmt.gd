@@ -9,7 +9,9 @@ static func number(value: float) -> String:
 	if value < 0.0:
 		return "-" + number(-value)
 	var out: String
-	if value < 10.0 and absf(value - roundf(value)) >= 0.05:
+	if value > 0.0 and value < 1.0:
+		out = "%.2f" % value
+	elif value < 10.0 and absf(value - roundf(value)) >= 0.05:
 		out = "%.1f" % value
 	elif value < 1000.0:
 		out = str(int(floor(value + 0.0001)))
