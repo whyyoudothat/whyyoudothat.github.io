@@ -1,0 +1,162 @@
+class_name Human3D
+extends Node3D
+## Echter 3D-Mensch (Microsoft Rocketbox, MIT) mit Skelett-Animationen.
+## Die Figur schaut im Original nach +Z; `face(dir)` dreht sie in Laufrichtung.
+## Animationen: res://assets/people/anims/<m|f>_<name>.res (siehe tools/rocketbox_anims.gd).
+
+const PEOPLE := "res://assets/people/"
+const ANIMS := "res://assets/people/anims/"
+const BLEND := 0.35
+## Teile, die auf einem Dorffest komisch aussehen (z. B. Schleif-Visier am Bauhelm)
+const HIDE := {"Construction_Male_01": ["m111_opacity"]}
+
+static var _anim_cache: Dictionary = {}
+static var _lib_cache: Dictionary = {}
+static var _scene_cache: Dictionary = {}
+static var _mat_cache: Dictionary = {}
+
+var avatar: String = ""
+var female: bool = false
+var _model: Node3D
+var _player: AnimationPlayer
+var _current: String = ""
+var _meshes: Array[MeshInstance3D] = []
+var _tint: Color = Color.WHITE
+var _alpha: float = 1.0
+
+
+## Alle Figuren, die im Projekt liegen (Ordnername = Figur).
+static func available(prefix: String = "") -> Array[String]:
+	var out: Array[String] = []
+	for d in DirAccess.get_directories_at(PEOPLE):
+		if d != "anims" and d.begins_with(prefix) and ResourceLoader.exists(PEOPLE + d + "/" + d + ".fbx"):
+			out.append(d)
+	out.sort()
+	return out
+
+
+static func has_people() -> bool:
+	return DirAccess.dir_exists_absolute(ANIMS) and not available().is_empty()
+
+
+func setup(p_avatar: String) -> void:
+	avatar = p_avatar
+	female = avatar.begins_with("Female") or avatar.contains("_Female")
+	var ps: PackedScene = _scene_cache.get(avatar)
+	if ps == null:
+		ps = load(PEOPLE + avatar + "/" + avatar + ".fbx") as PackedScene
+		_scene_cache[avatar] = ps
+	_model = ps.instantiate() as Node3D
+	add_child(_model)
+	# Die mitimportierte Take-001-Leeranimation wegwerfen
+	for c in _model.find_children("*", "AnimationPlayer", true, false):
+		c.queue_free()
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		_meshes.append(m)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for i in m.mesh.get_surface_count():
+			var src := m.mesh.surface_get_material(i)
+			var mat_name := src.resource_name if src != null else ""
+			m.set_surface_override_material(i, _material(mat_name))
+	_player = AnimationPlayer.new()
+	_model.add_child(_player)
+	_player.root_node = NodePath("..")
+	_player.add_animation_library("", _library())
+
+
+## Animation abspielen, z. B. "idle_neutral_01" (das m_/f_ davor kommt automatisch).
+## Gibt es sie für das Geschlecht nicht, wird die andere genommen.
+func play(anim: String, speed: float = 1.0, offset: float = -1.0) -> void:
+	var full := ("f_" if female else "m_") + anim
+	if not _player.has_animation(full):
+		full = ("m_" if female else "f_") + anim
+		if not _player.has_animation(full):
+			return
+	_player.speed_scale = speed
+	if full == _current:
+		return
+	_current = full
+	_player.play(full, BLEND)
+	if offset >= 0.0:
+		_player.seek(fmod(offset, _player.current_animation_length), true)
+
+
+func current() -> String:
+	return _current.substr(2)
+
+
+## Wie schnell (m/s) die Füße in dieser Laufanimation laufen.
+func walk_speed(anim: String) -> float:
+	var full := ("f_" if female else "m_") + anim
+	var a: Animation = _player.get_animation(full) if _player.has_animation(full) else null
+	return float(a.get_meta("speed", 1.0)) if a != null else 1.0
+
+
+## In Richtung `dir` (Welt, waagerecht) schauen, weich nachdrehen.
+func face(dir: Vector3, delta: float = 1.0, rate: float = 8.0) -> void:
+	if dir.length_squared() < 0.0001:
+		return
+	var target := atan2(dir.x, dir.z)
+	rotation.y = lerp_angle(rotation.y, target, minf(1.0, delta * rate))
+
+
+## Ekel/Gestank: Farbe leicht verschieben. Alpha zum Ein-/Ausblenden.
+func set_look(tint: Color, alpha: float) -> void:
+	if tint == _tint and is_equal_approx(alpha, _alpha):
+		return
+	_tint = tint
+	_alpha = alpha
+	for m in _meshes:
+		m.transparency = 1.0 - alpha
+		m.set_instance_shader_parameter("tint", tint)
+	visible = alpha > 0.02
+
+
+func _library() -> AnimationLibrary:
+	var key := "all"
+	if _lib_cache.has(key):
+		return _lib_cache[key]
+	var lib := AnimationLibrary.new()
+	for f in DirAccess.get_files_at(ANIMS):
+		var file := f.trim_suffix(".remap")
+		if not file.ends_with(".res"):
+			continue
+		var a: Animation = _anim_cache.get(file)
+		if a == null:
+			a = load(ANIMS + file) as Animation
+			_anim_cache[file] = a
+		if a != null:
+			lib.add_animation(file.get_basename(), a)
+	_lib_cache[key] = lib
+	return lib
+
+
+## Material aus den umgewandelten Texturen (<mat>_color/_normal/_rough, Haare: <mat>.png).
+func _material(mat_name: String) -> Material:
+	var key := avatar + "/" + mat_name
+	if _mat_cache.has(key):
+		return _mat_cache[key]
+	if mat_name in HIDE.get(avatar, []):
+		var none := StandardMaterial3D.new()
+		none.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		none.albedo_color = Color(0, 0, 0, 0)
+		_mat_cache[key] = none
+		return none
+	var dir := PEOPLE + avatar + "/"
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/human.gdshader")
+	var hair := ResourceLoader.exists(dir + mat_name + ".png")
+	if hair:
+		m.shader = preload("res://shaders/human_hair.gdshader")
+		m.set_shader_parameter("albedo_tex", load(dir + mat_name + ".png"))
+	else:
+		if ResourceLoader.exists(dir + mat_name + "_color.jpg"):
+			m.set_shader_parameter("albedo_tex", load(dir + mat_name + "_color.jpg"))
+		if ResourceLoader.exists(dir + mat_name + "_normal.jpg"):
+			m.set_shader_parameter("normal_tex", load(dir + mat_name + "_normal.jpg"))
+		if ResourceLoader.exists(dir + mat_name + "_rough.jpg"):
+			m.set_shader_parameter("rough_tex", load(dir + mat_name + "_rough.jpg"))
+		m.set_shader_parameter("skin", 1.0 if mat_name.ends_with("head") else 0.35)
+	_mat_cache[key] = m
+	return m

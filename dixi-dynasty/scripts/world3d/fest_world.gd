@@ -71,7 +71,11 @@ func dixi_on_ray(from: Vector3, dir: Vector3, max_dist: float) -> Dixi3D:
 func _process(delta: float) -> void:
 	_t += delta
 	for w: Actor in _workers:
-		_update_worker(w, _workers[w] as Person3D)
+		var node: Node3D = _workers[w]
+		if node is Human3D:
+			_update_worker_3d(w, node as Human3D, delta)
+		else:
+			_update_worker(w, node as Person3D)
 	_sync_guests(delta)
 	_sync_puddles()
 
@@ -80,12 +84,49 @@ func _process(delta: float) -> void:
 # Mitarbeiter
 # --------------------------------------------------------------------------
 
+const WORKER_AVATARS: Array[String] = ["Construction_Male_08", "Construction_Male_07", "Construction_Female_01", "Construction_Male_01"]
+
+
 func _add_worker(a: Actor) -> void:
+	if Human3D.has_people():
+		var h := Human3D.new()
+		add_child(h)
+		var list := WORKER_AVATARS.filter(func(n: String) -> bool: return ResourceLoader.exists(Human3D.PEOPLE + n + "/" + n + ".fbx"))
+		h.setup(list[maxi(a.worker_index, 0) % list.size()] if not list.is_empty() else Human3D.available()[0])
+		_workers[a] = h
+		_update_worker_3d(a, h, 1.0)
+		return
 	var p := Person3D.new()
 	p.height_m = 1.8
 	add_child(p)
 	_workers[a] = p
 	_update_worker(a, p)
+
+
+func _update_worker_3d(a: Actor, h: Human3D, delta: float) -> void:
+	h.visible = a.state != Actor.State.IN_DIXI
+	h.position = Space.to3(a.pos)
+	var speed := 1.0
+	match a.state:
+		Actor.State.WALKING:
+			var anim := "walk_drunk" if a.stench > 70.0 else "walk_neutral_01"
+			var real := world.mod("worker_move_speed") / Space.PX_PER_M
+			speed = clampf(real / maxf(h.walk_speed(anim), 0.1), 0.6, 1.8)
+			h.play(anim, speed)
+			h.face(Vector3(a.move_dir.x, 0, a.move_dir.y), delta)
+		Actor.State.WORKING:
+			h.play("work_mid", 1.6)
+			h.face(Vector3(0, 0, -1), delta)
+		Actor.State.PUKING:
+			h.play("idle_cough_01", 1.2)
+		Actor.State.SLIPPING:
+			h.play("crouch_idle")
+		Actor.State.SMOKING:
+			h.play("idle_neutral_02")
+		_:
+			h.play("idle_look_around_01" if a.worker_index % 2 == 0 else "idle_neutral_01")
+	var ratio := clampf(a.stench / world.data.num("stench", "max", 100.0), 0.0, 1.0)
+	h.set_look(Color.WHITE.lerp(Color(0.85, 1.0, 0.75), ratio * 0.5), 1.0)
 
 
 func _update_worker(a: Actor, p: Person3D) -> void:
@@ -122,17 +163,46 @@ func _update_worker(a: Actor, p: Person3D) -> void:
 # Besucher
 # --------------------------------------------------------------------------
 
+func _guest_avatars() -> Array[String]:
+	var out: Array[String] = []
+	for n in Human3D.available():
+		if not n.begins_with("Construction"):
+			out.append(n)
+	return out
+
+
 func _sync_guests(delta: float) -> void:
+	var use_3d := Human3D.has_people()
+	var pool: Array[String] = _guest_avatars() if use_3d else []
 	var n := Art.count("guest")
 	for g in world.guests:
-		if not _guests.has(g):
+		if _guests.has(g):
+			continue
+		var used: Array = []
+		for other: Node3D in _guests.values():
+			used.append(other.get_meta("art", ""))
+		if use_3d and not pool.is_empty():
+			var avatar := pool[g.look % pool.size()]
+			for i in pool.size():
+				var c := pool[(g.look + i * 7) % pool.size()]
+				if not used.has(c):
+					avatar = c
+					break
+			var h := Human3D.new()
+			add_child(h)
+			h.setup(avatar)
+			h.set_meta("art", avatar)
+			h.set_meta("alpha", 0.0)
+			h.set_look(Color.WHITE, 0.0)
+			# Gang passend zur Person: manche schlendern, manche sind angetrunken
+			var gaits: Array[String] = ["walk_neutral_01", "walk_neutral_01", "walk_slow_01", "walk_fast_01", "walk_drunk"]
+			h.set_meta("gait", gaits[g.look % gaits.size()])
+			_guests[g] = h
+		else:
 			var p := Person3D.new()
 			p.height_m = 1.62 + float(g.look % 23) / 100.0
 			add_child(p)
 			p.set_alpha(0.0)
-			var used: Array[int] = []
-			for other: Person3D in _guests.values():
-				used.append(int(other.get_meta("art", 0)))
 			var art := 1 + g.look % maxi(n, 1)
 			for i in n:
 				var c := 1 + (g.look + i) % n
@@ -142,28 +212,67 @@ func _sync_guests(delta: float) -> void:
 			p.set_meta("art", art)
 			_guests[g] = p
 	for g: Guest in _guests.keys():
-		var p: Person3D = _guests[g]
+		var node: Node3D = _guests[g]
 		if not world.guests.has(g):
-			p.queue_free()
+			node.queue_free()
 			_guests.erase(g)
 			continue
-		p.position = Space.to3(g.pos)
-		var to := g.target - g.pos
-		if to.length() > 1.0:
-			p.facing_dir = Vector3(to.x, 0, to.y)
-		var waiting := g.state == Guest.State.WAITING
-		var id := "guest_%d" % int(p.get_meta("art", 1))
-		var ids: Array[String] = [id]
-		if waiting:
-			ids.push_front(id + "_wait")
-		p.show_photo(ids)
-		var target_alpha := 0.0 if g.state == Guest.State.INSIDE or g.done else 1.0
-		var a := move_toward(p.sprite.modulate.a, target_alpha, delta * 4.0)
-		var tint := Color(0.85, 1.0, 0.78) if g.disgusted and g.state == Guest.State.LEAVING else Color.WHITE
-		p.set_tint(tint)
-		p.set_alpha(a)
-		if waiting:
-			p.sprite.position.x = sin(_t * 9.0 + g.look) * 0.03
+		if node is Human3D:
+			_update_guest_3d(g, node as Human3D, delta)
+		else:
+			_update_guest_photo(g, node as Person3D, delta)
+
+
+func _update_guest_3d(g: Guest, h: Human3D, delta: float) -> void:
+	h.position = Space.to3(g.pos)
+	var to := g.target - g.pos
+	var waiting := g.state == Guest.State.WAITING
+	if waiting:
+		# Ungeduldig werden: erst warten, dann nervös, ganz lange: an der Tür klopfen
+		var anim := "idle_waiting_01"
+		if g.waited > 25.0:
+			anim = "idle_nervous_01"
+		if g.waited > 12.0 and g.dixi != null and g.dixi.occupant != null and fmod(g.waited, 20.0) < 3.5 \
+				and g.pos.distance_to(g.dixi.door_pos()) < 120.0:
+			anim = "knock_door"
+		h.play(anim, 1.0, float(g.look % 17))
+		if g.dixi != null:
+			var d := g.dixi.door_pos() - g.pos
+			h.face(Vector3(d.x, 0, d.y), delta, 4.0)
+	elif to.length() > 1.0:
+		var gait: String = h.get_meta("gait", "walk_neutral_01")
+		if g.disgusted and g.state == Guest.State.LEAVING:
+			gait = "walk_fast_01"
+		var real := g.speed / Space.PX_PER_M
+		h.play(gait, clampf(real / maxf(h.walk_speed(gait), 0.1), 0.6, 1.8))
+		h.face(Vector3(to.x, 0, to.y), delta)
+	else:
+		h.play("idle_look_around_01")
+	var target_alpha := 0.0 if g.state == Guest.State.INSIDE or g.done else 1.0
+	var a := move_toward(float(h.get_meta("alpha", 0.0)), target_alpha, delta * 4.0)
+	h.set_meta("alpha", a)
+	var tint := Color(0.86, 1.0, 0.8) if g.disgusted and g.state == Guest.State.LEAVING else Color.WHITE
+	h.set_look(tint, a)
+
+
+func _update_guest_photo(g: Guest, p: Person3D, delta: float) -> void:
+	p.position = Space.to3(g.pos)
+	var to := g.target - g.pos
+	if to.length() > 1.0:
+		p.facing_dir = Vector3(to.x, 0, to.y)
+	var waiting := g.state == Guest.State.WAITING
+	var id := "guest_%d" % int(p.get_meta("art", 1))
+	var ids: Array[String] = [id]
+	if waiting:
+		ids.push_front(id + "_wait")
+	p.show_photo(ids)
+	var target_alpha := 0.0 if g.state == Guest.State.INSIDE or g.done else 1.0
+	var a := move_toward(p.sprite.modulate.a, target_alpha, delta * 4.0)
+	var tint := Color(0.85, 1.0, 0.78) if g.disgusted and g.state == Guest.State.LEAVING else Color.WHITE
+	p.set_tint(tint)
+	p.set_alpha(a)
+	if waiting:
+		p.sprite.position.x = sin(_t * 9.0 + g.look) * 0.03
 
 
 # --------------------------------------------------------------------------

@@ -20,6 +20,9 @@ var environment: Environment
 var obstacles: Array = []
 var _mask: Image
 var _rng := RandomNumberGenerator.new()
+var _tables: Array[Node3D] = []
+## Echte 3D-Menschen der Kulisse (sitzen, stehen, reden, trinken)
+var crowd: Array[Node3D] = []
 
 
 func setup(p_world: World) -> void:
@@ -359,6 +362,8 @@ func _model(id: String, at: Vector3, rot_deg: float = 0.0, radius: float = 0.0) 
 	n.position = at
 	n.rotation.y = deg_to_rad(rot_deg)
 	add_child(n)
+	if id == "wooden_picnic_table":
+		_tables.append(n)
 	if radius > 0.0:
 		obstacles.append([Vector2(at.x, at.z), radius])
 	return n
@@ -391,8 +396,12 @@ func _blocked(p: Vector2, extra: float) -> bool:
 	return p.y > -14.5 and p.y < -3.8 and p.x > -2.5 and p.x < 16.5
 
 
-## Herumstehende Festbesucher (nicht Teil der Simulation, nur Stimmung).
+## Festbesucher der Kulisse (nicht Teil der Simulation, nur Stimmung):
+## sitzen an den Bierbänken, stehen in Grüppchen, reden, trinken, lachen.
 func _crowd() -> void:
+	if Human3D.has_people():
+		_crowd_3d()
+		return
 	var n := Art.count("guest")
 	if n == 0:
 		return
@@ -407,3 +416,70 @@ func _crowd() -> void:
 		p.facing_dir = Vector3.RIGHT if _rng.randf() < 0.5 else Vector3.LEFT
 		add_child(p)
 		p.show_photo([("guest_%d" % (1 + (i * 7 + 3) % n))] as Array[String])
+
+
+func _crowd_3d() -> void:
+	var pool: Array[String] = []
+	for a in Human3D.available():
+		if not a.begins_with("Construction"):
+			pool.append(a)
+	if pool.is_empty():
+		return
+	var pick := 0
+	var sit_anims: Array[String] = ["sit_table_idle_neutral_01", "sit_table_idle_relaxed_01"]
+	# An jedem Tisch sitzen Leute auf beiden Bänken
+	for t in _tables:
+		var box := _world_aabb(t)
+		var long_x := box.size.x >= box.size.z
+		var c := box.get_center()
+		var half_short := (box.size.z if long_x else box.size.x) / 2.0
+		var half_long := (box.size.x if long_x else box.size.z) / 2.0
+		var seats := _rng.randi_range(2, 4)
+		for s in seats:
+			var side := 1.0 if s % 2 == 0 else -1.0
+			var along := _rng.randf_range(-half_long + 0.45, half_long - 0.45)
+			var out := half_short - 0.12
+			var pos := Vector3(c.x + (along if long_x else side * out), 0.0, c.z + (side * out if long_x else along))
+			var look := Vector3(c.x, 0, c.z) - pos
+			look = Vector3(0, 0, look.z) if long_x else Vector3(look.x, 0, 0)
+			_add_crowd(pool[pick % pool.size()], pos, look, sit_anims[_rng.randi() % sit_anims.size()])
+			pick += 7
+	# Grüppchen, die zusammen stehen
+	var groups: Array[Vector2] = [Vector2(19.8, 7.6), Vector2(11.6, 7.2), Vector2(6.0, -5.4), Vector2(-3.8, 6.8)]
+	var stand_anims: Array[String] = ["gestic_talk_neutral_01", "gestic_listen_neutral_01", "drink_drinking",
+		"gestic_laugh_low", "idle_neutral_01", "cheer_01"]
+	for g in groups:
+		var count := _rng.randi_range(2, 4)
+		for k in count:
+			var a := TAU * float(k) / float(count) + _rng.randf() * 0.4
+			var pos := Vector3(g.x + cos(a) * 0.75, 0, g.y + sin(a) * 0.75)
+			_add_crowd(pool[pick % pool.size()], pos, Vector3(g.x, 0, g.y) - pos, stand_anims[_rng.randi() % stand_anims.size()])
+			pick += 5
+		obstacles.append([g, 1.2])
+
+
+func _add_crowd(avatar: String, pos: Vector3, look: Vector3, anim: String) -> void:
+	var h := Human3D.new()
+	add_child(h)
+	h.setup(avatar)
+	h.position = pos
+	h.face(look)
+	h.play(anim, _rng.randf_range(0.9, 1.1), _rng.randf() * 30.0)
+	crowd.append(h)
+
+
+func _world_aabb(n: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		# Transform bis zu dieser Umgebung (funktioniert auch vor dem Einhängen in den Baum)
+		var xf := Transform3D.IDENTITY
+		var node: Node = mi
+		while node != null and node != self:
+			xf = (node as Node3D).transform * xf
+			node = node.get_parent()
+		var b := xf * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box

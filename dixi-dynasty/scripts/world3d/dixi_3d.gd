@@ -24,6 +24,7 @@ var _flies: Array[MeshInstance3D] = []
 var _haze: CPUParticles3D
 var _t: float = 0.0
 var _shown_dirt: float = 0.0
+var _door_stickers: Array[Node3D] = []
 
 
 func setup(p_world: World, p_dixi: Dixi) -> void:
@@ -48,45 +49,145 @@ func _build() -> void:
 	var grime := load("res://assets/3d/textures/grime/grime_0.jpg") as Texture2D
 	var walls := _plastic_mat(shader, grime, Color(0.22, 0.42, 0.62), Vector3.ZERO)
 	var door_mat := _plastic_mat(shader, grime, Color(0.24, 0.45, 0.66), Vector3(-DOOR_W / 2.0, 0.0, 0.0))
-	var t := 0.045  # Wandstärke
-	var body: Array = [
-		[Vector3(0, H / 2.0 + 0.08, -D + t / 2.0), Vector3(W, H - 0.04, t)],  # Rückwand
-		[Vector3(-W / 2.0 + t / 2.0, H / 2.0 + 0.08, -D / 2.0), Vector3(t, H - 0.04, D)],  # links
-		[Vector3(W / 2.0 - t / 2.0, H / 2.0 + 0.08, -D / 2.0), Vector3(t, H - 0.04, D)],  # rechts
-		[Vector3(-W / 2.0 + 0.055, H / 2.0 + 0.08, -0.04), Vector3(0.11, H - 0.04, 0.08)],  # Türrahmen
-		[Vector3(W / 2.0 - 0.055, H / 2.0 + 0.08, -0.04), Vector3(0.11, H - 0.04, 0.08)],
-		[Vector3(0, H - 0.04, -0.04), Vector3(W, 0.2, 0.08)],
-	]
-	# Gegossene Rippen an den Seiten (typisch für Mobiltoiletten)
-	for side: float in [-1.0, 1.0]:
-		for z: float in [-0.2, -0.45, -0.7, -0.95]:
-			body.append([Vector3(side * (W / 2.0 + 0.012), 1.1, z), Vector3(0.025, 1.7, 0.07)])
-		body.append([Vector3(side * (W / 2.0 + 0.015), 0.32, -D / 2.0), Vector3(0.03, 0.06, D - 0.1)])
-	var body_node := MeshKit.node(MeshKit.boxes(body, walls))
+	# Gegossene Kabine: abgerundeter Umriss mit senkrechten Rippen an den Seiten,
+	# vorne offen für die Tür (Türrahmen = die zwei Enden des Umrisses).
+	var outline := _body_outline()
+	var center := Vector2(0, -D / 2.0)
+	var nrm := Loft.normals(outline, false, center)
+	var inner := Loft.offset(outline, nrm, -0.04)
+	var st := Loft.begin()
+	Loft.wall(st, outline, nrm, 0.1, H, false)
+	Loft.wall(st, inner, Loft.normals(inner, false, center), 0.1, H, false, true)
+	# Stirnseiten des Türrahmens
+	for k: int in [0, outline.size() - 1]:
+		var a := Vector3(outline[k].x, 0.0, outline[k].y)
+		var b := Vector3(inner[k].x, 0.0, inner[k].y)
+		var face := Vector3(-signf(a.x), 0, 0)
+		Loft.tri(st, a + Vector3(0, 0.1, 0), b + Vector3(0, 0.1, 0), b + Vector3(0, H, 0), face, face, face, face)
+		Loft.tri(st, a + Vector3(0, 0.1, 0), b + Vector3(0, H, 0), a + Vector3(0, H, 0), face, face, face, face)
+	var body_node := MeshKit.node(Loft.commit(st, walls))
 	add_child(body_node)
 	_plastic.append(body_node)
-	# Sockel (dunkler) und Dach (hell, leicht durchscheinend wirkend)
-	add_child(MeshKit.node(MeshKit.boxes([[Vector3(0, 0.05, -D / 2.0), Vector3(W + 0.06, 0.1, D + 0.06)]],
-			MeshKit.mat(Color(0.16, 0.22, 0.3), 0.75))))
-	var roof_mat := MeshKit.mat(Color(0.9, 0.92, 0.9), 0.35)
-	add_child(MeshKit.node(MeshKit.boxes([
-		[Vector3(0, H + 0.12, -D / 2.0), Vector3(W + 0.1, 0.1, D + 0.12)],
-		[Vector3(0, H + 0.21, -D / 2.0), Vector3(W - 0.15, 0.08, D - 0.12)],
-		[Vector3(W / 2.0 - 0.18, H + 0.37, -D + 0.18), Vector3(0.09, 0.26, 0.09)],  # Lüftungsrohr
-	], roof_mat)))
-	# Lüftungsgitter oben an den Seiten
+	# Sturz über der Tür (gehört zur Kabine)
+	var header := MeshKit.node(MeshKit.boxes([
+		[Vector3(0, (DOOR_H + 0.12 + H) / 2.0, -0.03), Vector3(W - 0.08, H - DOOR_H - 0.12, 0.06)],
+	], walls))
+	add_child(header)
+	_plastic.append(header)
+	# Sockel: dunkle Bodenwanne mit Kufen
+	var base_mat := MeshKit.mat(Color(0.13, 0.17, 0.22), 0.7)
+	var base_lo := Loft.rounded_rect(W + 0.07, D + 0.07, 0.09, 0, -D / 2.0)
+	var base_hi := Loft.rounded_rect(W + 0.05, D + 0.05, 0.08, 0, -D / 2.0)
+	var sb := Loft.begin()
+	Loft.band(sb, base_lo, 0.0, base_hi, 0.12, center)
+	Loft.cap(sb, base_hi, 0.12, true)
+	add_child(MeshKit.node(Loft.commit(sb, base_mat)))
+	# Dach: helle, leicht durchscheinende Kuppel mit Krempe und Lüftungsrohr
+	var roof_mat := StandardMaterial3D.new()
+	roof_mat.albedo_color = Color(0.9, 0.91, 0.88)
+	roof_mat.roughness = 0.4
+	roof_mat.backlight_enabled = true
+	roof_mat.backlight = Color(0.35, 0.33, 0.28)
+	var rings: Array = [
+		[Loft.rounded_rect(W + 0.1, D + 0.1, 0.1, 0, -D / 2.0), H - 0.02],
+		[Loft.rounded_rect(W + 0.1, D + 0.1, 0.1, 0, -D / 2.0), H + 0.07],
+		[Loft.rounded_rect(W - 0.02, D - 0.02, 0.12, 0, -D / 2.0), H + 0.15],
+		[Loft.rounded_rect(W - 0.3, D - 0.3, 0.14, 0, -D / 2.0), H + 0.24],
+		[Loft.rounded_rect(W - 0.5, D - 0.5, 0.1, 0, -D / 2.0), H + 0.27],
+	]
+	var sr := Loft.begin()
+	var under: PackedVector2Array = rings[0][0]
+	Loft.cap(sr, under, H - 0.02, false)
+	for i in rings.size() - 1:
+		Loft.band(sr, rings[i][0], rings[i][1], rings[i + 1][0], rings[i + 1][1], center)
+	Loft.cap(sr, rings[rings.size() - 1][0], H + 0.27, true)
+	add_child(MeshKit.node(Loft.commit(sr, roof_mat)))
+	var pipe := CylinderMesh.new()
+	pipe.top_radius = 0.05
+	pipe.bottom_radius = 0.05
+	pipe.height = 0.32
+	pipe.material = MeshKit.mat(Color(0.2, 0.22, 0.24), 0.6)
+	add_child(MeshKit.node(pipe, Vector3(W / 2.0 - 0.2, H + 0.36, -D + 0.22)))
+	var pipe_cap := CylinderMesh.new()
+	pipe_cap.top_radius = 0.02
+	pipe_cap.bottom_radius = 0.09
+	pipe_cap.height = 0.06
+	pipe_cap.material = pipe.material
+	add_child(MeshKit.node(pipe_cap, Vector3(W / 2.0 - 0.2, H + 0.54, -D + 0.22)))
+	# Lüftungsschlitze oben an den Seiten
 	var dark := MeshKit.mat(Color(0.05, 0.06, 0.07), 0.9)
 	var vents: Array = []
 	for side: float in [-1.0, 1.0]:
-		for i in 5:
-			vents.append([Vector3(side * (W / 2.0 + 0.005), H - 0.18, -0.3 - i * 0.12), Vector3(0.01, 0.12, 0.05)])
+		for i in 6:
+			vents.append([Vector3(side * (W / 2.0 + 0.003), H - 0.2, -0.28 - i * 0.1), Vector3(0.012, 0.16, 0.04)])
 	add_child(MeshKit.node(MeshKit.boxes(vents, dark)))
+	_build_stickers()
 	_build_inside()
 	_build_door(door_mat)
 	_build_tag()
 	_build_flies()
 	_build_haze()
 	add_child(MeshKit.blob_shadow(1.0, 0.5))
+
+
+## Umriss der Kabine von oben: vorne links am Türrahmen anfangen, außen herum
+## bis vorne rechts. Seitenwände mit gegossenen senkrechten Rippen.
+func _body_outline() -> PackedVector2Array:
+	var r := 0.09
+	var frame := 0.1
+	var pts := PackedVector2Array()
+	var hw := W / 2.0
+	pts.append(Vector2(-hw + frame, 0.0))
+	_arc(pts, Vector2(-hw + r, -r), r, PI / 2.0, PI)
+	_ribs(pts, -hw, -r, -D + r, -1.0)
+	_arc(pts, Vector2(-hw + r, -D + r), r, PI, PI * 1.5)
+	_arc(pts, Vector2(hw - r, -D + r), r, PI * 1.5, TAU)
+	_ribs(pts, hw, -D + r, -r, 1.0)
+	_arc(pts, Vector2(hw - r, -r), r, 0.0, PI / 2.0)
+	pts.append(Vector2(hw - frame, 0.0))
+	return pts
+
+
+func _arc(pts: PackedVector2Array, c: Vector2, r: float, a0: float, a1: float) -> void:
+	for s in 5:
+		var a := lerpf(a0, a1, float(s) / 4.0)
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+
+
+## Senkrechte Rippen auf einer Seitenwand (x fest, z von z0 nach z1).
+func _ribs(pts: PackedVector2Array, x: float, z0: float, z1: float, out: float) -> void:
+	var n := 4
+	for i in n:
+		var zc := lerpf(z0, z1, (float(i) + 0.5) / float(n))
+		var dir := signf(z1 - z0)
+		for k: Array in [[-0.05, 0.0], [-0.03, 0.018], [0.03, 0.018], [0.05, 0.0]]:
+			pts.append(Vector2(x + out * float(k[1]), zc + dir * float(k[0])))
+
+
+## Aufkleber: WC-Schild und Hinweis an der Tür (kein echtes Firmenlogo).
+func _build_stickers() -> void:
+	var plate := MeshKit.mat(Color(0.95, 0.95, 0.93), 0.5)
+	var sign_node := MeshKit.node(MeshKit.boxes([[Vector3(0, 0, 0), Vector3(0.24, 0.24, 0.004)]], plate))
+	sign_node.position = Vector3(DOOR_W / 2.0, 1.62, 0.026)
+	_door_stickers.append(sign_node)
+	var wc := Label3D.new()
+	wc.text = "WC"
+	wc.font_size = 64
+	wc.pixel_size = 0.0022
+	wc.modulate = Color(0.1, 0.25, 0.5)
+	wc.outline_size = 0
+	wc.position = Vector3(DOOR_W / 2.0, 1.62, 0.03)
+	wc.shaded = true
+	_door_stickers.append(wc)
+	var info := Label3D.new()
+	info.text = "MOBIL-WC\nService 24h"
+	info.font_size = 32
+	info.pixel_size = 0.0018
+	info.modulate = Color(0.92, 0.95, 1.0, 0.9)
+	info.outline_size = 0
+	info.position = Vector3(DOOR_W / 2.0, 0.62, 0.03)
+	info.shaded = true
+	_door_stickers.append(info)
 
 
 func _plastic_mat(shader: Shader, grime: Texture2D, color: Color, offset: Vector3) -> ShaderMaterial:
@@ -129,6 +230,8 @@ func _build_door(door_mat: ShaderMaterial) -> void:
 		parts.append([Vector3(DOOR_W / 2.0, y, 0.026), Vector3(DOOR_W - 0.16, 0.035, 0.012)])
 	var door_node := MeshKit.node(MeshKit.boxes(parts, door_mat))
 	_door.add_child(door_node)
+	for n in _door_stickers:
+		_door.add_child(n)
 	_plastic.append(door_node)
 	var metal := MeshKit.mat(Color(0.55, 0.56, 0.58), 0.35, 0.9)
 	_door.add_child(MeshKit.node(MeshKit.boxes([
