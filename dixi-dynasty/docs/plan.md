@@ -22,8 +22,19 @@
   - Modelle von Poly Haven (CC0): Tische, Stühle, Mülltonnen, Fässer,
     Warnschild, Generator, Gras, Löwenzahn usw. (`tools/art/polyhaven.py`).
   - Dixis, Bauzaun, Festzelt und Wimpel baut der Code (`scripts/world3d/`).
-  - Menschen sind KI-Fotos als aufrechte Billboards (drehen sich mit der
-    Kamera um die Hochachse). Echte 3D-Menschen wären der nächste große Schritt.
+  - Ausstattung (`fest_dressing.gd`): Gummimatten und Bohlenweg vor den
+    Kabinen, WC-Schildbrücke mit Strahlern, Kabel zum Generator,
+    Handwaschbecken, Lichterketten, Bierausschank und Bratwurstbude (mit
+    Grillrauch, Personal und Schlange).
+  - Menschen: Microsoft Rocketbox (MIT), 37 Figuren mit Skelett.
+    `Human3D` spielt die Animationen (gehen, warten, klopfen, putzen, sitzen,
+    reden, trinken). Aufbereitung: `tools/art/rocketbox.py` (Modelle,
+    Texturen) und `tools/rocketbox_anims.gd` (Animationen ohne Vorwärtsdrift,
+    gespeichert in `assets/people/anims/`). Fehlen die Figuren, nimmt das
+    Spiel die alten KI-Fotos als Billboards.
+  - Hochdruckreiniger: dünne Wasserfäden (Partikel in Flugrichtung
+    ausgerichtet) und Sprühnebel am Aufprallpunkt.
+  - Kantenglättung: MSAA 2x + SMAA, weiche Schatten (project.godot).
 - **Bilder:** KI-generiert (vom Nutzer erlaubt) und in `assets/sprites/`
   abgelegt. Das Spiel lädt sie automatisch (`scripts/view/art.gd`). Solange
   ein Bild fehlt, wird der alte Platzhalter gezeichnet. Liste mit Prompts:
@@ -40,11 +51,13 @@ project.godot
 scenes/        main_menu.tscn, game.tscn
 scripts/core/      Spiel-Logik ohne Grafik: World, Actor, Dixi, Gäste,
                    Mitarbeiter-KI, Shop, Ziele, Speichern, Formatierung
-scripts/world3d/   3D-Welt: FestWorld, FestivalEnv, Dixi3D, Person3D,
+scripts/world3d/   3D-Welt: FestWorld, FestivalEnv, FestDressing, Dixi3D,
+                   Human3D (3D-Menschen), Person3D (Foto-Ersatz), Loft,
                    FpsPlayer (Ich-Perspektive), ViewModel (Hände/Beine)
 scripts/view/      Bild-Lader (Art), 2D-Hilfen für Menü und Icons
 shaders/       Boden, Dixi-Plastik mit Dreck, Bauzaun, Pfützen, Overlay
 assets/3d/     Poly-Haven-Dateien (HDRI, Texturen, Modelle)
+assets/people/ Rocketbox-Figuren (FBX + Texturen) und anims/ (Animationen)
 scripts/ui/        HUD, Shop, Ziel-Karte, Menüs, Fenster, Theme
 scripts/audio/     Synthesizer für Effekte und Musik
 scripts/autoload/  Events (Signalbus), Settings, Audio, Game

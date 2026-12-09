@@ -76,3 +76,19 @@ python tools/art/polyhaven.py meadow_2   # nur einzelne
 Lädt HDRI, Texturen und Modelle nach `assets/3d/`. CC0 heißt: frei, auch für
 ein kommerzielles Steam-Spiel, keine Namensnennung nötig (wir nennen sie
 trotzdem in den Credits).
+
+## 3D-Menschen: Microsoft Rocketbox (MIT)
+Quelle: https://github.com/microsoft/Microsoft-Rocketbox (MIT, frei auch für
+kommerzielle Spiele; Lizenztext in `assets/people/LIZENZ.md`).
+```
+git clone --depth 1 https://github.com/microsoft/Microsoft-Rocketbox <ordner>
+python tools/art/rocketbox.py <ordner>          # Figuren + Texturen nach assets/people/
+godot --headless --import
+godot --headless -s res://tools/rocketbox_anims.gd   # Animationen nach assets/people/anims/
+```
+- `rocketbox.py` kopiert die ausgewählten Figuren (Liste oben im Skript),
+  macht aus den TGA-Texturen JPG/PNG (Farbe, Normal, Rauheit, Haare mit Alpha)
+  und legt die Animations-FBX in `assets/_rb_anims/` ab (nicht im Repo).
+- `rocketbox_anims.gd` schneidet die Vorwärtsbewegung aus den Gehanimationen
+  heraus (das Spiel bewegt die Figur selbst) und merkt sich die echte
+  Gehgeschwindigkeit, damit die Füße nicht rutschen.

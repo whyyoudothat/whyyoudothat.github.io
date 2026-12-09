@@ -32,8 +32,14 @@ godot --headless -s res://tools/balance_sim.gd -- --minutes=50
 
 3D-Welt: HDRI-Himmel, Boden-Texturen und Modelle (Tische, Mülltonnen, Gras …)
 sind von Poly Haven (CC0, frei auch für kommerzielle Spiele), siehe
-`assets/3d/` und `tools/art/polyhaven.py`. Die Dixis baut der Code selbst.
-Personen, Hände, Werkzeuge und Beine sind selbst erzeugte KI-Fotos
+`assets/3d/` und `tools/art/polyhaven.py`. Dixis, WC-Schildbrücke,
+Handwaschbecken, Lichterketten, Bierausschank und Bratwurstbude baut der Code
+selbst (`scripts/world3d/`).
+Die Menschen (Gäste, Mitarbeiter, Festbesucher, Personal an den Ständen) sind
+echte animierte 3D-Figuren aus Microsoft Rocketbox (MIT-Lizenz, Text in
+`assets/people/LIZENZ.md`); aufbereitet mit `tools/art/rocketbox.py` und
+`tools/rocketbox_anims.gd`.
+Hände, Werkzeuge und Beine in der Ich-Perspektive sind selbst erzeugte KI-Fotos
 (`assets/sprites/`, Namen und Prompts in `docs/fehlende_assets.md`).
 
 Mehr dazu: `docs/plan.md`, `docs/balancing.md`, `docs/fehlende_assets.md`.

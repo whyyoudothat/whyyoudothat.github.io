@@ -363,6 +363,20 @@ func burst(at: Vector3, kind: String, dir: Vector3 = Vector3.UP) -> void:
 			p.initial_velocity_max = 2.2
 			p.gravity = Vector3(0, -9.0, 0)
 			p.color = Color(0.85, 0.78, 0.4, 0.7)
+		"mist":
+			# Sprühnebel und Spritzer, wo der Hochdruckstrahl auftrifft
+			q.size = Vector2(0.14, 0.14)
+			p.amount = 7
+			p.lifetime = 0.7
+			p.spread = 75.0
+			p.initial_velocity_min = 0.4
+			p.initial_velocity_max = 1.3
+			p.damping_min = 1.5
+			p.damping_max = 2.5
+			p.gravity = Vector3(0, -1.2, 0)
+			p.scale_amount_min = 0.5
+			p.scale_amount_max = 1.6
+			p.color = Color(0.92, 0.96, 1.0, 0.2)
 		"puke":
 			q.size = Vector2(0.07, 0.07)
 			p.amount = 60

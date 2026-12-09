@@ -47,8 +47,8 @@ func open_briefly() -> void:
 func _build() -> void:
 	var shader := load("res://shaders/dixi_plastic.gdshader") as Shader
 	var grime := load("res://assets/3d/textures/grime/grime_0.jpg") as Texture2D
-	var walls := _plastic_mat(shader, grime, Color(0.22, 0.42, 0.62), Vector3.ZERO)
-	var door_mat := _plastic_mat(shader, grime, Color(0.24, 0.45, 0.66), Vector3(-DOOR_W / 2.0, 0.0, 0.0))
+	var walls := _plastic_mat(shader, grime, Color(0.1, 0.29, 0.6), Vector3.ZERO)
+	var door_mat := _plastic_mat(shader, grime, Color(0.11, 0.31, 0.63), Vector3(-DOOR_W / 2.0, 0.0, 0.0))
 	# Gegossene Kabine: abgerundeter Umriss mit senkrechten Rippen an den Seiten,
 	# vorne offen für die Tür (Türrahmen = die zwei Enden des Umrisses).
 	var outline := _body_outline()
@@ -203,13 +203,30 @@ func _plastic_mat(shader: Shader, grime: Texture2D, color: Color, offset: Vector
 func _build_inside() -> void:
 	var floor_mat := MeshKit.mat(Color(0.12, 0.14, 0.16), 0.8)
 	add_child(MeshKit.node(MeshKit.boxes([[Vector3(0, 0.11, -D / 2.0), Vector3(W - 0.1, 0.02, D - 0.1)]], floor_mat)))
-	var tank := MeshKit.mat(Color(0.18, 0.3, 0.45), 0.5)
+	# Tank-Sockel aus Kunststoff mit eingelassenem Sitzring und hochgeklapptem Deckel
+	var tank := MeshKit.mat(Color(0.1, 0.27, 0.55), 0.45)
 	add_child(MeshKit.node(MeshKit.boxes([[Vector3(0, 0.35, -D + 0.32), Vector3(W - 0.1, 0.48, 0.56)]], tank)))
-	var seat := MeshKit.mat(Color(0.08, 0.08, 0.09), 0.4)
-	add_child(MeshKit.node(MeshKit.boxes([
-		[Vector3(0, 0.6, -D + 0.34), Vector3(0.42, 0.03, 0.4)],
-		[Vector3(0, 0.82, -D + 0.1), Vector3(0.42, 0.42, 0.03)],
-	], seat)))
+	var seat_mat := MeshKit.mat(Color(0.86, 0.87, 0.85), 0.35)
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.12
+	ring.outer_radius = 0.19
+	ring.rings = 24
+	ring.ring_segments = 8
+	ring.material = seat_mat
+	var ring_node := MeshKit.node(ring, Vector3(0, 0.6, -D + 0.36))
+	ring_node.scale = Vector3(1.0, 0.25, 1.15)
+	add_child(ring_node)
+	var hole := CylinderMesh.new()
+	hole.top_radius = 0.12
+	hole.bottom_radius = 0.1
+	hole.height = 0.02
+	hole.material = MeshKit.mat(Color(0.02, 0.02, 0.02), 1.0)
+	add_child(MeshKit.node(hole, Vector3(0, 0.595, -D + 0.36)))
+	var lid := MeshKit.node(MeshKit.boxes([[Vector3(0, 0.2, 0), Vector3(0.38, 0.42, 0.025)]], seat_mat), Vector3(0, 0.6, -D + 0.12))
+	lid.rotation.x = deg_to_rad(-8.0)
+	add_child(lid)
+	# Urinal-Rinne an der Seitenwand
+	add_child(MeshKit.node(MeshKit.boxes([[Vector3(-W / 2.0 + 0.1, 0.85, -0.55), Vector3(0.12, 0.3, 0.3)]], tank)))
 	# Papierrolle
 	var paper := CylinderMesh.new()
 	paper.top_radius = 0.06

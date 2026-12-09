@@ -36,6 +36,7 @@ func setup(p_world: World) -> void:
 	_bunting(Vector3(-3.0, 4.2, 2.6), Vector3(17.5, 4.2, 2.6), 0.9)
 	_bunting(Vector3(-1.5, 3.2, -4.6), Vector3(15.5, 3.2, -4.6), 0.5)
 	_props()
+	FestDressing.build(self)
 	_grass()
 	_crowd()
 
@@ -376,9 +377,9 @@ func _props() -> void:
 	_model("plastic_monobloc_chair_01", Vector3(12.9, 0, 10.6), 70.0, 0.35)
 	_model("plastic_monobloc_chair_01", Vector3(16.2, 0, 11.4), 200.0, 0.35)
 	_model("wooden_barrels_01", Vector3(20.5, 0, 5.6), 20.0, 2.2)
-	_model("metal_trash_can", Vector3(11.6, 0, 3.9), 0.0, 1.0)
-	_model("trashbag", Vector3(12.7, 0, 4.4), 30.0, 0.3)
-	_model("portable_generator", Vector3(13.4, 0, 3.2), -20.0)
+	_model("metal_trash_can", Vector3(12.9, 0, 3.7), 0.0, 1.0)
+	_model("trashbag", Vector3(13.95, 0, 4.45), 30.0, 0.3)
+	_model("portable_generator", Vector3(15.2, 0, 3.15), -20.0)
 	_model("WetFloorSign_01", Vector3(3.3, 0, 5.2), 25.0, 0.25)
 	# Putzecke neben dem ersten Dixi
 	_model("plastic_crate_01", Vector3(3.2, 0, 3.6), 10.0)

@@ -28,6 +28,14 @@ ASSETS = [
     ("models", "portable_generator", "1k"),
     ("models", "flood_lights", "1k"),
     ("models", "plastic_monobloc_chair_01", "1k"),
+    ("models", "wooden_crate_01", "1k"),
+    ("models", "standing_chalkboard_01", "1k"),
+    ("models", "street_lamp_01", "1k"),
+    ("models", "cardboard_box_01", "1k"),
+    ("models", "plastic_jerrycan", "1k"),
+    ("models", "bleach_bottle", "1k"),
+    ("textures", "plywood", "1k"),
+    ("textures", "rubber_tiles", "1k"),
 ]
 # Welche Karten einer Textur gebraucht werden
 MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "Rough": "rough"}

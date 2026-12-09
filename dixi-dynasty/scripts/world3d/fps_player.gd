@@ -25,6 +25,9 @@ var _sick: float = 0.0
 var _smoke_timer: float = 0.0
 var _clean_input: bool = false
 var _was_inside: bool = false
+## Wasserstrahl des Hochdruckreinigers (dünne Fäden) und Sprühnebel am Aufprall
+var _jet: CPUParticles3D
+var _mist_timer: float = 0.0
 
 
 func setup(p_world: World, p_world3d: FestWorld, ui_parent: Node) -> void:
@@ -41,6 +44,7 @@ func setup(p_world: World, p_world3d: FestWorld, ui_parent: Node) -> void:
 	ui_parent.add_child(view_model)
 	view_model.setup(world)
 	world3d.player_effect.connect(_on_effect)
+	_make_jet()
 	# Blick zu den Dixis
 	var to := Space.to3(world.dixis[1].door_pos()) - Space.to3(world.player.pos) if world.dixis.size() > 1 else Vector3.FORWARD
 	yaw = atan2(-to.x, -to.z)
@@ -113,8 +117,11 @@ func after_tick(delta: float) -> void:
 		"target_text": _target_text(),
 		"target_progress": _target_progress(),
 	})
-	if p.state == Actor.State.WORKING and target != null and tool_id in ["pressure_washer", "vacuum_truck"]:
+	var spraying := p.state == Actor.State.WORKING and target != null and tool_id in ["pressure_washer", "vacuum_truck"]
+	if spraying:
 		_spray(delta)
+	elif _jet.emitting:
+		_jet.emitting = false
 	_smoke_timer -= delta
 	if p.cig_active > 0.0 and _smoke_timer <= 0.0:
 		_smoke_timer = 0.9
@@ -203,11 +210,48 @@ func _update_camera(delta: float) -> void:
 	camera.rotation = Vector3(look_pitch, yaw, roll)
 
 
+func _make_jet() -> void:
+	_jet = CPUParticles3D.new()
+	_jet.amount = 160
+	_jet.lifetime = 0.2
+	_jet.emitting = false
+	_jet.spread = 1.4
+	_jet.initial_velocity_min = 13.0
+	_jet.initial_velocity_max = 16.0
+	_jet.gravity = Vector3(0, -5.0, 0)
+	_jet.particle_flag_align_y = true
+	_jet.scale_amount_min = 0.6
+	_jet.scale_amount_max = 1.3
+	var streak := CapsuleMesh.new()
+	streak.radius = 0.004
+	streak.height = 0.24
+	streak.radial_segments = 4
+	streak.rings = 1
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.88, 0.94, 1.0, 0.42)
+	streak.material = m
+	_jet.mesh = streak
+	world3d.add_child(_jet)
+
+
+## Strahl von der Düse (unten rechts im Bild) zum Fadenkreuz, Nebel am Aufprall.
 func _spray(delta: float) -> void:
-	if randf() > delta * 30.0:
-		return
-	var from := camera.global_position + camera.global_transform.basis * Vector3(0.18, -0.22, -0.6)
-	world3d.burst(from, "splash", -camera.global_transform.basis.z + Vector3(0, 0.15, 0))
+	var vp := get_viewport().get_visible_rect().size
+	var from := camera.project_position(vp * Vector2(0.6, 0.64), 0.55)
+	var fwd := -camera.global_transform.basis.z
+	var dist := REACH_M
+	if fwd.z < -0.05:
+		dist = clampf((target.global_position.z - camera.global_position.z) / fwd.z, 0.4, REACH_M + 0.6)
+	var hit := camera.global_position + fwd * dist
+	_jet.global_position = from
+	_jet.direction = (hit - from).normalized()
+	_jet.emitting = true
+	_mist_timer -= delta
+	if _mist_timer <= 0.0:
+		_mist_timer = 0.07
+		world3d.burst(hit - fwd * 0.05, "mist", -fwd)
 
 
 func _on_effect(kind: String) -> void:

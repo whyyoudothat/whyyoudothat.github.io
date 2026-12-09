@@ -111,6 +111,14 @@ func _aim(fps: Node3D) -> void:
 			p.pos = Vector2(1250, 1150)
 			fps.set("yaw", deg_to_rad(28.0))
 			fps.set("pitch", -0.08)
+		"beer":
+			p.pos = Vector2(120, 980)
+			fps.set("yaw", deg_to_rad(75.0))
+			fps.set("pitch", -0.02)
+		"wurst":
+			p.pos = Vector2(1480, 1150)
+			fps.set("yaw", deg_to_rad(-95.0))
+			fps.set("pitch", -0.02)
 		"down":
 			p.pos = Vector2(760, 760)
 			fps.set("yaw", 0.2)
