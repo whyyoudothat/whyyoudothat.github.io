@@ -55,3 +55,24 @@ python tools/art/install.py player_idle=player_idle__0 dixi_1=dixig_1 ...   # in
   nicht ein und gibt Speicher sofort zurück, sonst reichen 14 GB nicht.
 - `install.py` schneidet leere Ränder ab und verkleinert: Figuren auf 640 px
   Höhe, Icons auf 512 px, Hintergründe auf 1920 px Breite (JPG).
+
+## Ich-Perspektive (Hände, Werkzeuge, Beine)
+```
+python tools/art/gen.py tools/art/jobs_pov.json   # Rohbilder "first person point of view"
+python tools/art/pov.py tools/art/raw             # freistellen -> assets/sprites/pov_*.png
+```
+- Welche Rohbilder genommen werden und wie (Drehung, Zuschnitt, Teile
+  entfernen), steht oben in `pov.py` (`PICKS`).
+- Die Beine werden nicht mit rembg freigestellt (die Jeans wurde dabei halb
+  durchsichtig), sondern der grüne Rasen wird wie ein Greenscreen entfernt.
+- Bild-IDs: `pov_legs`, `pov_legs_boots` (optional, sonst `pov_legs`),
+  `pov_cig` und `pov_<Werkzeug-ID>` aus `data/tools.json`.
+
+## 3D-Dateien von Poly Haven (CC0)
+```
+python tools/art/polyhaven.py            # alles aus der Liste in polyhaven.py
+python tools/art/polyhaven.py meadow_2   # nur einzelne
+```
+Lädt HDRI, Texturen und Modelle nach `assets/3d/`. CC0 heißt: frei, auch für
+ein kommerzielles Steam-Spiel, keine Namensnennung nötig (wir nennen sie
+trotzdem in den Credits).

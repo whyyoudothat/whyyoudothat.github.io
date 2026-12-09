@@ -1,12 +1,29 @@
 # Dixi Dynasty – Plan
 
 ## Entscheidungen
-- **Godot 4.5**, typisiertes GDScript, Renderer "Kompatibilität" (läuft auch
-  auf schwacher Hardware und auf dem Steam Deck).
+- **Godot 4.5**, typisiertes GDScript, Renderer **Forward+** (Vulkan; nötig für
+  realistisches Licht, Schatten, SSAO, Nebel). Mobil bleibt "Kompatibilität".
 - **Realistischer, ernster Look** (Änderung nach Phase-1-Feedback):
-  - echte Bilder statt Comic
-  - **Seitenansicht** mit leichter Tiefe: hinten etwas kleiner (`data/art.json`)
+  - echte Bilder und echte Foto-Texturen statt Comic
   - dunkle, schlichte Oberfläche
+- **Ich-Perspektive in 3D** (zweite Änderung nach Feedback):
+  - Man sieht durch die Augen der Spielfigur, läuft mit WASD, schaut mit der Maus.
+  - Rechts unten die Hand mit dem aktuellen Werkzeug (Bürste, Schrubber,
+    Hochdruckreiniger, Saugwagen-Schlauch), links die Kippe beim Rauchen.
+  - Beim Runterschauen sieht man die eigenen Beine und Schuhe.
+  - Maske, Gestank, Übelkeit und das dunkle Dixi-Innere sind Bild-Overlays
+    (`shaders/view_overlay.gdshader`).
+  - Putzen: Dixi ins Fadenkreuz nehmen (max. 2,4 m) und Maustaste halten.
+  - Die Logik bleibt 2D in Pixeln (100 px = 1 m). `Space.to3/to2` rechnet um:
+    x bleibt x, 2D-y wird 3D-z.
+- **3D-Grafik:**
+  - Himmel/Licht: HDRI `meadow_2` (Poly Haven), Sonne passend zum HDRI.
+  - Boden: Gras- und Matsch-Fotos; Matsch dort, wo viel gelaufen wird.
+  - Modelle von Poly Haven (CC0): Tische, Stühle, Mülltonnen, Fässer,
+    Warnschild, Generator, Gras, Löwenzahn usw. (`tools/art/polyhaven.py`).
+  - Dixis, Bauzaun, Festzelt und Wimpel baut der Code (`scripts/world3d/`).
+  - Menschen sind KI-Fotos als aufrechte Billboards (drehen sich mit der
+    Kamera um die Hochachse). Echte 3D-Menschen wären der nächste große Schritt.
 - **Bilder:** KI-generiert (vom Nutzer erlaubt) und in `assets/sprites/`
   abgelegt. Das Spiel lädt sie automatisch (`scripts/view/art.gd`). Solange
   ein Bild fehlt, wird der alte Platzhalter gezeichnet. Liste mit Prompts:
@@ -23,7 +40,11 @@ project.godot
 scenes/        main_menu.tscn, game.tscn
 scripts/core/      Spiel-Logik ohne Grafik: World, Actor, Dixi, Gäste,
                    Mitarbeiter-KI, Shop, Ziele, Speichern, Formatierung
-scripts/view/      Zeichnen der Spielwelt, Partikel, Kamera
+scripts/world3d/   3D-Welt: FestWorld, FestivalEnv, Dixi3D, Person3D,
+                   FpsPlayer (Ich-Perspektive), ViewModel (Hände/Beine)
+scripts/view/      Bild-Lader (Art), 2D-Hilfen für Menü und Icons
+shaders/       Boden, Dixi-Plastik mit Dreck, Bauzaun, Pfützen, Overlay
+assets/3d/     Poly-Haven-Dateien (HDRI, Texturen, Modelle)
 scripts/ui/        HUD, Shop, Ziel-Karte, Menüs, Fenster, Theme
 scripts/audio/     Synthesizer für Effekte und Musik
 scripts/autoload/  Events (Signalbus), Settings, Audio, Game
@@ -35,8 +56,8 @@ docs/          plan, balancing, fehlende_assets
 
 ## Architektur
 - **`World` ist reine Logik** (`RefCounted`, ohne Nodes). Dieselbe Klasse
-  läuft im Spiel und in der Balance-Simulation. Die Ansicht (`scripts/view`)
-  hört nur auf Signale.
+  läuft im Spiel und in der Balance-Simulation. Die 3D-Ansicht
+  (`scripts/world3d`) hört nur auf Signale.
 - **Events-Autoload als Signalbus:** Erfolge, Ziele, Käufe, Speichern.
   Steam-Achievements hängen sich später nur an `Events.achievement_unlocked`.
   Die IDs in `data/achievements.json` sind schon Steam-API-Namen.

@@ -12,6 +12,8 @@ var _lang := ""
 var _popup := ""
 var _popup_done := false
 var _fresh := false
+## Kamera-Vorgabe in der Ich-Perspektive: clean (am Dixi putzen), wide (Überblick), down (auf die Beine schauen)
+var _view := "clean"
 
 
 func _initialize() -> void:
@@ -26,6 +28,8 @@ func _initialize() -> void:
 			_lang = arg.get_slice("=", 1)
 		elif arg == "--fresh":
 			_fresh = true
+		elif arg.begins_with("--view="):
+			_view = arg.get_slice("=", 1)
 		elif arg.begins_with("--popup="):
 			_popup = arg.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -53,6 +57,8 @@ func _process(delta: float) -> bool:
 				current_scene.call("_show_welcome_back")
 	if _scene == "game" and not _fresh and g != null and g.get("world") != null:
 		_drive(g.get("world"))
+	if _scene == "game" and current_scene != null and current_scene.get("fps") != null:
+		_aim(current_scene.get("fps") as Node3D)
 	if not _shots.is_empty() and _t >= _shots[0]:
 		_shots.pop_front()
 		var img := root.get_texture().get_image()
@@ -68,10 +74,37 @@ func _drive(w: World) -> void:
 		w.state.money = 5000.0
 		Shop.buy(w, "worker_hire")
 		Shop.buy(w, "mask")
+	if _view == "clean":
+		Input.action_press("clean")
+
+
+## Ich-Perspektive: Spieler hinstellen und Blick ausrichten.
+func _aim(fps: Node3D) -> void:
+	var w: World = fps.get("world")
 	var p := w.player
-	if p.task != Actor.Task.CLEAN or p.task_dixi == null or p.task_dixi.stage() == 0:
-		for d in w.dixis:
-			if d.stage() > 0:
-				w.player_go_clean(d)
-				break
-	Input.action_press("clean")
+	if p.state != Actor.State.IDLE and p.state != Actor.State.WALKING and p.state != Actor.State.WORKING:
+		return
+	match _view:
+		"clean":
+			# das dreckigste Dixi, an dem gerade kein Mitarbeiter putzt
+			var best: Dixi = w.dixis[1]
+			var best_score := -1.0
+			for d in w.dixis:
+				var score := float(d.stage())
+				for wk in w.workers:
+					if wk.task_dixi == d:
+						score -= 10.0
+				if score > best_score:
+					best_score = score
+					best = d
+			p.pos = best.door_pos() + Vector2(-30, 190)
+			fps.set("yaw", atan2(-0.3, 1.9))
+			fps.set("pitch", -0.12)
+		"wide":
+			p.pos = Vector2(1250, 1150)
+			fps.set("yaw", deg_to_rad(28.0))
+			fps.set("pitch", -0.08)
+		"down":
+			p.pos = Vector2(760, 760)
+			fps.set("yaw", 0.2)
+			fps.set("pitch", -1.15)

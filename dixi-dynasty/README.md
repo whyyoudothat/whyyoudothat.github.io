@@ -1,20 +1,26 @@
 # Dixi Dynasty
 
 Ein gemütliches Idle-Spiel: vom Dixi-Putzer auf dem Dorffest zum Dixi-Mogul.
-Godot 4.5, GDScript.
+Godot 4.5, GDScript, **3D aus der Ich-Perspektive** (Renderer Forward+).
+
+Man läuft frei über das Fest, sieht durch die Augen der Spielfigur, hat das
+Werkzeug in der Hand und sieht beim Runterschauen die eigenen Beine.
+Für Forward+ braucht der PC eine Grafikkarte mit Vulkan (praktisch jede seit ~2016).
 
 ## Starten
 1. Godot 4.5 öffnen → **Importieren** → `dixi-dynasty/project.godot` wählen.
 2. **F5** drücken.
 
 ## Steuerung
-| Aktion | Maus | Tastatur |
-|---|---|---|
-| Putzen | Dixi anklicken und gedrückt halten | Leertaste / E (nächstes dreckiges Dixi) |
-| Laufen | auf die Wiese klicken | WASD / Pfeiltasten |
-| Kippe | Knopf unten links | Q oder 1 |
-| Pissen / Kacken | Knöpfe unten | 2 / 3 |
-| Pause | Menü-Knopf im Shop | Esc / P |
+| Aktion | Taste |
+|---|---|
+| Laufen | WASD / Pfeiltasten |
+| Umschauen | Maus |
+| Putzen | Dixi anschauen (Fadenkreuz) und linke Maustaste oder E / Leertaste halten |
+| Shop | Tab oder B |
+| Kippe | Q oder 1 |
+| Pissen / Kacken | 2 / 3 |
+| Menü / Pause | Esc / P |
 
 ## Tests (headless)
 ```
@@ -24,8 +30,11 @@ godot --headless -s res://tools/flow_test.gd
 godot --headless -s res://tools/balance_sim.gd -- --minutes=50
 ```
 
-Echte Bilder: PNGs nach `assets/sprites/` legen (Namen und Prompts in
-`docs/fehlende_assets.md`). Das Spiel benutzt sie automatisch.
+3D-Welt: HDRI-Himmel, Boden-Texturen und Modelle (Tische, Mülltonnen, Gras …)
+sind von Poly Haven (CC0, frei auch für kommerzielle Spiele), siehe
+`assets/3d/` und `tools/art/polyhaven.py`. Die Dixis baut der Code selbst.
+Personen, Hände, Werkzeuge und Beine sind selbst erzeugte KI-Fotos
+(`assets/sprites/`, Namen und Prompts in `docs/fehlende_assets.md`).
 
 Mehr dazu: `docs/plan.md`, `docs/balancing.md`, `docs/fehlende_assets.md`.
 

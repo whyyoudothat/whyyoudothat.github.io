@@ -1,0 +1,369 @@
+class_name FestWorld
+extends Node3D
+## Baut die sichtbare 3D-Welt aus dem World-Modell und reagiert auf dessen Ereignisse.
+## Die Spiel-Logik selbst bleibt unverändert in World (2D, Pixel).
+
+signal coins_earned(world_pos: Vector2, amount: float)
+signal player_effect(kind: String)
+
+var world: World
+var env: FestivalEnv
+var dixi_nodes: Array[Dixi3D] = []
+var _workers: Dictionary = {}
+var _guests: Dictionary = {}
+var _puddles: Dictionary = {}
+var _puddle_shader: Shader
+var _noise: NoiseTexture2D
+var _t: float = 0.0
+
+
+func setup(p_world: World) -> void:
+	world = p_world
+	env = FestivalEnv.new()
+	add_child(env)
+	env.setup(world)
+	for d in world.dixis:
+		var n := Dixi3D.new()
+		add_child(n)
+		n.setup(world, d)
+		dixi_nodes.append(n)
+	for w in world.workers:
+		_add_worker(w)
+	_puddle_shader = load("res://shaders/puddle.gdshader")
+	_noise = NoiseTexture2D.new()
+	_noise.seamless = true
+	_noise.noise = FastNoiseLite.new()
+	world.dixi_cleaned.connect(_on_cleaned)
+	world.actor_puked.connect(_on_puked)
+	world.actor_slipped.connect(_on_slipped)
+	world.actor_smoked.connect(_on_smoked)
+	world.actor_entered_dixi.connect(_on_entered)
+	world.actor_left_dixi.connect(_on_left)
+	world.guest_finished.connect(_on_guest_finished)
+	world.worker_hired.connect(_on_worker_hired)
+	world.worker_leveled.connect(_on_worker_leveled)
+
+
+func to_screen(p: Vector2) -> Vector2:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return Vector2.ZERO
+	var v := Space.to3(p, 1.2)
+	if cam.is_position_behind(v):
+		return get_viewport().get_visible_rect().size / 2.0
+	return cam.unproject_position(v)
+
+
+## Welches Dixi liegt auf dem Strahl (Blick des Spielers)? Mit Abstand.
+func dixi_on_ray(from: Vector3, dir: Vector3, max_dist: float) -> Dixi3D:
+	var best: Dixi3D = null
+	var best_d := max_dist
+	for n in dixi_nodes:
+		var hit: Variant = n.hit_box().intersects_ray(from, dir)
+		if hit is Vector3:
+			var d := from.distance_to(hit as Vector3)
+			if d < best_d:
+				best_d = d
+				best = n
+	return best
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	for w: Actor in _workers:
+		_update_worker(w, _workers[w] as Person3D)
+	_sync_guests(delta)
+	_sync_puddles()
+
+
+# --------------------------------------------------------------------------
+# Mitarbeiter
+# --------------------------------------------------------------------------
+
+func _add_worker(a: Actor) -> void:
+	var p := Person3D.new()
+	p.height_m = 1.8
+	add_child(p)
+	_workers[a] = p
+	_update_worker(a, p)
+
+
+func _update_worker(a: Actor, p: Person3D) -> void:
+	p.visible = a.state != Actor.State.IN_DIXI
+	p.position = Space.to3(a.pos)
+	if a.move_dir.length_squared() > 0.01:
+		p.facing_dir = Vector3(a.move_dir.x, 0, a.move_dir.y)
+	elif a.task_dixi != null:
+		p.facing_dir = Vector3(0, 0, -1)
+	var pose := "idle"
+	match a.state:
+		Actor.State.PUKING:
+			pose = "puke"
+		Actor.State.SLIPPING:
+			pose = "slip"
+		Actor.State.SMOKING:
+			pose = "smoke"
+		Actor.State.WORKING:
+			pose = "clean"
+		Actor.State.WALKING:
+			pose = "walk%d" % (1 + int(_t * 3.2 + a.worker_index) % 2)
+	var mask: int = world.state.worker_mask_tier
+	var ids: Array[String] = []
+	for m in range(mask, 0, -1):
+		ids.append("worker_m%d_%s" % [m, pose])
+	ids.append("worker_" + pose)
+	ids.append("worker_idle")
+	p.show_photo(ids, Person3D.pose_scale(pose))
+	var ratio := clampf(a.stench / world.data.num("stench", "max", 100.0), 0.0, 1.0)
+	p.set_tint(Color.WHITE.lerp(Color(0.82, 1.0, 0.72), ratio * 0.6))
+
+
+# --------------------------------------------------------------------------
+# Besucher
+# --------------------------------------------------------------------------
+
+func _sync_guests(delta: float) -> void:
+	var n := Art.count("guest")
+	for g in world.guests:
+		if not _guests.has(g):
+			var p := Person3D.new()
+			p.height_m = 1.62 + float(g.look % 23) / 100.0
+			add_child(p)
+			p.set_alpha(0.0)
+			var used: Array[int] = []
+			for other: Person3D in _guests.values():
+				used.append(int(other.get_meta("art", 0)))
+			var art := 1 + g.look % maxi(n, 1)
+			for i in n:
+				var c := 1 + (g.look + i) % n
+				if not used.has(c):
+					art = c
+					break
+			p.set_meta("art", art)
+			_guests[g] = p
+	for g: Guest in _guests.keys():
+		var p: Person3D = _guests[g]
+		if not world.guests.has(g):
+			p.queue_free()
+			_guests.erase(g)
+			continue
+		p.position = Space.to3(g.pos)
+		var to := g.target - g.pos
+		if to.length() > 1.0:
+			p.facing_dir = Vector3(to.x, 0, to.y)
+		var waiting := g.state == Guest.State.WAITING
+		var id := "guest_%d" % int(p.get_meta("art", 1))
+		var ids: Array[String] = [id]
+		if waiting:
+			ids.push_front(id + "_wait")
+		p.show_photo(ids)
+		var target_alpha := 0.0 if g.state == Guest.State.INSIDE or g.done else 1.0
+		var a := move_toward(p.sprite.modulate.a, target_alpha, delta * 4.0)
+		var tint := Color(0.85, 1.0, 0.78) if g.disgusted and g.state == Guest.State.LEAVING else Color.WHITE
+		p.set_tint(tint)
+		p.set_alpha(a)
+		if waiting:
+			p.sprite.position.x = sin(_t * 9.0 + g.look) * 0.03
+
+
+# --------------------------------------------------------------------------
+# Pfützen
+# --------------------------------------------------------------------------
+
+func _sync_puddles() -> void:
+	for pd in world.puddles:
+		if not _puddles.has(pd):
+			var q := QuadMesh.new()
+			var r := pd.radius / Space.PX_PER_M * 2.2
+			q.size = Vector2(r * 2.0, r * 2.0)
+			q.orientation = PlaneMesh.FACE_Y
+			var m := ShaderMaterial.new()
+			m.shader = _puddle_shader
+			m.set_shader_parameter("seed", float(pd.seed_value % 97) / 13.0)
+			m.set_shader_parameter("noise", _noise)
+			q.material = m
+			var mi := MeshKit.node(q, Space.to3(pd.pos, 0.015))
+			mi.rotation.y = float(pd.seed_value % 360)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			_puddles[pd] = mi
+	for pd: Puddle in _puddles.keys():
+		var mi: MeshInstance3D = _puddles[pd]
+		if not world.puddles.has(pd):
+			mi.queue_free()
+			_puddles.erase(pd)
+			continue
+		var m := (mi.mesh as QuadMesh).material as ShaderMaterial
+		m.set_shader_parameter("fade", clampf(pd.life / 3.0, 0.0, 1.0))
+
+
+# --------------------------------------------------------------------------
+# Effekte
+# --------------------------------------------------------------------------
+
+func float_text(at: Vector3, text: String, color: Color, size: int = 64) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.modulate = color
+	l.outline_modulate = Color(0, 0, 0, 0.8)
+	l.font_size = size
+	l.outline_size = 12
+	l.pixel_size = 0.0035
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.position = at
+	add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", at.y + 0.7, 1.3).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.8)
+	tw.tween_callback(l.queue_free)
+
+
+## Kurzer Partikel-Ausstoß (Glanz, Spritzer, Kotze, Gestank).
+func burst(at: Vector3, kind: String, dir: Vector3 = Vector3.UP) -> void:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.85
+	p.position = at
+	var q := QuadMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = MeshKit.soft_dot(32, Color(1, 1, 1, 1), Color(1, 1, 1, 0))
+	q.material = m
+	p.mesh = q
+	p.direction = dir
+	match kind:
+		"sparkle":
+			q.size = Vector2(0.05, 0.05)
+			p.amount = 24
+			p.lifetime = 0.8
+			p.spread = 180.0
+			p.initial_velocity_min = 0.6
+			p.initial_velocity_max = 1.6
+			p.gravity = Vector3(0, -0.5, 0)
+			p.color = Color(1, 1, 1, 0.9)
+		"splash":
+			q.size = Vector2(0.05, 0.05)
+			p.amount = 20
+			p.lifetime = 0.6
+			p.spread = 60.0
+			p.initial_velocity_min = 1.0
+			p.initial_velocity_max = 2.2
+			p.gravity = Vector3(0, -9.0, 0)
+			p.color = Color(0.85, 0.78, 0.4, 0.7)
+		"puke":
+			q.size = Vector2(0.07, 0.07)
+			p.amount = 60
+			p.lifetime = 0.9
+			p.explosiveness = 0.3
+			p.spread = 14.0
+			p.initial_velocity_min = 1.5
+			p.initial_velocity_max = 2.6
+			p.gravity = Vector3(0, -9.0, 0)
+			p.color = Color(0.66, 0.6, 0.36, 0.95)
+		"stink":
+			q.size = Vector2(0.35, 0.35)
+			p.amount = 10
+			p.lifetime = 2.0
+			p.spread = 40.0
+			p.initial_velocity_min = 0.2
+			p.initial_velocity_max = 0.5
+			p.gravity = Vector3(0, 0.1, 0)
+			p.color = Color(0.6, 0.65, 0.3, 0.25)
+		"smoke":
+			q.size = Vector2(0.18, 0.18)
+			p.amount = 8
+			p.lifetime = 2.0
+			p.spread = 20.0
+			p.initial_velocity_min = 0.1
+			p.initial_velocity_max = 0.3
+			p.gravity = Vector3(0, 0.15, 0)
+			p.color = Color(0.9, 0.9, 0.9, 0.25)
+	add_child(p)
+	p.emitting = true
+	p.finished.connect(p.queue_free)
+
+
+func _dixi_top(d: Dixi) -> Vector3:
+	return Space.to3(d.pos, Dixi3D.H + 0.4) + Vector3(0, 0, -Dixi3D.D / 2.0)
+
+
+func _on_cleaned(d: Dixi, reward: float, a: Actor, stage: int) -> void:
+	burst(Space.to3(d.door_pos(), 1.2), "sparkle")
+	var col := Color("ffe066") if stage < 3 else Color("b6ff6b")
+	float_text(_dixi_top(d) + Vector3(0, 0.6, 0), "+" + Fmt.money(reward), col, [60, 60, 72, 90][stage])
+	Audio.play("coin", 0.05, 0.0 if not a.is_worker else -6.0)
+	Audio.play("sparkle", 0.05, -4.0)
+	coins_earned.emit(d.pos + Vector2(0, -120), reward if not a.is_worker else -reward)
+
+
+func _on_puked(a: Actor) -> void:
+	Audio.play("puke", 0.08, 0.0 if not a.is_worker else -5.0)
+	if a.is_worker:
+		var p := Space.to3(a.pos, 1.3)
+		get_tree().create_timer(0.4).timeout.connect(func() -> void:
+			burst(p, "puke", Vector3(a.facing, -0.3, 0.2)))
+	else:
+		player_effect.emit("puke")
+
+
+func _on_slipped(a: Actor) -> void:
+	Audio.play("slip", 0.05)
+	burst(Space.to3(a.pos, 0.05), "splash")
+	if not a.is_worker:
+		player_effect.emit("slip")
+
+
+func _on_smoked(a: Actor) -> void:
+	Audio.play("lighter", 0.05, 0.0 if not a.is_worker else -6.0)
+	if a.is_worker:
+		float_text(Space.to3(a.pos, 2.1), tr("FX_SMOKE_BREAK"), Color("dfe6e9"), 44)
+	else:
+		player_effect.emit("smoke")
+
+
+func _on_entered(a: Actor, d: Dixi, kind: int) -> void:
+	Audio.play("door", 0.05)
+	dixi_nodes[d.index].open_briefly()
+	if kind == Actor.Task.PEE:
+		Audio.play("pee", 0.03, -2.0)
+	else:
+		get_tree().create_timer(1.2).timeout.connect(func() -> void:
+			Audio.play("fart", 0.12)
+			burst(_dixi_top(d), "stink"))
+	if not a.is_worker:
+		player_effect.emit("enter")
+
+
+func _on_left(a: Actor, d: Dixi, kind: int) -> void:
+	Audio.play("door", 0.05)
+	dixi_nodes[d.index].open_briefly()
+	var key := "FX_PEE_DONE" if kind == Actor.Task.PEE else "FX_POOP_DONE"
+	float_text(_dixi_top(d) + Vector3(0, 0.3, 0), tr(key), Color("fff4e0"), 52)
+	if not a.is_worker:
+		player_effect.emit("leave")
+
+
+func _on_guest_finished(d: Dixi, g: Guest, tip: float) -> void:
+	dixi_nodes[d.index].open_briefly()
+	if tip > 0.0:
+		float_text(Space.to3(d.door_pos(), 1.6), "+" + Fmt.money(tip), Color("ffe066"), 44)
+	if g.disgusted:
+		burst(Space.to3(d.door_pos(), 1.5), "stink")
+		if randf() < 0.3:
+			Audio.play("gag", 0.15, -8.0)
+
+
+func _on_worker_hired(a: Actor) -> void:
+	_add_worker(a)
+	burst(Space.to3(a.pos, 1.0), "sparkle")
+	float_text(Space.to3(a.pos, 2.2), tr("FX_HIRED") % a.display_name, Color("7fe0ff"), 56)
+
+
+func _on_worker_leveled(a: Actor) -> void:
+	Audio.play("level_up", 0.02, -3.0)
+	burst(Space.to3(a.pos, 1.2), "sparkle")
+	float_text(Space.to3(a.pos, 2.3), tr("FX_LEVEL_UP") % a.level, Color("7fe0ff"), 52)

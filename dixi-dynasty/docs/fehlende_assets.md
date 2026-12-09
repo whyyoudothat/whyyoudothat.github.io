@@ -94,6 +94,23 @@ Prompt-Beispiel:
 > product photo of a yellow rubber boot, studio lighting, isolated on
 > transparent background, no text
 
+### Ich-Perspektive (seit der 3D-Umstellung)
+Foto aus den eigenen Augen, Arm kommt von rechts unten ins Bild, blaue
+Gummihandschuhe. Freistellen mit `tools/art/pov.py`.
+
+| ID | Inhalt | Stand |
+|---|---|---|
+| `pov_legs` | eigene Beine von oben: Jeans, braune Arbeitsschuhe | da |
+| `pov_legs_boots` | dasselbe mit gelben Gummistiefeln | fehlt (KI machte 3 Stiefel) |
+| `pov_brush` | Hand hält Klobürste | da |
+| `pov_scrubber` | Hand hält Schrubber/Wurzelbürste | da (mittel) |
+| `pov_pressure_washer` | Hand hält Hochdruckreiniger-Pistole mit Lanze | da |
+| `pov_vacuum_truck` | Hand hält dicken Saugschlauch | siehe unten |
+| `pov_cig` | Finger halten brennende Zigarette | siehe unten |
+
+Die 3D-Welt selbst (Himmel, Boden, Möbel, Gras) braucht keine KI-Bilder: das
+sind CC0-Dateien von Poly Haven in `assets/3d/`.
+
 ## Umfang und Kosten
 Phase 1 hat etwa **75 Bilder**. Sie wurden kostenlos auf dem eigenen Rechner
 erzeugt (CPU, etwa 50 s pro Bild), siehe `tools/art/LIESMICH.md`.

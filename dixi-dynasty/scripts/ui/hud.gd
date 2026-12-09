@@ -8,7 +8,10 @@ signal menu_requested
 const SHOP_WIDTH := 470.0
 
 var world: World
-var world_view: WorldView
+## Rechnet eine Weltposition (Pixel) in Bildschirmkoordinaten um.
+var _to_screen: Callable
+## Shop ist ein Menü, das man mit Tab öffnet (Maus wird dann frei).
+var shop_open: bool = false
 var shop: ShopPanel
 var _money_panel: PanelContainer
 var _money_label: Label
@@ -24,9 +27,10 @@ var _shown_money: float = 0.0
 var _hint_text: String = ""
 
 
-func setup(p_world: World, p_view: WorldView) -> void:
+## coins: Signal(world_pos: Vector2, amount: float). to_screen: Callable(Vector2) -> Vector2.
+func setup(p_world: World, coins: Signal, to_screen: Callable) -> void:
 	world = p_world
-	world_view = p_view
+	_to_screen = to_screen
 	add_to_group("hud")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -46,6 +50,7 @@ func setup(p_world: World, p_view: WorldView) -> void:
 	shop.offset_bottom = -14
 	shop.menu_pressed.connect(func() -> void: menu_requested.emit())
 	add_child(shop)
+	shop.visible = false
 	_actions = ActionBar.new()
 	_actions.setup(world)
 	_actions.anchor_top = 1.0
@@ -59,6 +64,7 @@ func setup(p_world: World, p_view: WorldView) -> void:
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_stylebox_override("normal", UiTheme.box(Color(0.17, 0.13, 0.2, 0.82), 20, 0, UiTheme.TEXT, 0, 18))
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.visible = false
 	add_child(_hint)
 	_toasts = VBoxContainer.new()
 	_toasts.add_theme_constant_override("separation", 10)
@@ -68,7 +74,7 @@ func setup(p_world: World, p_view: WorldView) -> void:
 	_fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fx_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_fx_layer)
-	world_view.coins_earned.connect(_on_coins)
+	coins.connect(_on_coins)
 	Events.achievement_unlocked.connect(_on_achievement)
 	resized.connect(_layout)
 	_layout.call_deferred()
@@ -97,14 +103,27 @@ func _build_money() -> void:
 	col.add_child(_location_label)
 
 
+## Shop ein-/ausblenden.
+func set_shop_open(open: bool) -> void:
+	shop_open = open
+	shop.visible = open
+	_layout()
+	_hint_text = "?"
+
+
+func _world_width() -> float:
+	return size.x - (SHOP_WIDTH if shop_open else 0.0)
+
+
 func _layout() -> void:
-	var world_w := size.x - SHOP_WIDTH
+	var world_w := _world_width()
 	_goal.position = Vector2(maxf(440.0, world_w / 2.0 - _goal.size.x / 2.0 + 120.0), 14)
 	if _goal.position.x + _goal.size.x > world_w - 10.0:
 		_goal.position.x = maxf(430.0, world_w - _goal.size.x - 10.0)
 	_toasts.position = Vector2(world_w - 470.0, 200)
 	_toasts.size = Vector2(450, 0)
-	_hint.position = Vector2(820.0, size.y - 110.0)
+	_hint.position = Vector2(820.0, size.y - 205.0)
+	_hint.position.x = maxf(20.0, world_w / 2.0 - _hint.size.x / 2.0)
 
 
 func _process(delta: float) -> void:
@@ -125,7 +144,7 @@ func _update_hint() -> void:
 		_hint.text = tr(t) if t != "" else ""
 		_hint.visible = t != ""
 		_hint.reset_size()
-		_hint.position.x = maxf(810.0, (size.x - SHOP_WIDTH + 800.0) / 2.0 - _hint.size.x / 2.0)
+		_hint.position.x = maxf(20.0, _world_width() / 2.0 - _hint.size.x / 2.0)
 		if t != "":
 			_hint.modulate.a = 0.0
 			create_tween().tween_property(_hint, "modulate:a", 1.0, 0.25)
@@ -136,7 +155,7 @@ func _update_hint() -> void:
 # --------------------------------------------------------------------------
 
 func _on_coins(world_pos: Vector2, amount: float) -> void:
-	var from: Vector2 = world_view.get_global_transform_with_canvas() * world_pos
+	var from: Vector2 = _to_screen.call(world_pos)
 	var target := _coin_icon.get_global_rect().get_center()
 	var from_worker := amount < 0.0
 	var n: int = 1 if from_worker else clampi(2 + int(log(absf(amount) + 1.0) * 1.5), 2, 9)

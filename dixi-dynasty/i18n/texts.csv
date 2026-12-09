@@ -39,9 +39,9 @@ UPG_FRESHENER_DESC,-15% stench for you and your team. Smells like a forest. A sa
 LOC_VILLAGE_FEST,Village Fair,Dorffest
 GOAL_HEADER,NEXT GOAL,NÄCHSTES ZIEL
 GOAL_FIRST_CLEAN,Clean your first porta-potty,Putze dein erstes Dixi
-HINT_FIRST_CLEAN,"Click a dirty porta-potty, then hold the mouse button.",Klick ein dreckiges Dixi an und halte die Maustaste gedrückt.
+HINT_FIRST_CLEAN,"Walk to a dirty porta-potty (WASD), look at it and hold the left mouse button.","Lauf mit WASD zu einem dreckigen Dixi, schau es an und halte die linke Maustaste."
 GOAL_FIRST_UPGRADE,Buy your first upgrade,Kaufe dein erstes Upgrade
-HINT_FIRST_UPGRADE,Open the shop on the right. Scented Soap is a great start!,Schau rechts in den Shop. Duftseife ist ein super Start!
+HINT_FIRST_UPGRADE,Press Tab for the shop. Scented Soap is a great start!,Drück Tab für den Shop. Duftseife ist ein super Start!
 GOAL_SMOKE,Have a smoke,Rauch eine Kippe
 HINT_SMOKE,A smoke pauses the stench meter. Button bottom left or Q.,Eine Kippe stoppt den Gestank. Knopf unten links oder Q.
 GOAL_SCRUBBER,Buy the Scrubber,Kaufe den Schrubber
@@ -136,9 +136,9 @@ HINT_CTX_SLIPPING,Watch out for puddles!,"Vorsicht, Pfütze!"
 HINT_CTX_IN_DIXI,Occupied!,Besetzt!
 HINT_CTX_SMOKE,You're about to puke! Smoke a cigarette (Q),Gleich kommt's hoch! Rauch eine Kippe (Q)
 HINT_CTX_OCCUPIED,Occupied! Wait a moment...,Besetzt! Kurz warten...
-HINT_CTX_ALREADY_CLEAN,Sparkling clean. Click a dirty one!,Blitzblank. Klick ein dreckiges an!
-HINT_CTX_HOLD,Hold the mouse button (or Space) to clean,Maustaste (oder Leertaste) gedrückt halten zum Putzen
-HINT_CTX_CLICK_DIXI,Click a dirty porta-potty,Klicke auf ein dreckiges Dixi
+HINT_CTX_ALREADY_CLEAN,Sparkling clean. Find a dirty one!,Blitzblank. Such dir ein dreckiges!
+HINT_CTX_HOLD,Hold the left mouse button (or E) to clean,Linke Maustaste (oder E) halten zum Putzen
+HINT_CTX_CLICK_DIXI,Walk to a dirty porta-potty (WASD + mouse),Lauf zu einem dreckigen Dixi (WASD + Maus)
 HINT_CTX_DIRTIER,"Tip: the dirtier, the more money!","Tipp: Je dreckiger, desto mehr Geld!"
 SET_TITLE,Settings,Einstellungen
 SET_MUSIC,Music,Musik
@@ -170,3 +170,6 @@ Your old save will be kept as a backup.","Wirklich neu anfangen?
 Dein alter Spielstand wird als Sicherung behalten."
 MENU_NEW_YES,Start over,Neu anfangen
 MENU_NEW_NO,Cancel,Abbrechen
+FPS_HOLD_TO_CLEAN,Hold left mouse button,Linke Maustaste halten
+HUD_KEYS,WASD walk · Mouse look · Tab shop · Q smoke · 2 pee · 3 poop · Esc menu,WASD laufen · Maus umschauen · Tab Shop · Q Kippe · 2 Pissen · 3 Kacken · Esc Menü
+HUD_CLICK_TO_PLAY,Click to play,Klicken zum Weiterspielen

@@ -15,7 +15,7 @@ static func hint_for(w: World) -> String:
 	if p.stench > 70.0 and w.can_smoke() and p.cig_active <= 0.0:
 		return "HINT_CTX_SMOKE"
 	if p.task == Actor.Task.CLEAN and p.task_dixi != null:
-		var at_door := p.pos.distance_to(p.task_dixi.door_pos()) < 8.0
+		var at_door := p.pos.distance_to(p.task_dixi.door_pos()) < w.player_reach + 2.0
 		if at_door:
 			if p.task_dixi.occupant != null:
 				return "HINT_CTX_OCCUPIED"

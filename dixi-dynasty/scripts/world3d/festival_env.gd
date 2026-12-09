@@ -1,0 +1,409 @@
+class_name FestivalEnv
+extends Node3D
+## Die 3D-Umgebung des Dorffests: echter 360°-Himmel, Sonne, Wiese mit Matsch,
+## Grasbüschel, Bauzaun, Bierzelt, Wimpelketten, Deko und herumstehende Besucher.
+## Alle Fotos/Modelle sind frei (Poly Haven, CC0) oder selbst erzeugt.
+
+const HDRI := "res://assets/3d/hdri/meadow_2/meadow_2_4k.hdr"
+const TEX := "res://assets/3d/textures/"
+const MODELS := "res://assets/3d/models/"
+## Richtung zur Sonne im Himmelsfoto (berechnet aus dem hellsten Punkt).
+const SUN_DIR := Vector3(-0.522, 0.456, 0.721)
+## Bereich der Matsch-Maske (x, z, Breite, Tiefe in Metern).
+const MASK_RECT := Rect2(-20, -20, 60, 60)
+const MASK_SIZE := 384
+
+var world: World
+var sun: DirectionalLight3D
+var environment: Environment
+## Hindernisse im begehbaren Bereich: [Vector2 Mitte (m), Radius (m)]
+var obstacles: Array = []
+var _mask: Image
+var _rng := RandomNumberGenerator.new()
+
+
+func setup(p_world: World) -> void:
+	world = p_world
+	_rng.seed = 4711
+	_environment()
+	_paint_mask()
+	_ground()
+	_fence()
+	_tent()
+	_bunting(Vector3(-3.0, 4.2, 2.6), Vector3(17.5, 4.2, 2.6), 0.9)
+	_bunting(Vector3(-1.5, 3.2, -4.6), Vector3(15.5, 3.2, -4.6), 0.5)
+	_props()
+	_grass()
+	_crowd()
+
+
+# --------------------------------------------------------------------------
+# Himmel, Licht
+# --------------------------------------------------------------------------
+
+func _environment() -> void:
+	environment = Environment.new()
+	var sky := Sky.new()
+	var sky_mat := PanoramaSkyMaterial.new()
+	sky_mat.panorama = load(HDRI)
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.9
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.tonemap_exposure = 1.05
+	environment.ssao_enabled = true
+	environment.ssao_radius = 1.0
+	environment.ssao_intensity = 1.8
+	environment.ssil_enabled = false
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.25
+	environment.glow_bloom = 0.03
+	environment.fog_enabled = true
+	environment.fog_density = 0.0035
+	environment.fog_aerial_perspective = 0.9
+	environment.fog_sky_affect = 0.0
+	environment.adjustment_enabled = true
+	environment.adjustment_saturation = 1.06
+	environment.adjustment_contrast = 1.04
+	var we := WorldEnvironment.new()
+	we.environment = environment
+	add_child(we)
+	sun = DirectionalLight3D.new()
+	sun.light_energy = 1.25
+	sun.light_color = Color(1.0, 0.96, 0.9)
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.5
+	sun.directional_shadow_max_distance = 45.0
+	sun.directional_shadow_blend_splits = true
+	add_child(sun)
+	sun.look_at_from_position(Vector3.ZERO, -SUN_DIR, Vector3.UP)
+
+
+# --------------------------------------------------------------------------
+# Boden
+# --------------------------------------------------------------------------
+
+## Wo die Leute laufen, ist die Wiese zertrampelt.
+func _paint_mask() -> void:
+	var data := PackedFloat32Array()
+	data.resize(MASK_SIZE * MASK_SIZE)
+	var lay: Dictionary = world.location["layout"]
+	var spawn := Vector2(lay["guest_spawn"][0], lay["guest_spawn"][1]) / Space.PX_PER_M
+	for d in world.dixis:
+		var door := d.door_pos() / Space.PX_PER_M
+		_blob(data, door + Vector2(0, 0.3), 1.25, 1.0)
+		_blob(data, door + Vector2(0, 1.3), 1.0, 0.8)
+		var steps := 14
+		for i in steps + 1:
+			var p := spawn.lerp(door + Vector2(0, 0.8), float(i) / steps)
+			_blob(data, p, 0.75 + _rng.randf() * 0.3, 0.75)
+	for key: String in ["waiting_spots", "idle_spots"]:
+		for s: Array in lay[key]:
+			_blob(data, Vector2(s[0], s[1]) / Space.PX_PER_M, 0.9, 0.7)
+	_blob(data, spawn, 1.6, 0.9)
+	_mask = Image.create_from_data(MASK_SIZE, MASK_SIZE, false, Image.FORMAT_RF, data.to_byte_array())
+
+
+func _blob(data: PackedFloat32Array, c: Vector2, r: float, strength: float) -> void:
+	var px := (c - MASK_RECT.position) / MASK_RECT.size * MASK_SIZE
+	var pr := r / MASK_RECT.size.x * MASK_SIZE
+	for y in range(maxi(0, int(px.y - pr)), mini(MASK_SIZE, int(px.y + pr) + 1)):
+		for x in range(maxi(0, int(px.x - pr)), mini(MASK_SIZE, int(px.x + pr) + 1)):
+			var d := Vector2(x, y).distance_to(px) / pr
+			if d < 1.0:
+				var i := y * MASK_SIZE + x
+				data[i] = maxf(data[i], strength * (1.0 - d * d))
+
+
+func mud_at(p: Vector2) -> float:
+	var q := ((p - MASK_RECT.position) / MASK_RECT.size * MASK_SIZE).floor()
+	if q.x < 0 or q.y < 0 or q.x >= MASK_SIZE or q.y >= MASK_SIZE:
+		return 0.0
+	return _mask.get_pixel(int(q.x), int(q.y)).r
+
+
+func _ground() -> void:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(240, 240)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/ground.gdshader")
+	var g := TEX + "sparse_grass/sparse_grass_"
+	var mud := TEX + "brown_mud_leaves_01/brown_mud_leaves_01_"
+	m.set_shader_parameter("grass_albedo", load(g + "diff_2k.jpg"))
+	m.set_shader_parameter("grass_normal", load(g + "nor_gl_2k.jpg"))
+	m.set_shader_parameter("grass_rough", load(g + "rough_2k.jpg"))
+	m.set_shader_parameter("mud_albedo", load(mud + "diff_2k.jpg"))
+	m.set_shader_parameter("mud_normal", load(mud + "nor_gl_2k.jpg"))
+	m.set_shader_parameter("mud_rough", load(mud + "rough_2k.jpg"))
+	m.set_shader_parameter("mask", ImageTexture.create_from_image(_mask))
+	m.set_shader_parameter("mask_rect", Vector4(MASK_RECT.position.x, MASK_RECT.position.y, MASK_RECT.size.x, MASK_RECT.size.y))
+	var noise := NoiseTexture2D.new()
+	noise.seamless = true
+	noise.width = 256
+	noise.height = 256
+	noise.noise = FastNoiseLite.new()
+	m.set_shader_parameter("noise", noise)
+	plane.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = plane
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+## Echte Grasbüschel und Löwenzahn (3D-Scans), nur wo nicht zertrampelt.
+func _grass() -> void:
+	var sets: Array = [["grass_medium_01", 1100, 1.0], ["dandelion_01", 160, 1.0]]
+	for s: Array in sets:
+		var variants := _mesh_variants(str(s[0]))
+		if variants.is_empty():
+			continue
+		var per: Array = []
+		for v in variants:
+			per.append([])
+		var placed := 0
+		var tries := 0
+		while placed < int(s[1]) and tries < int(s[1]) * 6:
+			tries += 1
+			var p := Vector2(_rng.randf_range(-14.0, 30.0), _rng.randf_range(2.6, 30.0))
+			if _rng.randf() < 0.35:
+				p = Vector2(_rng.randf_range(-14.0, 30.0), _rng.randf_range(1.0, 3.2))  # am Zaun wächst mehr
+			if mud_at(p) > 0.12 or _blocked(p, 0.3):
+				continue
+			var t := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.7, 1.3) * float(s[2])),
+					Vector3(p.x, 0.0, p.y))
+			(per[_rng.randi() % per.size()] as Array).append(t)
+			placed += 1
+		for i in variants.size():
+			var list: Array = per[i]
+			if list.is_empty():
+				continue
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = variants[i]
+			mm.instance_count = list.size()
+			for k in list.size():
+				mm.set_instance_transform(k, list[k])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_end = 40.0
+			add_child(mmi)
+
+
+## Alle Einzel-Meshes eines Poly-Haven-Sets (jede Variante um ihren Fußpunkt zentriert).
+func _mesh_variants(id: String) -> Array[Mesh]:
+	var out: Array[Mesh] = []
+	var ps := load("%s%s/%s_1k.gltf" % [MODELS, id, id]) as PackedScene
+	if ps == null:
+		return out
+	var root := ps.instantiate()
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var src := mi.mesh as ArrayMesh
+		if src == null:
+			continue
+		var center := mi.get_aabb().get_center()
+		var shifted := ArrayMesh.new()
+		for si in src.get_surface_count():
+			var arrays := src.surface_get_arrays(si)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for vi in verts.size():
+				verts[vi] = mi.transform.basis * verts[vi] - Vector3(center.x, 0, center.z)
+			arrays[Mesh.ARRAY_VERTEX] = verts
+			shifted.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			shifted.surface_set_material(si, src.surface_get_material(si))
+		out.append(shifted)
+	root.free()
+	return out
+
+
+# --------------------------------------------------------------------------
+# Bauzaun, Zelt, Wimpel
+# --------------------------------------------------------------------------
+
+func _fence() -> void:
+	var z := 2.4
+	var panel_w := 3.45
+	var metal := MeshKit.mat(Color(0.7, 0.71, 0.7), 0.4, 0.85)
+	var concrete := MeshKit.mat(Color(0.55, 0.54, 0.5), 0.95)
+	var grid := ShaderMaterial.new()
+	grid.shader = load("res://shaders/fence_mesh.gdshader")
+	var x := -5.0
+	while x < 21.0:
+		var frame: Array = [
+			[Vector3(x + 0.02, 1.05, z), Vector3(0.04, 2.0, 0.04)],
+			[Vector3(x + panel_w - 0.02, 1.05, z), Vector3(0.04, 2.0, 0.04)],
+			[Vector3(x + panel_w / 2.0, 2.04, z), Vector3(panel_w, 0.04, 0.04)],
+			[Vector3(x + panel_w / 2.0, 0.08, z), Vector3(panel_w, 0.04, 0.04)],
+		]
+		add_child(MeshKit.node(MeshKit.boxes(frame, metal)))
+		var q := QuadMesh.new()
+		q.size = Vector2(panel_w - 0.04, 1.92)
+		q.material = grid
+		var mesh_node := MeshKit.node(q, Vector3(x + panel_w / 2.0, 1.06, z))
+		mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		add_child(mesh_node)
+		add_child(MeshKit.node(MeshKit.boxes([[Vector3(x, 0.08, z), Vector3(0.22, 0.16, 0.7)]], concrete)))
+		x += panel_w
+
+
+func _tent() -> void:
+	var x0 := -2.0
+	var x1 := 16.0
+	var z_front := -4.2
+	var z_back := -14.0
+	var eave := 2.7
+	var ridge := 4.9
+	var white := MeshKit.mat(Color(0.93, 0.93, 0.9), 0.55)
+	white.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var pole := MeshKit.mat(Color(0.75, 0.76, 0.78), 0.35, 0.9)
+	# Wände hinten und an den Seiten, vorne offen mit Blende oben
+	add_child(MeshKit.node(MeshKit.boxes([
+		[Vector3((x0 + x1) / 2.0, eave / 2.0, z_back), Vector3(x1 - x0, eave, 0.03)],
+		[Vector3(x0, eave / 2.0, (z_front + z_back) / 2.0), Vector3(0.03, eave, z_front - z_back)],
+		[Vector3(x1, eave / 2.0, (z_front + z_back) / 2.0), Vector3(0.03, eave, z_front - z_back)],
+		[Vector3((x0 + x1) / 2.0, eave - 0.2, z_front), Vector3(x1 - x0, 0.4, 0.03)],
+	], white)))
+	var poles: Array = []
+	var px := x0
+	while px <= x1 + 0.01:
+		poles.append([Vector3(px, eave / 2.0, z_front), Vector3(0.08, eave, 0.08)])
+		px += 3.0
+	add_child(MeshKit.node(MeshKit.boxes(poles, pole)))
+	# Dach mit weiß-blauen Bahnen
+	var stripes := Image.create_empty(8, 2, false, Image.FORMAT_RGB8)
+	for i in 8:
+		var c := Color(0.95, 0.95, 0.93) if i % 2 == 0 else Color(0.18, 0.42, 0.72)
+		stripes.set_pixel(i, 0, c)
+		stripes.set_pixel(i, 1, c)
+	var roof_mat := MeshKit.mat(Color.WHITE, 0.6)
+	roof_mat.albedo_texture = ImageTexture.create_from_image(stripes)
+	roof_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	roof_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var zm := (z_front + z_back) / 2.0
+	var u1 := (x1 - x0) / 4.0
+	var slopes: Array = [[z_front - 0.4, zm], [z_back - 0.4, zm]]
+	for s: Array in slopes:
+		var ze: float = s[0]
+		var a := Vector3(x0 - 0.3, eave - 0.1, ze)
+		var b := Vector3(x1 + 0.3, eave - 0.1, ze)
+		var c := Vector3(x1 + 0.3, ridge, zm)
+		var d := Vector3(x0 - 0.3, ridge, zm)
+		var n := (b - a).cross(d - a).normalized()
+		if n.y < 0.0:
+			n = -n
+		for v: Array in [[a, Vector2(0, 0)], [b, Vector2(u1, 0)], [c, Vector2(u1, 1)], [a, Vector2(0, 0)], [c, Vector2(u1, 1)], [d, Vector2(0, 1)]]:
+			st.set_normal(n)
+			st.set_uv(v[1])
+			st.add_vertex(v[0])
+	for gx: float in [x0, x1]:
+		for v: Vector3 in [Vector3(gx, eave, z_front), Vector3(gx, eave, z_back), Vector3(gx, ridge, zm)]:
+			st.set_normal(Vector3(signf(gx - 7.0), 0, 0))
+			st.set_uv(Vector2(0.01, 0.5))
+			st.add_vertex(v)
+	st.set_material(roof_mat)
+	add_child(MeshKit.node(st.commit()))
+	# Bierbänke im Zelt
+	for tx: float in [1.0, 4.5, 8.0, 11.5]:
+		for tz: float in [-7.0, -11.0]:
+			_model("wooden_picnic_table", Vector3(tx, 0, tz), 90.0)
+
+
+## Wimpelkette zwischen zwei Punkten, leicht durchhängend.
+func _bunting(a: Vector3, b: Vector3, sag: float) -> void:
+	var colors: Array[Color] = [Color(0.8, 0.15, 0.12), Color(0.95, 0.8, 0.2), Color(0.15, 0.4, 0.75),
+		Color(0.2, 0.6, 0.3), Color(0.95, 0.95, 0.93)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var length := a.distance_to(b)
+	var n := int(length / 0.38)
+	var curve := func(t: float) -> Vector3:
+		return a.lerp(b, t) + Vector3(0, -sag * 4.0 * t * (1.0 - t), 0)
+	for i in n:
+		var t0 := float(i) / n
+		var t1 := (float(i) + 0.75) / n
+		var p0: Vector3 = curve.call(t0)
+		var p1: Vector3 = curve.call(t1)
+		var tip := (p0 + p1) / 2.0 + Vector3(0, -0.3, 0.02)
+		st.set_color(colors[i % colors.size()])
+		st.set_normal(Vector3.BACK)
+		st.add_vertex(p0)
+		st.add_vertex(p1)
+		st.add_vertex(tip)
+	var m := MeshKit.mat(Color.WHITE, 0.8)
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(m)
+	add_child(MeshKit.node(st.commit()))
+	# Masten an den Enden
+	var wood := MeshKit.mat(Color(0.42, 0.3, 0.2), 0.8)
+	for p: Vector3 in [a, b]:
+		add_child(MeshKit.node(MeshKit.boxes([[Vector3(p.x, p.y / 2.0, p.z), Vector3(0.1, p.y, 0.1)]], wood)))
+
+
+# --------------------------------------------------------------------------
+# Deko (Poly-Haven-Modelle) und Besucher
+# --------------------------------------------------------------------------
+
+func _model(id: String, at: Vector3, rot_deg: float = 0.0, radius: float = 0.0) -> Node3D:
+	var ps := load("%s%s/%s_1k.gltf" % [MODELS, id, id]) as PackedScene
+	if ps == null:
+		return null
+	var n := ps.instantiate() as Node3D
+	n.position = at
+	n.rotation.y = deg_to_rad(rot_deg)
+	add_child(n)
+	if radius > 0.0:
+		obstacles.append([Vector2(at.x, at.z), radius])
+	return n
+
+
+func _props() -> void:
+	# Biergarten vor dem Platz
+	for p: Vector3 in [Vector3(14.6, 0, 9.2), Vector3(17.8, 0, 9.2), Vector3(14.6, 0, 13.4), Vector3(17.8, 0, 13.4)]:
+		_model("wooden_picnic_table", p, 0.0, 1.35)
+	_model("plastic_monobloc_chair_01", Vector3(12.9, 0, 10.6), 70.0, 0.35)
+	_model("plastic_monobloc_chair_01", Vector3(16.2, 0, 11.4), 200.0, 0.35)
+	_model("wooden_barrels_01", Vector3(20.5, 0, 5.6), 20.0, 2.2)
+	_model("metal_trash_can", Vector3(11.6, 0, 3.9), 0.0, 1.0)
+	_model("trashbag", Vector3(12.7, 0, 4.4), 30.0, 0.3)
+	_model("portable_generator", Vector3(13.4, 0, 3.2), -20.0)
+	_model("WetFloorSign_01", Vector3(3.3, 0, 5.2), 25.0, 0.25)
+	# Putzecke neben dem ersten Dixi
+	_model("plastic_crate_01", Vector3(3.2, 0, 3.6), 10.0)
+	_model("multi_cleaner_5_litre", Vector3(3.2, 0.26, 3.6), 40.0)
+	_model("plastic_crate_01", Vector3(3.55, 0, 3.35), -15.0)
+	var broom := _model("wooden_broom", Vector3(2.85, 0, 3.15), 0.0)
+	if broom != null:
+		broom.rotation = Vector3(deg_to_rad(-14.0), deg_to_rad(10.0), 0)
+
+
+func _blocked(p: Vector2, extra: float) -> bool:
+	for o: Array in obstacles:
+		if p.distance_to(o[0]) < float(o[1]) + extra:
+			return true
+	return p.y > -14.5 and p.y < -3.8 and p.x > -2.5 and p.x < 16.5
+
+
+## Herumstehende Festbesucher (nicht Teil der Simulation, nur Stimmung).
+func _crowd() -> void:
+	var n := Art.count("guest")
+	if n == 0:
+		return
+	var spots: Array[Vector2] = [Vector2(13.2, 8.6), Vector2(16.1, 8.1), Vector2(19.3, 10.2), Vector2(13.4, 12.6),
+		Vector2(19.2, 14.0), Vector2(16.0, 15.1), Vector2(2.0, -6.0), Vector2(5.5, -6.6), Vector2(9.2, -5.8),
+		Vector2(12.8, -6.4), Vector2(3.2, -9.4), Vector2(7.1, -10.1), Vector2(10.5, -9.0), Vector2(14.2, -10.5),
+		Vector2(0.5, -12.0), Vector2(6.0, -12.6), Vector2(-4.5, 7.5), Vector2(23.0, 9.0)]
+	for i in spots.size():
+		var p := Person3D.new()
+		p.height_m = _rng.randf_range(1.62, 1.86)
+		p.position = Vector3(spots[i].x, 0, spots[i].y)
+		p.facing_dir = Vector3.RIGHT if _rng.randf() < 0.5 else Vector3.LEFT
+		add_child(p)
+		p.show_photo([("guest_%d" % (1 + (i * 7 + 3) % n))] as Array[String])

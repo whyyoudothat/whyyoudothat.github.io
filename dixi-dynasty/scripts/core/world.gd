@@ -37,6 +37,9 @@ var time: float = 0.0
 ## Eingaben vom Spieler (von der Spielszene oder dem Bot gesetzt).
 var input_hold: bool = false
 var input_move: Vector2 = Vector2.ZERO
+## Wie nah (in Weltpixeln, 100 px = 1 m) der Spieler an der Tür sein muss.
+## Klick-Steuerung läuft bis direkt vor die Tür; in der Ich-Perspektive reicht Armlänge.
+var player_reach: float = 6.0
 var pee_cooldown: float = 0.0
 var poop_cooldown: float = 0.0
 var guest_timer: float = 1.0
@@ -165,6 +168,26 @@ func player_go_clean(d: Dixi) -> void:
 	_assign_task(player, Actor.Task.CLEAN, d)
 
 
+## Ich-Perspektive: Spieler steht schon vor dem Dixi und schaut es an -> dort putzen.
+func player_clean_at(d: Dixi) -> void:
+	if player.is_stunned() or player.state == Actor.State.IN_DIXI:
+		return
+	player.task = Actor.Task.CLEAN
+	player.task_dixi = d
+	player.target_pos = player.pos
+	if player.state == Actor.State.WALKING:
+		player.state = Actor.State.IDLE
+
+
+## Ich-Perspektive: Putzen abbrechen (weggeschaut oder losgelaufen).
+func player_stop_task() -> void:
+	if player.task == Actor.Task.CLEAN:
+		player.task = Actor.Task.NONE
+		player.task_dixi = null
+		if player.state == Actor.State.WORKING:
+			player.state = Actor.State.IDLE
+
+
 func player_go_to(p: Vector2) -> void:
 	player.task = Actor.Task.NONE
 	player.task_dixi = null
@@ -272,7 +295,8 @@ func _move(a: Actor, delta: float) -> void:
 
 func _at_target(a: Actor, delta: float) -> void:
 	var d: Dixi = a.task_dixi
-	if d == null or a.pos.distance_to(d.door_pos()) > 6.0:
+	var reach: float = 6.0 if a.is_worker else maxf(6.0, player_reach)
+	if d == null or a.pos.distance_to(d.door_pos()) > reach:
 		if a.state == Actor.State.WORKING:
 			a.state = Actor.State.IDLE
 		return

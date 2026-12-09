@@ -1,0 +1,85 @@
+[
+ {
+  "id": "pov_legs",
+  "prompt": "RAW photo, first person point of view, looking down at own legs and feet, blue jeans and brown leather work boots, standing on green grass, daylight",
+  "w": 1344,
+  "h": 768,
+  "seeds": [
+   700,
+   701,
+   702
+  ],
+  "cutout": false
+ },
+ {
+  "id": "pov_legs_boots",
+  "prompt": "RAW photo, first person point of view, looking down at own legs and feet, blue jeans tucked into yellow rubber boots, standing on green grass, daylight",
+  "w": 1344,
+  "h": 768,
+  "seeds": [
+   710,
+   711
+  ],
+  "cutout": false
+ },
+ {
+  "id": "pov_brush",
+  "prompt": "RAW photo, first person point of view, right hand in blue rubber glove holding a toilet brush, arm coming from the bottom right corner, plain light grey studio background, daylight",
+  "w": 1344,
+  "h": 768,
+  "seeds": [
+   720,
+   721,
+   722
+  ],
+  "cutout": true
+ },
+ {
+  "id": "pov_scrubber",
+  "prompt": "RAW photo, first person point of view, both hands in blue rubber gloves holding a long wooden scrubbing brush, arms from the bottom, plain light grey studio background, daylight",
+  "w": 1344,
+  "h": 768,
+  "seeds": [
+   730,
+   731,
+   732
+  ],
+  "cutout": true
+ },
+ {
+  "id": "pov_washer",
+  "prompt": "RAW photo, first person point of view, both hands in blue rubber gloves holding a yellow pressure washer spray gun with a long metal lance pointing forward, plain light grey studio background, daylight",
+  "w": 1344,
+  "h": 768,
+  "seeds": [
+   740,
+   741,
+   742
+  ],
+  "cutout": true
+ },
+ {
+  "id": "pov_vacuum",
+  "prompt": "RAW photo, first person point of view, both hands in blue rubber gloves holding a thick black suction hose pointing forward, plain light grey studio background, daylight",
+  "w": 1344,
+  "h": 768,
+  "seeds": [
+   750,
+   751,
+   752
+  ],
+  "cutout": true
+ },
+ {
+  "id": "pov_cig",
+  "prompt": "RAW photo, first person point of view, right hand holding a lit cigarette between fingers, arm from the bottom right corner, plain light grey studio background, daylight",
+  "w": 1344,
+  "h": 768,
+  "seeds": [
+   760,
+   761,
+   762
+  ],
+  "cutout": true
+ }
+]

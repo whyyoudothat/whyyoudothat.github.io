@@ -12,6 +12,7 @@ const KEYS := {
 	"smoke": [KEY_Q, KEY_1],
 	"pee": [KEY_2],
 	"poop": [KEY_3],
+	"shop": [KEY_TAB, KEY_B],
 	"pause": [KEY_ESCAPE, KEY_P],
 }
 

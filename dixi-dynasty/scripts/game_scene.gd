@@ -1,75 +1,98 @@
-extends Node2D
-## Spielszene: verbindet Welt-Modell, Ansicht, Kamera, HUD und Eingaben.
+extends Node3D
+## Spielszene in der Ich-Perspektive: verbindet Welt-Modell, 3D-Welt, Spielerkamera, HUD und Eingaben.
+## Maus gefangen = umschauen. Tab öffnet den Shop (Maus frei), Esc das Menü.
 
 var world: World
-var view: WorldView
-var camera: ShakeCamera
+var world3d: FestWorld
+var fps: FpsPlayer
 var hud: Hud
 var _ui: CanvasLayer
+var _view_layer: CanvasLayer
 var _overlay: Overlay
-var _mouse_held: bool = false
+var _keys: Label
+var _click_hint: Label
 
 
 func _ready() -> void:
 	Game.ensure_world()
 	world = Game.world
-	view = WorldView.new()
-	add_child(view)
-	view.setup(world)
-	camera = ShakeCamera.new()
-	camera.position = Vector2(900, 460)
-	add_child(camera)
-	camera.make_current()
+	world3d = FestWorld.new()
+	add_child(world3d)
+	world3d.setup(world)
+	_view_layer = CanvasLayer.new()
+	_view_layer.layer = 5
+	add_child(_view_layer)
+	fps = FpsPlayer.new()
+	add_child(fps)
+	fps.setup(world, world3d, _view_layer)
 	_ui = CanvasLayer.new()
 	_ui.layer = 10
 	add_child(_ui)
 	hud = Hud.new()
 	_ui.add_child(hud)
-	hud.setup(world, view)
+	hud.setup(world, world3d.coins_earned, world3d.to_screen)
 	hud.menu_requested.connect(open_pause)
+	_keys = UiTheme.outlined_label("HUD_KEYS", 18, Color(1, 1, 1, 0.75), 0)
+	_keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_keys)
+	_click_hint = UiTheme.outlined_label("HUD_CLICK_TO_PLAY", 34, Color.WHITE, 0)
+	_click_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_click_hint)
+	_capture(true)
 	if not Game.pending_offline.is_empty():
 		_show_welcome_back.call_deferred()
 
 
 func _process(delta: float) -> void:
-	world.input_move = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	world.input_hold = _mouse_held or Input.is_action_pressed("clean")
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	fps.look_enabled = captured
+	var held := (captured and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.is_action_pressed("clean")
+	fps.feed_input(held)
 	world.tick(delta)
-	var hovered := view.hover_dixi(get_global_mouse_position())
-	var shape := Input.CURSOR_POINTING_HAND if hovered != null else Input.CURSOR_ARROW
-	if Input.get_current_cursor_shape() != shape:
-		Input.set_default_cursor_shape(shape)
+	fps.after_tick(delta)
+	var vp := get_viewport().get_visible_rect().size
+	_keys.reset_size()
+	_keys.position = Vector2(vp.x - _keys.size.x - 18.0, vp.y - 32.0)
+	_keys.visible = not hud.shop_open
+	_click_hint.visible = not captured and not hud.shop_open and not _overlay_open()
+	_click_hint.reset_size()
+	_click_hint.position = vp / 2.0 - _click_hint.size / 2.0 + Vector2(0, -80)
 
 
-func _input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_mouse_held = false
+func _overlay_open() -> bool:
+	return _overlay != null and is_instance_valid(_overlay)
+
+
+func _capture(on: bool) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on else Input.MOUSE_MODE_VISIBLE
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _overlay != null and is_instance_valid(_overlay):
+	if _overlay_open():
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var pos := get_global_mouse_position()
-		var d := world.dixi_at(pos)
-		if d != null:
-			world.player_go_clean(d)
-			_mouse_held = true
-			Audio.play("click", 0.1, -4.0)
+	if event.is_action_pressed("shop"):
+		_toggle_shop()
+	elif event.is_action_pressed("pause"):
+		if hud.shop_open:
+			_toggle_shop()
 		else:
-			world.player_go_to(pos)
-			view.float_text(pos, "•", Color.WHITE, 26)
+			open_pause()
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
+			and not hud.shop_open:
+		_capture(true)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("clean"):
-		_clean_nearest()
 	elif event.is_action_pressed("smoke"):
 		_action("smoke")
 	elif event.is_action_pressed("pee"):
 		_action("pee")
 	elif event.is_action_pressed("poop"):
 		_action("poop")
-	elif event.is_action_pressed("pause"):
-		open_pause()
+
+
+func _toggle_shop() -> void:
+	hud.set_shop_open(not hud.shop_open)
+	_capture(not hud.shop_open)
+	Audio.play("pop", 0.05, -6.0)
 
 
 func _action(kind: String) -> void:
@@ -88,43 +111,26 @@ func _action(kind: String) -> void:
 			bar._try_toilet(Actor.Task.POOP)
 
 
-## Leertaste ohne Ziel: zum dreckigsten Dixi in der Nähe laufen.
-func _clean_nearest() -> void:
-	var p := world.player
-	if p.task == Actor.Task.CLEAN and p.task_dixi != null and p.task_dixi.stage() > 0:
-		return
-	var best: Dixi = null
-	var best_score := -INF
-	for d in world.dixis:
-		if d.stage() == 0:
-			continue
-		var score := d.stage() * 1000.0 - p.pos.distance_to(d.door_pos())
-		if score > best_score:
-			best_score = score
-			best = d
-	if best != null:
-		world.player_go_clean(best)
-
-
 # --------------------------------------------------------------------------
 # Overlays
 # --------------------------------------------------------------------------
 
 func _show(panel: Control) -> Overlay:
-	if _overlay != null and is_instance_valid(_overlay):
+	if _overlay_open():
 		_overlay.queue_free()
 	_overlay = Overlay.create(panel)
 	_ui.add_child(_overlay)
 	get_tree().paused = true
-	_mouse_held = false
+	_capture(false)
 	return _overlay
 
 
 func _close_overlay() -> void:
-	if _overlay != null and is_instance_valid(_overlay):
+	if _overlay_open():
 		_overlay.close()
 	_overlay = null
 	get_tree().paused = false
+	_capture(not hud.shop_open)
 
 
 func open_pause() -> void:
@@ -147,11 +153,11 @@ func _show_welcome_back() -> void:
 	Game.pending_offline = {}
 	wb.collected.connect(func() -> void:
 		_close_overlay()
-		var at := Vector2(720, 540)
-		view.float_text(at, tr("WB_THANKS"), Color("ffe066"), 40))
+		var cam := fps.camera
+		world3d.float_text(cam.global_position - cam.global_transform.basis.z * 3.0, tr("WB_THANKS"), Color("ffe066"), 80))
 	_show(wb)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_EXIT_TREE:
-		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
