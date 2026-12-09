@@ -118,7 +118,9 @@ func after_tick(delta: float) -> void:
 	_smoke_timer -= delta
 	if p.cig_active > 0.0 and _smoke_timer <= 0.0:
 		_smoke_timer = 0.9
-		world3d.burst(camera.global_position + camera.global_transform.basis * Vector3(-0.15, -0.25, -0.5), "smoke")
+		# an der Glut der Kippe im Bild (siehe ViewModel)
+		var vp := get_viewport().get_visible_rect().size
+		world3d.burst(camera.project_position(vp * Vector2(0.37, 0.66), 0.45), "cig")
 
 
 func _target_text() -> String:

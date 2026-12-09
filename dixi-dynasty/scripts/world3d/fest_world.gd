@@ -282,6 +282,18 @@ func burst(at: Vector3, kind: String, dir: Vector3 = Vector3.UP) -> void:
 			p.initial_velocity_max = 0.3
 			p.gravity = Vector3(0, 0.15, 0)
 			p.color = Color(0.9, 0.9, 0.9, 0.25)
+		"cig":
+			# eigene Kippe: dünner Rauchfaden direkt vor dem Auge
+			q.size = Vector2(0.035, 0.035)
+			p.amount = 6
+			p.lifetime = 1.6
+			p.spread = 12.0
+			p.direction = Vector3.UP
+			p.initial_velocity_min = 0.04
+			p.initial_velocity_max = 0.1
+			p.gravity = Vector3(0, 0.06, 0)
+			p.color = Color(0.92, 0.92, 0.92, 0.16)
+			p.explosiveness = 0.1
 	add_child(p)
 	p.emitting = true
 	p.finished.connect(p.queue_free)

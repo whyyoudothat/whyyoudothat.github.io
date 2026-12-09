@@ -105,8 +105,8 @@ Gummihandschuhe. Freistellen mit `tools/art/pov.py`.
 | `pov_brush` | Hand hält Klobürste | da |
 | `pov_scrubber` | Hand hält Schrubber/Wurzelbürste | da (mittel) |
 | `pov_pressure_washer` | Hand hält Hochdruckreiniger-Pistole mit Lanze | da |
-| `pov_vacuum_truck` | Hand hält dicken Saugschlauch | siehe unten |
-| `pov_cig` | Finger halten brennende Zigarette | siehe unten |
+| `pov_vacuum_truck` | Hand hält dicken Saugschlauch | fehlt (KI-Ergebnis zu schwach), bis dahin Hochdruckreiniger |
+| `pov_cig` | Hand hält brennende Zigarette (Arm von links unten) | da |
 
 Die 3D-Welt selbst (Himmel, Boden, Möbel, Gras) braucht keine KI-Bilder: das
 sind CC0-Dateien von Poly Haven in `assets/3d/`.

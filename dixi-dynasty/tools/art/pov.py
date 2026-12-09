@@ -32,8 +32,8 @@ PICKS = {
     "pov_brush": {"src": "pov_brush__1.png", "parts": 1, "clear": [(0.0, 0.68, 0.54, 1.0)]},
     "pov_scrubber": {"src": "pov_scrubber__1.png", "rot": 22, "parts": 1, "trim": (0.2, 0.0)},
     "pov_pressure_washer": {"src": "pov_washer__1.png", "rot": 24, "parts": 1},
-    "pov_vacuum_truck": {"src": "pov_vacuum__0.png", "parts": 1},
-    "pov_cig": {"src": "pov_cig__0.png", "parts": 1},
+    "pov_vacuum_truck": {"src": "pov_vacuum__1.png", "parts": 1, "clear": [(0.0, 0.0, 0.62, 1.0)]},
+    "pov_cig": {"src": "pov_cig__0.png", "parts": 1, "clear": [(0.40, 0.16, 0.505, 0.37)]},
 }
 
 

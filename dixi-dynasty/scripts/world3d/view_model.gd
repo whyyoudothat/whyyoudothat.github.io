@@ -85,12 +85,17 @@ func update_view(delta: float, s: Dictionary) -> void:
 	if tool_id != _tool_id:
 		_tool_id = tool_id
 		_tool.texture = Art.tex(tool_id)
+		if _tool.texture == null:
+			# kein eigenes Bild (z. B. Saugwagen): das nächstbeste Werkzeug zeigen
+			var fallback: Array[String] = ["pov_pressure_washer", "pov_scrubber", "pov_brush"]
+			_tool.texture = Art.first(fallback)
 	var cleaning: bool = s["cleaning"]
 	_scrub = move_toward(_scrub, 1.0 if cleaning else 0.0, delta * 5.0)
 	_tool.visible = _tool.texture != null and not inside and fallen < 0.5
 	if _tool.visible:
-		var th := vp.y * 0.62
-		var tw := th * float(_tool.texture.get_width()) / float(_tool.texture.get_height())
+		var aspect := float(_tool.texture.get_width()) / float(_tool.texture.get_height())
+		var th := minf(vp.y * 0.62, vp.x * 0.42 / aspect)
+		var tw := th * aspect
 		_tool.size = Vector2(tw, th)
 		var off := _sway + Vector2(cos(bob) * 10.0, absf(sin(bob)) * 12.0)
 		off += Vector2(cos(_t * 14.0), sin(_t * 28.0) * 0.6) * 22.0 * _scrub + Vector2(-30, -40) * _scrub
@@ -103,11 +108,11 @@ func update_view(delta: float, s: Dictionary) -> void:
 		_cig.texture = Art.tex("pov_cig")
 	_cig.visible = _cig.texture != null and bool(s["smoking"]) and not inside
 	if _cig.visible:
-		var ch := vp.y * 0.5
+		# Arm kommt im Foto von links unten
+		var ch := vp.y * 0.36
 		var cw := ch * float(_cig.texture.get_width()) / float(_cig.texture.get_height())
 		_cig.size = Vector2(cw, ch)
-		_cig.flip_h = true
-		_cig.position = Vector2(-cw * 0.05, vp.y - ch * 0.85) + _sway * 0.8 + Vector2(0, absf(sin(bob)) * 10.0)
+		_cig.position = Vector2(-cw * 0.1, vp.y - ch * 0.92) + _sway * 0.8 + Vector2(0, absf(sin(bob)) * 10.0)
 	# Maske, Gestank, Übelkeit, Dunkelheit im Dixi
 	var m := _overlay.material as ShaderMaterial
 	m.set_shader_parameter("mask_tier", int(s["mask"]))

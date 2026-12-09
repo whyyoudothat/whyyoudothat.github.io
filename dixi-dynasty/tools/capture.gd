@@ -14,6 +14,7 @@ var _popup_done := false
 var _fresh := false
 ## Kamera-Vorgabe in der Ich-Perspektive: clean (am Dixi putzen), wide (Überblick), down (auf die Beine schauen)
 var _view := "clean"
+var _tool := -1
 
 
 func _initialize() -> void:
@@ -30,6 +31,8 @@ func _initialize() -> void:
 			_fresh = true
 		elif arg.begins_with("--view="):
 			_view = arg.get_slice("=", 1)
+		elif arg.begins_with("--tool="):
+			_tool = int(arg.get_slice("=", 1))
 		elif arg.begins_with("--popup="):
 			_popup = arg.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -82,6 +85,10 @@ func _drive(w: World) -> void:
 func _aim(fps: Node3D) -> void:
 	var w: World = fps.get("world")
 	var p := w.player
+	if _tool >= 0:
+		w.state.tool_tier = mini(_tool, w.data.tools.size() - 1)
+	if _view == "smoke" and w.can_smoke():
+		w.player_smoke()
 	if p.state != Actor.State.IDLE and p.state != Actor.State.WALKING and p.state != Actor.State.WORKING:
 		return
 	match _view:
@@ -100,7 +107,7 @@ func _aim(fps: Node3D) -> void:
 			p.pos = best.door_pos() + Vector2(-30, 190)
 			fps.set("yaw", atan2(-0.3, 1.9))
 			fps.set("pitch", -0.12)
-		"wide":
+		"wide", "smoke":
 			p.pos = Vector2(1250, 1150)
 			fps.set("yaw", deg_to_rad(28.0))
 			fps.set("pitch", -0.08)
