@@ -255,16 +255,32 @@ func _sync_guests(delta: float) -> void:
 
 
 func _update_guest_3d(g: Guest, h: Human3D, delta: float) -> void:
-	h.position = Space.to3(g.pos)
+	# Sprünge der Logik (z. B. aus der Schlange direkt an die Tür) als kurzes
+	# Gehen zeigen statt als Teleport
+	var want := Space.to3(g.pos)
+	var stepping := false
+	if not h.has_meta("placed"):
+		h.set_meta("placed", true)
+		h.position = want
+	elif h.position.distance_to(want) > 0.2:
+		var dir := want - h.position
+		h.position = h.position.move_toward(want, delta * 1.5)
+		h.play("walk_neutral_01", 1.0)
+		h.face(Vector3(dir.x, 0, dir.z), delta, 8.0)
+		stepping = true
+	else:
+		h.position = want
 	var to := g.target - g.pos
 	var waiting := g.state == Guest.State.WAITING
-	if waiting:
+	if stepping:
+		pass
+	elif waiting:
 		# Ungeduldig werden: erst warten, dann nervös, ganz lange: an der Tür klopfen
 		var anim := "idle_waiting_01"
 		if g.waited > 25.0:
 			anim = "idle_nervous_01"
 		if g.waited > 12.0 and g.dixi != null and g.dixi.occupant != null and fmod(g.waited, 20.0) < 3.5 \
-				and g.pos.distance_to(g.dixi.door_pos()) < 120.0:
+				and g.pos.distance_to(g.dixi.door_pos()) < 80.0:
 			anim = "knock_door"
 		h.play(anim, 1.0, float(g.look % 17))
 		if g.dixi != null:
@@ -279,7 +295,8 @@ func _update_guest_3d(g: Guest, h: Human3D, delta: float) -> void:
 		h.face(Vector3(to.x, 0, to.y), delta)
 	else:
 		h.play("idle_look_around_01")
-	var target_alpha := 0.0 if g.state == Guest.State.INSIDE or g.done else 1.0
+	var inside := g.state == Guest.State.INSIDE and not stepping
+	var target_alpha := 0.0 if inside or g.done else 1.0
 	var a := move_toward(float(h.get_meta("alpha", 0.0)), target_alpha, delta * 4.0)
 	h.set_meta("alpha", a)
 	var tint := Color(0.86, 1.0, 0.8) if g.disgusted and g.state == Guest.State.LEAVING else Color.WHITE

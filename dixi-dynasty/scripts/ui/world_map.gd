@@ -86,9 +86,14 @@ func _draw() -> void:
 				pts.append(_to_map(p, rect))
 			var col := Color(0.95, 0.95, 0.9) if kind != "track" else Color(0.55, 0.42, 0.28)
 			var w := 3.0 if kind == "highway" else (2.0 if kind != "track" else 1.2)
-			if kind == "highway":
-				draw_polyline(pts, Color(0.95, 0.7, 0.2), w + 2.0, true)
-			draw_polyline(pts, col, w, true)
+			# nur der Teil innerhalb der Karte
+			for i in range(1, pts.size()):
+				var seg := _clip(pts[i - 1], pts[i], rect)
+				if seg.is_empty():
+					continue
+				if kind == "highway":
+					draw_line(seg[0], seg[1], Color(0.95, 0.7, 0.2), w + 2.0, true)
+				draw_line(seg[0], seg[1], col, w, true)
 	# Gebiete
 	for i in world.sites.size():
 		var s: Dictionary = world.sites[i]
@@ -129,3 +134,26 @@ func _draw() -> void:
 	var eggs := tr("MAP_EGGS") % [world.state.eggs_found.size(), EasterEggs.ALL.size()]
 	draw_string_outline(font, rect.position + Vector2(10, rect.size.y - 14), eggs, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, Color(0, 0, 0, 0.8))
 	draw_string(font, rect.position + Vector2(10, rect.size.y - 14), eggs, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.9, 0.6))
+
+
+## Strecke a-b auf das Rechteck zuschneiden (Liang-Barsky). Leer, wenn außerhalb.
+static func _clip(a: Vector2, b: Vector2, r: Rect2) -> PackedVector2Array:
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := b - a
+	var checks: Array = [[-d.x, a.x - r.position.x], [d.x, r.end.x - a.x], [-d.y, a.y - r.position.y], [d.y, r.end.y - a.y]]
+	for c: Array in checks:
+		var pp: float = c[0]
+		var qq: float = c[1]
+		if absf(pp) < 0.00001:
+			if qq < 0.0:
+				return PackedVector2Array()
+			continue
+		var t := qq / pp
+		if pp < 0.0:
+			t0 = maxf(t0, t)
+		else:
+			t1 = minf(t1, t)
+		if t0 > t1:
+			return PackedVector2Array()
+	return PackedVector2Array([a + d * t0, a + d * t1])

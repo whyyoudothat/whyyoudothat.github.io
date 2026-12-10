@@ -14,7 +14,7 @@ static func build_all() -> Dictionary:
 		"deny": _deny, "pop": _pop, "gag": _gag, "tick": _tick, "sparkle": _sparkle,
 		"welcome": _welcome, "whoosh": _whoosh, "horn": _horn, "thud": _thud,
 		"latch": _latch, "slam": _slam, "plop": _plop, "grunt": _grunt, "flush": _flush,
-		"splash": _splash, "foam": _foam, "stretch": _stretch, "paper": _paper, "burp": _burp,
+		"splash": _splash, "foam": _foam, "stretch": _stretch, "paper": _paper, "burp": _burp, "bell": _bell,
 	}
 	for id: String in defs:
 		var fn: Callable = defs[id]
@@ -154,6 +154,29 @@ static func _horn() -> PackedFloat32Array:
 	var b := Synth.tone(392, 392, 0.55, W.SAW, 0.32, 0.01)
 	Synth.mix(b, Synth.tone(494, 494, 0.55, W.SAW, 0.28, 0.01))
 	return Synth.mix(b, Synth.tone(330, 330, 0.55, W.SOFT_SQUARE, 0.12, 0.01))
+
+
+## Kirchenglocke: unharmonische Teiltöne (Unterton, Prim, kleine Terz, Quinte,
+## Oktave) mit langem, unterschiedlich schnellem Ausklingen.
+static func _bell() -> PackedFloat32Array:
+	var seconds := 3.4
+	var n := int(seconds * Synth.RATE)
+	var b := PackedFloat32Array()
+	b.resize(n)
+	var f := 196.0
+	var partials: Array = [[0.5, 0.35, 0.9], [1.0, 0.5, 1.3], [1.19, 0.3, 1.8], [1.5, 0.18, 2.4], [2.0, 0.28, 2.0], [2.61, 0.12, 3.5]]
+	for pr: Array in partials:
+		var ratio: float = pr[0]
+		var amp: float = pr[1]
+		var decay: float = pr[2]
+		var w := TAU * f * ratio / Synth.RATE
+		for i in n:
+			b[i] += sin(w * i) * amp * exp(-decay * float(i) / Synth.RATE)
+	# Anschlag des Klöppels
+	Synth.mix(b, Synth.noise(0.04, 0.25, 0.7, 0.3))
+	for i in n:
+		b[i] *= 0.55 * minf(1.0, float(n - i) / (0.05 * Synth.RATE))
+	return b
 
 
 static func _thud() -> PackedFloat32Array:

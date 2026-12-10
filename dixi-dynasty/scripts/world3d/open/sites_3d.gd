@@ -14,6 +14,8 @@ var _traffic_path: PackedVector2Array
 ## Für die Yacht / das Finale
 var yacht: Node3D
 var brewer_spot := Vector3(-276.0, 3.0, -312.0)
+var _bell_t: float = 20.0
+var _bell_strikes: int = 0
 
 const STADIUM_C := Vector3(-190, 0, 192)
 const STAND_RX := 38.0
@@ -62,6 +64,7 @@ func build(p_env: FestivalEnv, p_world: World) -> void:
 
 
 func _process(delta: float) -> void:
+	_ring_bell(delta)
 	for car: Array in _traffic:
 		var node: Node3D = car[0]
 		var lane: float = car[1]
@@ -161,6 +164,19 @@ func _dorf() -> void:
 	K.sign_board(root, Vector3(-86, 0, -66), -PI / 2.0, "H  Unterpinkelbach Marktplatz\nLinie 12: Oberkackenheim", Vector2(2.2, 0.9), Color(0.96, 0.82, 0.1), Color(0.05, 0.25, 0.1), 62)
 	# Ortsschild an der Hauptstraße
 	_town_sign(root, Vector3(-36, 0, -46), -0.6, "Unterpinkelbach", "Landkreis Oberkackenheim")
+
+
+## Die Kirchenglocke schlägt alle paar Minuten dreimal (weit zu hören).
+func _ring_bell(delta: float) -> void:
+	_bell_t -= delta
+	if _bell_t > 0.0:
+		return
+	if _bell_strikes <= 0:
+		_bell_strikes = 3
+	_bell_strikes -= 1
+	_bell_t = 1.7 if _bell_strikes > 0 else randf_range(150.0, 240.0)
+	var bell := _ground(Vector2(-152.0, -111.5)) + Vector3(0, 18.0, 0)
+	Audio.play_at("bell", bell, self, -2.0, 0.0, 30.0, 320.0)
 
 
 func _church(root: Node3D, at: Vector3) -> void:
@@ -853,9 +869,39 @@ func _car(root: Node3D, c: Color, van: bool) -> Node3D:
 func _hafen() -> void:
 	var root := Node3D.new()
 	add_child(root)
-	var concrete := K.tex("rough_concrete", 0.3, Color(0.72, 0.71, 0.69))
+	var concrete := K.tex("rough_concrete", 0.55, Color(0.62, 0.61, 0.59))
 	# Kai: Fläche und Mauer zum Wasser
 	K.box(root, Vector3(-280, 0.0, -279), Vector3(132, 0.08, 38), concrete, 0.0, false)
+	# Dehnfugen in den Betonplatten, Ölflecken, Kram am Kai
+	var joint := K.col(Color(0.2, 0.2, 0.2), 0.9)
+	var jx := -344.0
+	while jx <= -216.0:
+		K.box(root, Vector3(jx, 0.045, -279), Vector3(0.06, 0.01, 38), joint, 0.0, false)
+		jx += 8.0
+	for jz: float in [-292.0, -284.0, -276.0, -268.0]:
+		K.box(root, Vector3(-280, 0.045, jz), Vector3(132, 0.01, 0.06), joint, 0.0, false)
+	var stain_tex := MeshKit.soft_dot(64, Color(0.08, 0.07, 0.06, 0.55), Color(0.08, 0.07, 0.06, 0.0))
+	for i in 14:
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * _rng.randf_range(0.8, 2.6)
+		q.orientation = PlaneMesh.FACE_Y
+		var sm := StandardMaterial3D.new()
+		sm.albedo_texture = stain_tex
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.roughness = 0.25
+		q.material = sm
+		var st_mi := MeshInstance3D.new()
+		st_mi.mesh = q
+		st_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		st_mi.position = Vector3(_rng.randf_range(-340, -222), 0.047, _rng.randf_range(-296, -264))
+		st_mi.scale = Vector3(1.0, 1.0, _rng.randf_range(0.5, 1.0))
+		root.add_child(st_mi)
+	for c: Array in [["wooden_crate_01", Vector3(-300, 0.04, -264), 15.0], ["wooden_crate_01", Vector3(-299, 0.04, -265.4), 40.0],
+			["wooden_crate_01", Vector3(-299.4, 0.66, -264.6), 70.0], ["plastic_crate_01", Vector3(-240, 0.04, -264), 10.0],
+			["plastic_crate_01", Vector3(-241, 0.04, -264.5), 80.0], ["wooden_barrels_01", Vector3(-226, 0.04, -268), 0.0],
+			["hand_truck", Vector3(-238, 0.04, -266), 120.0], ["old_tyre", Vector3(-262, 0.04, -296.6), 0.0],
+			["metal_trash_can", Vector3(-312, 0.04, -264), 0.0]]:
+		K.model(root, c[0], c[1], c[2])
 	K.box(root, Vector3(-280, -2.4, -298.6), Vector3(132, 5.0, 1.2), concrete)
 	K.box(root, Vector3(-280, 0.1, -297.9), Vector3(132, 0.22, 0.25), K.col(Color(0.85, 0.75, 0.15), 0.5))
 	# Poller und Rettungsringe
@@ -908,80 +954,240 @@ func _boat(root: Node3D, at: Vector3, rot: float) -> void:
 	b.position = at
 	b.rotation.y = rot
 	root.add_child(b)
-	K.box(b, Vector3(0, 0.3, 0), Vector3(1.8, 0.7, 5.0), K.col(Color(0.92, 0.92, 0.9), 0.4))
-	K.box(b, Vector3(0, 0.67, 0), Vector3(1.9, 0.06, 5.1), K.col(Color(0.15, 0.3, 0.55), 0.4))
-	K.box(b, Vector3(0, 0.9, -0.6), Vector3(1.2, 0.5, 1.2), K.col(Color(0.9, 0.9, 0.9), 0.3))
+	# Rumpf längs der z-Achse (Bug nach +z)
+	var h := Node3D.new()
+	h.rotation.y = -PI / 2.0
+	b.add_child(h)
+	var boat_col := Color(0.92, 0.92, 0.9) if _rng.randf() < 0.6 else Color(0.62, 0.12, 0.1)
+	_hull(h, 5.4, 1.05, 0.62, -0.32, 0.22, -0.3, boat_col, Color(0.12, 0.22, 0.45), 0.18)
+	# Steuerkonsole, Sitzbank, Außenborder
+	K.box(h, Vector3(0.2, 0.95, 0.35), Vector3(0.55, 0.6, 0.5), K.col(Color(0.93, 0.93, 0.92), 0.35))
+	K.box(h, Vector3(0.36, 1.32, 0.35), Vector3(0.05, 0.3, 0.48), K.glass(), 0.0, false)
+	K.box(h, Vector3(-1.2, 0.86, 0.0), Vector3(0.5, 0.35, 1.5), K.col(Color(0.85, 0.82, 0.75), 0.8))
+	K.box(h, Vector3(-2.82, 0.75, 0.0), Vector3(0.35, 0.65, 0.3), K.col(Color(0.1, 0.1, 0.11), 0.4))
+	K.box(h, Vector3(-2.85, 0.25, 0.0), Vector3(0.12, 0.6, 0.1), K.col(Color(0.15, 0.15, 0.16), 0.5))
+
+
+## Rumpf aus Querschnitten, Bug nach +x: weich schattiert, mit Wasserlinie,
+## Zierstreifen, Spiegelheck, Bordwand, Holzdeck und Reling.
+## Gibt die Deckhöhe in Abhängigkeit von x zurück (für Aufbauten).
+func _hull(parent: Node3D, length: float, beam: float, deck: float, keel: float, sheer: float,
+		waterline: float, hull_col: Color, stripe: Color, bulwark: float) -> Callable:
+	var n := 22
+	var m := 12
+	var deck_at := func(xx: float) -> float:
+		var tt := clampf((xx + length / 2.0) / length, 0.0, 1.0)
+		return deck + pow(tt, 3.0) * sheer
+	var pts: Array = []
+	for i in n + 1:
+		var t := float(i) / n  # 0 = Heck, 1 = Bug
+		var xx := -length / 2.0 + t * length
+		var b := maxf(beam * (1.0 - pow(maxf(t - 0.45, 0.0) / 0.55, 1.8)), 0.02)
+		var top: float = deck_at.call(xx)
+		var bottom := keel + pow(maxf(t - 0.6, 0.0) / 0.4, 2.0) * (top - keel) * 0.7
+		var ring: Array = []
+		for k in m + 1:
+			var a := PI * float(k) / m
+			var sa := sin(a)
+			var z := -cos(a) * b * (1.0 - 0.18 * pow(sa, 6.0))
+			ring.append(Vector3(xx, lerpf(top, bottom, pow(sa, 1.4)), z))
+		pts.append(ring)
+	# Glatte Normalen: Flächennormalen (nach außen) je Eckpunkt aufsummieren
+	var norms: Array = []
+	for i in n + 1:
+		var row: Array = []
+		for k in m + 1:
+			row.append(Vector3.ZERO)
+		norms.append(row)
+	for i in n:
+		for k in m:
+			var a: Vector3 = pts[i][k]
+			var fn := ((pts[i + 1][k] as Vector3) - a).cross((pts[i][k + 1] as Vector3) - a)
+			var mid := (a + (pts[i + 1][k + 1] as Vector3)) * 0.5
+			if fn.dot(Vector3(0, mid.y - (keel + deck) * 0.5, mid.z)) < 0.0:
+				fn = -fn
+			for ij: Array in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]:
+				norms[ij[0]][ij[1]] += fn
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		for k in m:
+			var q: Array = [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]
+			var c: Vector3 = (norms[i][k] as Vector3) + (norms[i + 1][k + 1] as Vector3)
+			_quad(st, q.map(func(ij: Array) -> Vector3: return pts[ij[0]][ij[1]]),
+					q.map(func(ij: Array) -> Vector3: return (norms[ij[0]][ij[1]] as Vector3).normalized()), c)
+	# Spiegelheck
+	var tc := Vector3(-length / 2.0, (deck + keel) * 0.5, 0)
+	for k in m:
+		_tri(st, [tc, pts[0][k], pts[0][k + 1]], Vector3.LEFT)
+	var hull_mi := MeshInstance3D.new()
+	hull_mi.mesh = st.commit()
+	hull_mi.material_override = _hull_material(waterline, hull_col, stripe, deck)
+	parent.add_child(hull_mi)
+	# Deck (Holz) zwischen den Bordkanten
+	var ds := SurfaceTool.new()
+	ds.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var a: Vector3 = pts[i][0]
+		var b2: Vector3 = pts[i + 1][0]
+		var c2: Vector3 = pts[i + 1][m]
+		var d2: Vector3 = pts[i][m]
+		_quad(ds, [a, b2, c2, d2], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP], Vector3.UP)
+	var deck_mi := MeshInstance3D.new()
+	deck_mi.mesh = ds.commit()
+	deck_mi.material_override = K.tex("wood_planks_grey", 0.5, Color(0.82, 0.64, 0.44))
+	parent.add_child(deck_mi)
+	# Bordwand (innen und außen weiß) und Reling
+	if bulwark > 0.0:
+		var bs := SurfaceTool.new()
+		bs.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for side: int in [0, m]:
+			for i in n:
+				var p0: Vector3 = pts[i][side]
+				var p1: Vector3 = pts[i + 1][side]
+				var out := Vector3(0, 0, signf(p0.z + p1.z + 0.001))
+				var up := Vector3(0, bulwark, 0)
+				_quad(bs, [p0, p1, p1 + up, p0 + up], [out, out, out, out], out)
+				_quad(bs, [p0, p0 + up, p1 + up, p1], [-out, -out, -out, -out], -out)
+		var bw := MeshInstance3D.new()
+		bw.mesh = bs.commit()
+		bw.material_override = K.col(hull_col, 0.3, 0.1)
+		parent.add_child(bw)
+		if length > 10.0:
+			var chrome := K.col(Color(0.85, 0.86, 0.88), 0.18, 1.0)
+			for side: int in [0, m]:
+				var prev := Vector3.INF
+				for i in range(1, n + 1, 2):
+					var p: Vector3 = pts[i][side] + Vector3(0, bulwark, 0)
+					var top := p + Vector3(0, 0.6, 0)
+					_rod(parent, p, top, 0.025, chrome)
+					if prev != Vector3.INF:
+						_rod(parent, prev, top, 0.025, chrome)
+					prev = top
+	return deck_at
+
+
+## Lackierung des Rumpfs nach Höhe: Unterwasserschiff, Wasserpass, Rumpffarbe,
+## Zierstreifen unter der Deckskante.
+func _hull_material(waterline: float, hull_col: Color, stripe: Color, deck: float) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+uniform float waterline;
+uniform float deck;
+uniform vec3 paint : source_color;
+uniform vec3 stripe : source_color;
+varying float ly;
+void vertex() { ly = VERTEX.y; }
+void fragment() {
+	vec3 c = paint;
+	float rough = 0.22;
+	if (ly < waterline - 0.06) { c = vec3(0.13, 0.12, 0.14); rough = 0.6; }
+	else if (ly < waterline + 0.14) { c = stripe; }
+	else if (ly > deck - 0.42 && ly < deck - 0.27) { c = stripe; }
+	ALBEDO = c;
+	ROUGHNESS = rough;
+	SPECULAR = 0.6;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("waterline", waterline)
+	mat.set_shader_parameter("deck", deck)
+	mat.set_shader_parameter("paint", hull_col)
+	mat.set_shader_parameter("stripe", stripe)
+	return mat
+
+
+## Viereck als zwei Dreiecke; die Reihenfolge wird so gewählt, dass die
+## Vorderseite nach out zeigt (Godot: im Uhrzeigersinn = vorne).
+func _quad(st: SurfaceTool, p: Array, nrm: Array, out: Vector3) -> void:
+	for tri: Array in [[0, 1, 2], [0, 2, 3]]:
+		var a: Vector3 = p[tri[0]]
+		var b: Vector3 = p[tri[1]]
+		var c: Vector3 = p[tri[2]]
+		var order: Array = tri
+		if (c - a).cross(b - a).dot(out) < 0.0:
+			order = [tri[0], tri[2], tri[1]]
+		for idx: int in order:
+			st.set_normal(nrm[idx])
+			st.add_vertex(p[idx])
+
+
+func _tri(st: SurfaceTool, p: Array, out: Vector3) -> void:
+	_quad_tri(st, p[0], p[1], p[2], out)
+
+
+func _quad_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, out: Vector3) -> void:
+	var verts: Array = [a, b, c] if (c - a).cross(b - a).dot(out) >= 0.0 else [a, c, b]
+	for v: Vector3 in verts:
+		st.set_normal(out)
+		st.add_vertex(v)
+
+
+## Dünner Stab von a nach b.
+func _rod(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: Material) -> void:
+	var d := b - a
+	if d.length() < 0.001:
+		return
+	var mi := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = d.length()
+	c.radial_segments = 6
+	c.rings = 1
+	mi.mesh = c
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	mi.position = (a + b) * 0.5
+	var axis := Vector3.UP.cross(d.normalized())
+	if axis.length() > 0.0001:
+		mi.basis = Basis(axis.normalized(), Vector3.UP.angle_to(d))
 
 
 func _yacht(root: Node3D, at: Vector3) -> Node3D:
 	var y := Node3D.new()
 	y.position = at
 	root.add_child(y)
-	# Rumpf: Querschnitte von spitz (Bug, +x) bis breit (Heck)
-	var length := 30.0
-	var rings: Array = []
-	var n := 16
-	for i in n + 1:
-		var t := float(i) / n  # 0 = Heck (-x), 1 = Bug (+x)
-		var xx := -length / 2.0 + t * length
-		var beam := 3.6 * (1.0 - pow(maxf(t - 0.55, 0.0) / 0.45, 1.6))
-		beam = maxf(beam, 0.05)
-		var deck := 2.4 + pow(t, 3.0) * 0.8
-		var keel := -1.3 + pow(maxf(t - 0.6, 0.0), 2.0) * 3.0
-		var ring: Array = []
-		for k in 9:
-			var a := PI * float(k) / 8.0  # von links oben über unten nach rechts oben
-			var z := -cos(a) * beam
-			var yy := lerpf(deck, keel, sin(a) * 0.9 + 0.1 * (1.0 - absf(cos(a))))
-			ring.append(Vector3(xx, yy, z))
-		rings.append(ring)
-	var hull := MeshInstance3D.new()
-	hull.mesh = _hull_mesh(rings, n)
-	hull.material_override = K.col(Color(0.96, 0.96, 0.95), 0.25, 0.1)
-	y.add_child(hull)
-	# Wasserlinie (blauer Streifen) und Name
-	K.box(y, Vector3(-1, 1.65, 0), Vector3(25, 0.25, 7.25), K.col(Color(0.08, 0.2, 0.45), 0.3), 0.0, false)
+	# Rumpf: 30 m, Bug nach +x, Wasserlinie bei y = 0 (Yacht liegt auf dem Wasser)
+	var deck_at: Callable = _hull(y, 30.0, 3.6, 2.4, -1.4, 0.8, WorldLayout.WATER_Y - at.y,
+			Color(0.97, 0.97, 0.96), Color(0.07, 0.18, 0.42), 0.4)
 	for s: float in [1.0, -1.0]:
-		var l := K.label(y, "MS DURCHMARSCH", Vector3(-6, 2.0, s * 3.62), 200, Color(0.1, 0.18, 0.4), 0.0 if s > 0.0 else PI)
+		var l := K.label(y, "MS DURCHMARSCH", Vector3(-6, 1.78, s * 3.48), 190, Color(0.1, 0.18, 0.4), 0.0 if s > 0.0 else PI)
 		l.outline_size = 0
-	# Deck, Aufbauten, Fenster, Flybridge
-	K.box(y, Vector3(-1, 2.45, 0), Vector3(26, 0.1, 6.8), K.tex("wood_planks_grey", 0.5, Color(0.8, 0.62, 0.42)))
-	K.box(y, Vector3(-3, 3.6, 0), Vector3(13, 2.2, 5.2), K.col(Color(0.97, 0.97, 0.96), 0.25))
+	# Aufbauten: Salon mit Fensterband, Flybridge mit Sonnendach
+	var white := K.col(Color(0.97, 0.97, 0.96), 0.25)
+	K.box(y, Vector3(-3, 3.55, 0), Vector3(13, 2.2, 5.2), white)
 	K.box(y, Vector3(-3, 3.7, 0), Vector3(13.05, 0.9, 5.25), K.glass())
-	K.box(y, Vector3(-5, 5.0, 0), Vector3(8, 0.6, 4.6), K.col(Color(0.97, 0.97, 0.96), 0.25))
-	K.box(y, Vector3(-5, 5.4, 0), Vector3(8.2, 0.08, 4.8), K.col(Color(0.85, 0.85, 0.82), 0.3))
-	for s: float in [1.0, -1.0]:
-		K.box(y, Vector3(-1, 3.0, s * 3.3), Vector3(25, 0.05, 0.05), K.col(Color(0.85, 0.85, 0.88), 0.2, 0.9))
-	# Party: Lichterkette und Bierfässer
+	var front := K.box(y, Vector3(3.75, 3.45, 0), Vector3(1.2, 1.9, 5.0), white)
+	front.rotation.z = 0.5
+	K.box(y, Vector3(-5, 4.95, 0), Vector3(8, 0.6, 4.6), white)
+	K.box(y, Vector3(-5, 5.5, 0), Vector3(8.2, 0.08, 4.8), K.col(Color(0.85, 0.85, 0.82), 0.3))
+	for p: Vector3 in [Vector3(-8.8, 5.2, 2.2), Vector3(-8.8, 5.2, -2.2), Vector3(-1.2, 5.2, 2.2), Vector3(-1.2, 5.2, -2.2)]:
+		K.cyl(y, p + Vector3(0, 0.3, 0), 0.04, 0.6, K.col(Color(0.85, 0.86, 0.88), 0.18, 1.0), 6)
+	K.box(y, Vector3(-5, 5.85, 0), Vector3(8.0, 0.05, 4.6), K.col(Color(0.12, 0.2, 0.38), 0.7))
+	# Party: Lichterkette und Bierfässer am Heck
 	for i in 12:
 		var bulb := OmniLight3D.new()
-		bulb.position = Vector3(-14 + i * 2.2, 5.9, 0)
+		bulb.position = Vector3(-14 + i * 2.2, 6.2, 0)
 		bulb.light_color = [Color(1, 0.4, 0.3), Color(0.4, 0.6, 1), Color(1, 0.85, 0.4)][i % 3]
 		bulb.light_energy = 0.6
 		bulb.omni_range = 3.0
 		y.add_child(bulb)
-	for i in 3:
-		K.cyl(y, Vector3(8 + i * 0.7, 2.95, 1.8), 0.3, 0.9, K.col(Color(0.7, 0.72, 0.75), 0.25, 0.9), 14)
+	var steel := K.col(Color(0.72, 0.74, 0.76), 0.25, 0.9)
+	for i in 4:
+		var kx := -13.2 + (i % 2) * 0.75
+		var kz := -1.2 + floorf(i / 2.0) * 2.4
+		K.cyl(y, Vector3(kx, float(deck_at.call(kx)) + 0.45, kz), 0.3, 0.9, steel, 14)
 	K.label(y, "Wer putzt, verliert!", Vector3(-5, 4.65, 2.33), 70, Color(0.6, 0.1, 0.1))
-	brewer_spot = at + Vector3(4.0, 2.5, 0.5)
+	# Der Braumeister steht vorn auf dem Vordeck, gut sichtbar vom Kai
+	brewer_spot = at + Vector3(7.5, float(deck_at.call(7.5)), 0.9)
 	# Gangway zum Kai
 	var plank := K.box(y, Vector3(-2, 2.6, 5.0), Vector3(1.0, 0.08, 4.0), K.tex("wood_planks_grey", 0.5))
 	plank.rotation.x = 0.25
 	_obst_rect(Vector2(at.x, at.z), Vector2(15.5, 3.8))
 	return y
-
-
-func _hull_mesh(rings: Array, n: int) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in n:
-		for k in 8:
-			var q: Array = [rings[i][k], rings[i + 1][k], rings[i + 1][k + 1], rings[i][k + 1]]
-			for order: Array in [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]]:
-				for ii: int in order:
-					st.add_vertex(q[ii])
-	st.generate_normals()
-	return st.commit()
 
 
 # --------------------------------------------------------------------------

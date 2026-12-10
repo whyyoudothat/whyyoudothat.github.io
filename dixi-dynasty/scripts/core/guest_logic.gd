@@ -81,7 +81,8 @@ static func _spawn(w: World, site: int) -> void:
 	g.pos = _spawn_point(w, site) + Vector2(w.rng.randf_range(-120, 120), w.rng.randf_range(-20, 60))
 	g.dixi = d
 	var queue: int = _queue_size(w, d)
-	g.target = d.door_pos() + Vector2(w.rng.randf_range(-10, 10) + queue * 22.0, 6.0 + queue * 46.0)
+	# Schlange mit Abstand vor der Tür (nicht im Türrahmen, wo der Putzer steht)
+	g.target = d.door_pos() + Vector2(w.rng.randf_range(-12, 12) + queue * 16.0, 58.0 + queue * 60.0)
 	g.speed = w.data.num("guests", "walk_speed", 150.0) * w.rng.randf_range(0.85, 1.15)
 	g.look = w.rng.randi()
 	w.guests.append(g)

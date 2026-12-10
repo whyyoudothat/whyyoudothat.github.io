@@ -19,7 +19,9 @@ var _label: Label3D
 var _cannon: Node3D
 var _muzzle: Vector3
 var _target: Vector3
-var _stream: CPUParticles3D
+var _stream: MeshInstance3D
+var _stream_mat: ShaderMaterial
+var _splash: CPUParticles3D
 var _t: float = 0.0
 var _stage: int = 0
 var _bars: CanvasLayer
@@ -48,7 +50,9 @@ func setup(p_world: World, p_world3d: FestWorld) -> void:
 func _build_brewer() -> void:
 	_brewer = Node3D.new()
 	_brewer.position = _target
-	_brewer.rotation.y = PI * 0.15
+	# schaut zum Kai, wo die Kanone steht
+	var to_cannon := Vector3(_target.x + 7.0, 0.0, -295.6) - _target
+	_brewer.rotation.y = atan2(to_cannon.x, to_cannon.z)
 	add_child(_brewer)
 	_brewer_body = Node3D.new()
 	_brewer.add_child(_brewer_body)
@@ -80,28 +84,76 @@ func _build_cannon() -> void:
 	_cannon = Node3D.new()
 	_cannon.position = Vector3(_target.x + 7.0, 0.0, -295.6)
 	add_child(_cannon)
-	var brass := K.col(Color(0.78, 0.6, 0.28), 0.25, 1.0)
-	var wood := K.tex("plywood", 0.8, Color(0.55, 0.4, 0.28))
-	K.box(_cannon, Vector3(0, 0.35, 0), Vector3(1.3, 0.5, 1.8), wood)
+	var steel := K.col(Color(0.22, 0.23, 0.25), 0.45, 0.8)
+	var rubber := K.col(Color(0.06, 0.06, 0.07), 0.85)
+	var inox := K.col(Color(0.78, 0.8, 0.82), 0.18, 1.0)
+	var brass := K.col(Color(0.8, 0.62, 0.3), 0.22, 1.0)
+	# Fahrgestell zum Kai-Rand hin ausgerichtet
+	var base := Node3D.new()
+	_cannon.add_child(base)
+	var flat := _target - _cannon.position
+	base.rotation.y = atan2(flat.x, flat.z)
+	K.box(base, Vector3(0, 0.42, 0), Vector3(0.7, 0.12, 1.4), steel)
 	for s: float in [-1.0, 1.0]:
-		var w := K.cyl(_cannon, Vector3(s * 0.72, 0.42, 0.2), 0.42, 0.1, wood, 14)
-		w.rotation.z = PI / 2.0
-	# Lauf: ein Bierfass mit Messingrohr, Hochdruckschlauch
+		K.box(base, Vector3(s * 0.33, 0.62, 0.05), Vector3(0.05, 0.35, 1.1), steel)
+		var tyre := K.cyl(base, Vector3(s * 0.52, 0.36, 0.1), 0.36, 0.16, rubber, 20)
+		tyre.rotation.z = PI / 2.0
+		var hub := K.cyl(base, Vector3(s * 0.61, 0.36, 0.1), 0.17, 0.03, inox, 12)
+		hub.rotation.z = PI / 2.0
+	var axle := K.cyl(base, Vector3(0, 0.36, 0.1), 0.04, 1.1, steel, 8)
+	axle.rotation.z = PI / 2.0
+	# Deichsel mit Stützfuß hinten
+	K.box(base, Vector3(0, 0.33, -1.05), Vector3(0.08, 0.08, 0.9), steel)
+	K.cyl(base, Vector3(0, 0.15, -1.45), 0.05, 0.3, steel, 8)
+	# CO2-Flasche mit Druckminderer und Schlauch
+	K.cyl(base, Vector3(0.28, 0.95, -0.45), 0.1, 0.75, K.col(Color(0.15, 0.32, 0.18), 0.4, 0.3), 14)
+	K.cyl(base, Vector3(0.28, 1.36, -0.45), 0.035, 0.09, inox, 8)
+	var gauge := K.cyl(base, Vector3(0.28, 1.42, -0.39), 0.045, 0.02, K.col(Color(0.95, 0.95, 0.92), 0.3), 14)
+	gauge.rotation.x = PI / 2.0
+	# Lauf: Edelstahl-Fass mit Spannringen und langem Messingrohr
 	var aim := Node3D.new()
-	aim.position = Vector3(0, 0.95, 0)
+	aim.position = Vector3(0, 0.98, 0)
 	_cannon.add_child(aim)
-	var to := _target + Vector3(0, 1.4, 0) - (_cannon.position + aim.position)
+	var to := _target + Vector3(0, 1.55, 0) - (_cannon.position + aim.position)
 	aim.rotation.y = atan2(to.x, to.z)
 	aim.rotation.x = -atan2(to.y, Vector2(to.x, to.z).length())
-	var keg := K.cyl(aim, Vector3(0, 0, 0), 0.32, 0.9, K.col(Color(0.72, 0.74, 0.76), 0.25, 0.9), 18)
+	var keg := K.cyl(aim, Vector3(0, 0, 0), 0.3, 0.86, inox, 24)
 	keg.rotation.x = PI / 2.0
-	var barrel := K.cyl(aim, Vector3(0, 0, 0.95), 0.1, 1.1, brass, 14, 0.13)
+	for z: float in [-0.3, 0.3]:
+		var ring := K.cyl(aim, Vector3(0, 0, z), 0.315, 0.05, inox, 24)
+		ring.rotation.x = PI / 2.0
+	var cap := K.cyl(aim, Vector3(0, 0, 0.47), 0.12, 0.08, brass, 16)
+	cap.rotation.x = PI / 2.0
+	var barrel := K.cyl(aim, Vector3(0, 0, 1.08), 0.055, 1.2, brass, 14, 0.065)
 	barrel.rotation.x = PI / 2.0
-	_muzzle = _cannon.position + aim.position + aim.basis * Vector3(0, 0, 1.55)
-	var l := K.label(_cannon, "BIERKANONE\n„Geht durch wie nix“", Vector3(0, 0.36, 0.91), 40, Color(0.95, 0.88, 0.6))
-	l.outline_size = 8
+	var muzzle := K.cyl(aim, Vector3(0, 0, 1.72), 0.1, 0.1, brass, 14, 0.07)
+	muzzle.rotation.x = PI / 2.0
+	_rod_between(aim, Vector3(0.28, -0.2, -0.45), Vector3(0.0, 0.25, -0.2), 0.018, rubber)
+	_muzzle = _cannon.position + aim.position + aim.basis * Vector3(0, 0, 1.78)
+	var sign_plate := K.box(base, Vector3(0, 0.62, 0.62), Vector3(0.62, 0.22, 0.02), K.col(Color(0.92, 0.86, 0.62), 0.5), 0.0, false)
+	sign_plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var l := K.label(base, "BIERKANONE\n„Geht durch wie nix“", Vector3(0, 0.62, 0.635), 30, Color(0.25, 0.15, 0.05))
+	l.outline_size = 0
 	_cannon.visible = false
 	world3d.env.obstacles.append([Vector2(_cannon.position.x, _cannon.position.z), 1.1])
+
+
+## Schlauch oder Stab zwischen zwei Punkten.
+func _rod_between(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: Material) -> void:
+	var d := b - a
+	var mi := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = d.length()
+	c.radial_segments = 6
+	mi.mesh = c
+	mi.material_override = mat
+	parent.add_child(mi)
+	mi.position = (a + b) * 0.5
+	var axis := Vector3.UP.cross(d.normalized())
+	if axis.length() > 0.0001:
+		mi.basis = Basis(axis.normalized(), Vector3.UP.angle_to(d))
 
 
 func _refresh() -> void:
@@ -187,16 +239,29 @@ func _say(key: String) -> void:
 func _run(delta: float) -> void:
 	_t += delta
 	var brewer_head := _target + Vector3(0, 1.6, 0)
-	# Kamera: seitlich auf Kanone und Braumeister, langsam kreisend
-	var mid := (_muzzle + brewer_head) * 0.5
-	var ang := 2.2 + _t * 0.06
-	var want := mid + Vector3(cos(ang) * 12.0, 3.5, sin(ang) * 12.0)
-	if _t > 6.8:
-		want = brewer_head + Vector3(cos(ang) * 7.0, 1.5 + (_t - 6.8) * 0.4, sin(ang) * 7.0)
+	# Kamera: erst über die Schulter der Kanone auf den Braumeister, dann (ab dem
+	# Aufblähen) seitlich vom Bug und vom Kai aus – nie hinter der Kajüte
+	var dir := (brewer_head - _muzzle)
+	var flat := Vector3(dir.x, 0, dir.z).normalized()
+	var side := flat.cross(Vector3.UP)
+	var want: Vector3
+	var look: Vector3
+	if _t < 2.4:
+		want = _muzzle - flat * (4.2 - _t * 0.5) + Vector3(0, 1.4, 0) - side * 1.6
+		look = brewer_head + Vector3(0, -0.3, 0)
+	else:
+		var ang := 0.35 + minf(_t - 2.4, 9.0) * 0.07
+		var radius := 6.5 if _t < 6.6 else 7.5 + (_t - 6.6) * 0.35
+		want = brewer_head + Vector3(cos(ang) * radius, 0.9 + maxf(_t - 6.6, 0.0) * 0.25, sin(ang) * radius)
+		look = brewer_head + Vector3(0, -0.2 + maxf(_t - 6.6, 0.0) * 0.12, 0)
 	var k := clampf(_t / 1.5, 0.0, 1.0)
-	var target_tf := Transform3D(Basis(), want).looking_at(mid if _t < 6.8 else brewer_head, Vector3.UP)
-	camera.global_transform = _cam_from.interpolate_with(target_tf, ease(k, -2.0)) if _t < 1.5 else \
-		camera.global_transform.interpolate_with(target_tf, minf(1.0, delta * 3.0))
+	var target_tf := Transform3D(Basis(), want).looking_at(look, Vector3.UP)
+	if _t < 1.5:
+		camera.global_transform = _cam_from.interpolate_with(target_tf, ease(k, -2.0))
+	else:
+		camera.global_transform = camera.global_transform.interpolate_with(target_tf, minf(1.0, delta * 2.5))
+	if _stream_mat != null:
+		_stream_mat.set_shader_parameter("reach", clampf((_t - 2.0) / 0.35, 0.0, 1.0))
 	match _stage:
 		0:
 			if _t > 0.6:
@@ -230,98 +295,158 @@ func _run(delta: float) -> void:
 
 
 func _start_stream(to: Vector3) -> void:
-	_stream = CPUParticles3D.new()
-	_stream.position = _muzzle
-	add_child(_stream)
-	var dir := (to - _muzzle)
-	_stream.direction = dir.normalized()
-	_stream.spread = 2.0
-	_stream.initial_velocity_min = dir.length() * 1.6
-	_stream.initial_velocity_max = dir.length() * 1.8
-	_stream.gravity = Vector3(0, -2.0, 0)
-	_stream.amount = 260
-	_stream.lifetime = 0.6
-	_stream.scale_amount_min = 0.6
-	_stream.scale_amount_max = 1.4
-	var m := SphereMesh.new()
-	m.radius = 0.06
-	m.height = 0.12
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.95, 0.68, 0.12, 0.8)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.1
-	mat.emission_enabled = true
-	mat.emission = Color(0.5, 0.3, 0.02)
-	m.material = mat
-	_stream.mesh = m
-	_stream.emitting = true
+	# Ein zusammenhängender Bierstrahl als gebogener Schlauch (Wurfparabel),
+	# mit durchscheinendem Bernstein, Schaumschlieren und Glanz
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 40
+	var radial := 10
+	var arc := 1.2
+	var pts: Array[Vector3] = []
+	for i in segs + 1:
+		var t := float(i) / segs
+		pts.append(_muzzle.lerp(to, t) + Vector3(0, sin(t * PI) * arc, 0))
+	for i in segs:
+		var a := pts[i]
+		var b := pts[i + 1]
+		var fwd := (b - a).normalized()
+		var right := fwd.cross(Vector3.UP).normalized()
+		var up := right.cross(fwd)
+		var r0 := lerpf(0.05, 0.09, float(i) / segs)
+		var r1 := lerpf(0.05, 0.09, float(i + 1) / segs)
+		for j in radial:
+			var a0 := TAU * float(j) / radial
+			var a1 := TAU * float(j + 1) / radial
+			var n0 := right * cos(a0) + up * sin(a0)
+			var n1 := right * cos(a1) + up * sin(a1)
+			var u0 := float(i) / segs
+			var u1 := float(i + 1) / segs
+			var quad: Array = [[a + n0 * r0, n0, Vector2(u0, float(j) / radial)], [b + n0 * r1, n0, Vector2(u1, float(j) / radial)],
+					[b + n1 * r1, n1, Vector2(u1, float(j + 1) / radial)], [a + n1 * r0, n1, Vector2(u0, float(j + 1) / radial)]]
+			for idx: int in [0, 2, 1, 0, 3, 2]:
+				st.set_normal(quad[idx][1])
+				st.set_uv(quad[idx][2])
+				st.add_vertex(quad[idx][0])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_disabled, depth_draw_always;
+uniform float reach = 0.0;
+float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	if (UV.x > reach) { discard; }
+	float flow = n(vec2(UV.x * 60.0 - TIME * 38.0, UV.y * 6.0));
+	float foam = smoothstep(0.62, 0.85, flow);
+	ALBEDO = mix(vec3(0.85, 0.5, 0.05), vec3(1.0, 0.96, 0.86), foam);
+	ALPHA = mix(0.72, 0.95, foam);
+	ROUGHNESS = mix(0.05, 0.6, foam);
+	SPECULAR = 0.8;
+	EMISSION = vec3(0.22, 0.11, 0.0) * (1.0 - foam);
+}
+"""
+	_stream_mat = ShaderMaterial.new()
+	_stream_mat.shader = sh
+	mi.material_override = _stream_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_stream = mi
+	# Spritzer, wo der Strahl ankommt
+	_splash = CPUParticles3D.new()
+	_splash.position = to
+	_splash.amount = 90
+	_splash.lifetime = 0.8
+	_splash.direction = Vector3.UP
+	_splash.spread = 75.0
+	_splash.initial_velocity_min = 1.0
+	_splash.initial_velocity_max = 3.0
+	_splash.gravity = Vector3(0, -7.0, 0)
+	_splash.scale_amount_min = 0.4
+	_splash.scale_amount_max = 1.2
+	_splash.mesh = _soft_quad(0.12, Color(0.98, 0.85, 0.5, 0.85))
+	add_child(_splash)
+	_splash.emitting = true
+
+
+## Weiches, kamerazugewandtes Partikel-Viereck (Schaum, Tropfen).
+func _soft_quad(size: float, tint: Color) -> QuadMesh:
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	var m := StandardMaterial3D.new()
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = tint
+	m.albedo_texture = MeshKit.soft_dot(64, Color(1, 1, 1, 1), Color(1, 1, 1, 0))
+	m.roughness = 0.5
+	m.backlight_enabled = true
+	m.backlight = Color(0.35, 0.33, 0.3)
+	q.material = m
+	return q
 
 
 func _burst(at: Vector3) -> void:
 	_burst_done = true
 	_brewer.visible = false
 	if _stream != null:
-		_stream.emitting = false
+		_stream.queue_free()
+		_stream = null
+		_stream_mat = null
+	if _splash != null:
+		_splash.emitting = false
 	Audio.play("foam", 0.0, 3.0)
-	# Bierschaum-Wolke (Zeitlupe: langsame Partikel)
+	# Bierschaum-Wolke in Zeitlupe: viele weiche Flocken, die sich ausbreiten,
+	# langsam absinken und verblassen
 	var foam := CPUParticles3D.new()
-	foam.position = at
+	foam.position = at + Vector3(0, -0.4, 0)
 	foam.one_shot = true
-	foam.explosiveness = 0.95
-	foam.amount = 420
-	foam.lifetime = 5.0
+	foam.explosiveness = 0.9
+	foam.amount = 700
+	foam.lifetime = 6.0
 	foam.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	foam.emission_sphere_radius = 0.6
+	foam.emission_sphere_radius = 0.7
 	foam.direction = Vector3.UP
 	foam.spread = 180.0
-	foam.initial_velocity_min = 1.5
-	foam.initial_velocity_max = 5.5
-	foam.gravity = Vector3(0, -1.6, 0)
-	foam.damping_min = 0.6
-	foam.damping_max = 1.4
-	foam.scale_amount_min = 0.5
-	foam.scale_amount_max = 2.6
+	foam.initial_velocity_min = 1.0
+	foam.initial_velocity_max = 4.5
+	foam.gravity = Vector3(0, -0.9, 0)
+	foam.damping_min = 0.9
+	foam.damping_max = 1.8
+	foam.scale_amount_min = 0.35
+	foam.scale_amount_max = 1.6
 	var curve := Curve.new()
-	curve.add_point(Vector2(0, 0.6))
-	curve.add_point(Vector2(0.2, 1.0))
-	curve.add_point(Vector2(1, 0.7))
+	curve.add_point(Vector2(0, 0.5))
+	curve.add_point(Vector2(0.25, 1.0))
+	curve.add_point(Vector2(1, 1.25))
 	foam.scale_amount_curve = curve
-	var m := SphereMesh.new()
-	m.radius = 0.16
-	m.height = 0.3
-	m.radial_segments = 10
-	m.rings = 6
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.98, 0.95, 0.86)
-	mat.roughness = 0.35
-	m.material = mat
-	foam.mesh = m
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.98, 0.92, 0.95))
+	ramp.add_point(0.6, Color(0.98, 0.94, 0.84, 0.8))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.95, 0.9, 0.78, 0.0))
+	foam.color_ramp = ramp
+	foam.mesh = _soft_quad(0.55, Color(1, 1, 1, 1))
 	add_child(foam)
 	foam.emitting = true
-	# Bierregen
+	# Bierregen: kleine Tropfen, die herabprasseln
 	var rain := CPUParticles3D.new()
-	rain.position = at + Vector3(0, 3, 0)
+	rain.position = at + Vector3(0, 0.5, 0)
 	rain.one_shot = true
-	rain.explosiveness = 0.8
-	rain.amount = 200
+	rain.explosiveness = 0.85
+	rain.amount = 260
 	rain.lifetime = 2.5
 	rain.direction = Vector3.UP
-	rain.spread = 70.0
-	rain.initial_velocity_min = 4.0
+	rain.spread = 75.0
+	rain.initial_velocity_min = 3.0
 	rain.initial_velocity_max = 8.0
 	rain.gravity = Vector3(0, -9.8, 0)
-	var rm := SphereMesh.new()
-	rm.radius = 0.03
-	rm.height = 0.07
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(0.9, 0.62, 0.1, 0.85)
-	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.roughness = 0.05
-	rm.material = rmat
-	rain.mesh = rm
+	rain.scale_amount_min = 0.3
+	rain.scale_amount_max = 0.8
+	rain.mesh = _soft_quad(0.08, Color(0.95, 0.65, 0.12, 0.9))
 	add_child(rain)
 	rain.emitting = true
-	# Der Hut fliegt davon
+	# Der Hut fliegt davon und landet im Wasser
 	var hat := Node3D.new()
 	hat.position = at + Vector3(0, 0.3, 0)
 	add_child(hat)
@@ -330,13 +455,27 @@ func _burst(at: Vector3) -> void:
 	K.cyl(hat, Vector3(0, 0.07, 0), 0.12, 0.14, felt, 16, 0.1)
 	var tw := hat.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(hat, "position", at + Vector3(2.5, 6.0, 1.5), 2.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(hat, "position", at + Vector3(2.5, 6.0, 3.0), 2.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(hat, "rotation", Vector3(4.0, 7.0, 2.0), 4.4)
-	tw.chain().tween_property(hat, "position", Vector3(at.x + 4.0, WorldLayout.WATER_Y, at.z + 3.0), 2.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	# Schaumflecken bleiben auf dem Deck
-	for i in 7:
-		var blob := K.cyl(self, _target + Vector3(randf_range(-1.6, 1.6), 0.03, randf_range(-1.2, 1.2)), randf_range(0.25, 0.6), 0.06, mat, 12)
-		blob.scale = Vector3(1, 1, randf_range(0.6, 1.3))
+	tw.chain().tween_property(hat, "position", Vector3(at.x + 4.0, WorldLayout.WATER_Y + 0.02, at.z + 6.0), 2.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# Schaum bleibt auf dem Deck liegen: flache, blasige Hügel
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.98, 0.96, 0.9)
+	fm.roughness = 0.7
+	fm.backlight_enabled = true
+	fm.backlight = Color(0.3, 0.3, 0.28)
+	for i in 14:
+		var blob := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = randf_range(0.18, 0.45)
+		sm.height = sm.radius * 2.0
+		sm.radial_segments = 12
+		sm.rings = 6
+		blob.mesh = sm
+		blob.material_override = fm
+		blob.position = _target + Vector3(randf_range(-1.4, 1.4), 0.0, randf_range(-1.1, 1.1))
+		blob.scale = Vector3(1.0, randf_range(0.25, 0.45), randf_range(0.7, 1.3))
+		add_child(blob)
 
 
 func _end() -> void:

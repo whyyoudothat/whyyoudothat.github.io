@@ -114,10 +114,12 @@ func _terrain(detail_mask: Texture2D, detail_rect: Rect2) -> void:
 
 
 func _water() -> void:
+	# Eine Wasserfläche für den See und alle Senken (Weiher): wo das Gelände unter
+	# dem Wasserspiegel liegt, steht Wasser – sonst verdeckt das Gelände sie.
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(700, 420)
-	plane.subdivide_width = 70
-	plane.subdivide_depth = 42
+	plane.size = Vector2(1800, 1800)
+	plane.subdivide_width = 180
+	plane.subdivide_depth = 180
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/water.gdshader")
 	for key: String in ["noise_a", "noise_b"]:
@@ -135,7 +137,7 @@ func _water() -> void:
 	plane.material = m
 	var mi := MeshInstance3D.new()
 	mi.mesh = plane
-	mi.position = Vector3(-350, WorldLayout.WATER_Y, -510)
+	mi.position = Vector3(0, WorldLayout.WATER_Y, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 

@@ -73,7 +73,7 @@ func loop_stream(id: String) -> AudioStreamWAV:
 
 
 ## Einmaliger Klang an einer Stelle in der 3D-Welt.
-func play_at(id: String, at: Vector3, parent: Node, volume_db: float = 0.0, pitch_var: float = 0.08, unit_size: float = 4.0) -> void:
+func play_at(id: String, at: Vector3, parent: Node, volume_db: float = 0.0, pitch_var: float = 0.08, unit_size: float = 4.0, max_dist: float = 60.0) -> void:
 	var s: AudioStreamWAV = _sfx.get(id)
 	if s == null or parent == null or not parent.is_inside_tree():
 		return
@@ -81,7 +81,7 @@ func play_at(id: String, at: Vector3, parent: Node, volume_db: float = 0.0, pitc
 	p.stream = s
 	p.bus = &"SFX"
 	p.unit_size = unit_size
-	p.max_distance = 60.0
+	p.max_distance = max_dist
 	p.volume_db = volume_db
 	p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
 	parent.add_child(p)

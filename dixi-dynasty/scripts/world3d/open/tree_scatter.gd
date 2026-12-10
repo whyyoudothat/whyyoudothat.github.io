@@ -87,7 +87,8 @@ func _place() -> void:
 			x += spacing
 			var edge := pow(pow(absf(p.x), 4.0) + pow(absf(p.y), 4.0), 0.25)
 			var f := t.flat_at(p.x, p.y)
-			if f > 0.08 or WorldLayout.lake_amount(p.x, p.y) > 0.0 or ow.height_at(p.x, p.y) < 0.3 and WorldLayout.lake_amount(p.x, p.y + 20.0) > 0.0:
+			if f > 0.08 or WorldLayout.lake_amount(p.x, p.y) > 0.0 or ow.height_at(p.x, p.y) < WorldLayout.WATER_Y + 0.6 \
+					or ow.height_at(p.x, p.y) < 0.3 and WorldLayout.lake_amount(p.x, p.y + 20.0) > 0.0:
 				continue
 			var fn := forest.get_noise_2d(p.x, p.y)
 			var kn := kind.get_noise_2d(p.x, p.y) * 0.5 + 0.5
@@ -118,7 +119,7 @@ func _place() -> void:
 			var side := Vector2(-dir.y, dir.x)
 			for s: float in [-1.0, 1.0]:
 				var p := path[i] + side * s * (w * 0.5 + 4.5)
-				if _site_near(p, 12.0) or WorldLayout.lake_amount(p.x, p.y) > 0.0:
+				if _site_near(p, 12.0) or WorldLayout.lake_amount(p.x, p.y) > 0.0 or ow.height_at(p.x, p.y) < WorldLayout.WATER_Y + 0.6:
 					continue
 				_add(_rng.randi() % 2, p, _rng.randf_range(0.9, 1.1))
 
