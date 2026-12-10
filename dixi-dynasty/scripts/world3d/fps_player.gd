@@ -19,6 +19,7 @@ var sensitivity: float = 0.0024
 var yaw: float = 0.0
 var pitch: float = -0.08
 var _bob: float = 0.0
+var _ground_y: float = 0.0
 var _shake: float = 0.0
 var _fall: float = 0.0
 var _sick: float = 0.0
@@ -157,7 +158,7 @@ func _target_progress() -> float:
 func _push_out_of_obstacles() -> void:
 	var p := world.player
 	var m := p.pos / Space.PX_PER_M
-	for o: Array in world3d.env.obstacles:
+	for o: Array in world3d.env.obstacles_near(m):
 		var c: Vector2 = o[0]
 		var r: float = float(o[1]) + 0.3
 		var d := m - c
@@ -180,7 +181,10 @@ func _update_camera(delta: float) -> void:
 	_fall = move_toward(_fall, 1.0 if falling else 0.0, delta * (5.0 if falling else 1.6))
 	var puking := p.state == Actor.State.PUKING
 	_sick = move_toward(_sick, 1.0 if puking else 0.0, delta * (3.0 if puking else 0.8))
-	var eye := Space.to3(p.pos, Space.EYE_HEIGHT)
+	# Gelände: Augenhöhe folgt sanft dem Boden (Hügel, Böschungen)
+	var gy := Space.ground(p.pos)
+	_ground_y = gy if absf(_ground_y - gy) > 3.0 else lerpf(_ground_y, gy, minf(1.0, delta * 12.0))
+	var eye := Space.to3(p.pos, Space.EYE_HEIGHT + _ground_y)
 	var look_pitch := pitch
 	var roll := 0.0
 	var inside := p.state == Actor.State.IN_DIXI and p.inside_dixi != null
@@ -196,7 +200,7 @@ func _update_camera(delta: float) -> void:
 	eye.x += cos(_bob) * 0.02 * cos(yaw)
 	# Ausgerutscht: hinfallen, Blick in den Himmel
 	var f := ease(_fall, -1.8)
-	eye.y = lerpf(eye.y, 0.45, f)
+	eye.y = lerpf(eye.y, 0.45 + _ground_y, f)
 	look_pitch = lerpf(look_pitch, 0.95, f)
 	roll = 0.35 * f
 	# Kotzen: Kopf nach unten, zittern

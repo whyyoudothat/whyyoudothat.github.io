@@ -42,6 +42,16 @@ func setup(p_world: World) -> void:
 	world.guest_finished.connect(_on_guest_finished)
 	world.worker_hired.connect(_on_worker_hired)
 	world.worker_leveled.connect(_on_worker_leveled)
+	world.dixi_added.connect(_on_dixi_added)
+
+
+## Neu geliefertes Dixi aufstellen (mit kleinem "Plopp").
+func _on_dixi_added(d: Dixi) -> void:
+	var n := Dixi3D.new()
+	add_child(n)
+	n.setup(world, d)
+	dixi_nodes.append(n)
+	burst(Space.to3(d.door_pos(), 1.0), "sparkle")
 
 
 func to_screen(p: Vector2) -> Vector2:
@@ -70,8 +80,14 @@ func dixi_on_ray(from: Vector3, dir: Vector3, max_dist: float) -> Dixi3D:
 
 func _process(delta: float) -> void:
 	_t += delta
+	var cam := _cam_pos()
 	for w: Actor in _workers:
 		var node: Node3D = _workers[w]
+		var far := Space.to3(w.pos).distance_to(cam) > PEOPLE_FAR
+		node.process_mode = Node.PROCESS_MODE_DISABLED if far else Node.PROCESS_MODE_INHERIT
+		if far:
+			node.visible = false
+			continue
 		if node is Human3D:
 			_update_worker_3d(w, node as Human3D, delta)
 		else:
@@ -171,13 +187,28 @@ func _guest_avatars() -> Array[String]:
 	return out
 
 
+const PEOPLE_NEAR := 95.0
+const PEOPLE_FAR := 120.0
+
+
+func _cam_pos() -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	return cam.global_position if cam != null else Space.to3(world.player.pos)
+
+
 func _sync_guests(delta: float) -> void:
 	var use_3d := Human3D.has_people()
 	var pool: Array[String] = _guest_avatars() if use_3d else []
 	var n := Art.count("guest")
+	var cam := _cam_pos()
+	var made := 0
 	for g in world.guests:
 		if _guests.has(g):
 			continue
+		# Nur Leute in der Nähe der Kamera bekommen einen 3D-Körper.
+		if Space.to3(g.pos).distance_to(cam) > PEOPLE_NEAR or made >= 3:
+			continue
+		made += 1
 		var used: Array = []
 		for other: Node3D in _guests.values():
 			used.append(other.get_meta("art", ""))
@@ -213,7 +244,7 @@ func _sync_guests(delta: float) -> void:
 			_guests[g] = p
 	for g: Guest in _guests.keys():
 		var node: Node3D = _guests[g]
-		if not world.guests.has(g):
+		if not world.guests.has(g) or Space.to3(g.pos).distance_to(cam) > PEOPLE_FAR:
 			node.queue_free()
 			_guests.erase(g)
 			continue

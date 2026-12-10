@@ -20,6 +20,7 @@ var _dirt := -1.0
 ## Freie Kamera: --cam=x,y,z,zielx,ziely,zielz (Meter)
 var _cam := PackedFloat32Array()
 var _free_cam: Camera3D
+var _custom_shots: Array = []
 
 
 func _initialize() -> void:
@@ -45,8 +46,15 @@ func _initialize() -> void:
 			_dirt = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--popup="):
 			_popup = arg.get_slice("=", 1)
+		elif arg.begins_with("--shots="):
+			for v in arg.get_slice("=", 1).split(","):
+				_custom_shots.append(float(v))
 	DirAccess.make_dir_recursive_absolute(_out)
+
 	_shots = [1.5, _seconds * 0.5, _seconds]
+	if not _custom_shots.is_empty():
+		_shots.assign(_custom_shots)
+		_seconds = _custom_shots[-1]
 	change_scene_to_file.call_deferred("res://scenes/%s.tscn" % ("main_menu" if _scene == "menu" else "game"))
 
 
@@ -58,6 +66,8 @@ func _process(delta: float) -> bool:
 		st.set("language", _lang)
 		st.call("apply")
 	var g: Node = root.get_node_or_null("/root/Game")
+	if g != null and _popup != "story" and not g.has_meta("no_story"):
+		g.set_meta("no_story", true)
 	if _popup != "" and not _popup_done and _t > _seconds * 0.4 and current_scene != null and current_scene.has_method("open_pause"):
 		_popup_done = true
 		match _popup:
@@ -65,6 +75,26 @@ func _process(delta: float) -> bool:
 				current_scene.call("open_pause")
 			"settings":
 				current_scene.call("_open_settings")
+			"map":
+				current_scene.call("_toggle_map")
+			"finale":
+				var w: World = g.get("world")
+				w.state.upgrades["beer_cannon"] = 1
+				var fin: Node = current_scene.get("finale")
+				fin.call("_refresh")
+				var fp: Node3D = current_scene.get("fps")
+				w.player.pos = Vector2(-266.0, -289.0) * 100.0
+				fp.set("yaw", 2.6)
+				fin.call("start", fp.get("camera"))
+			"van":
+				var vn: Node = current_scene.get("van")
+				var w: World = g.get("world")
+				w.player.pos = (vn.get("pos") as Vector2) * 100.0 + Vector2(150, 0)
+				current_scene.call("_use")
+				Input.action_press("move_up")
+			"story":
+				var w: World = g.get("world")
+				w.story_event.emit("finale" if _view == "finale" else "intro")
 			"welcome":
 				g.set("pending_offline", {"seconds": 40000.0, "capped": 28800.0, "amount": 1234.0})
 				current_scene.call("_show_welcome_back")

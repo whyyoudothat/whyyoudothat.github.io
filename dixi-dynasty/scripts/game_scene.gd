@@ -5,6 +5,9 @@ extends Node3D
 var world: World
 var world3d: FestWorld
 var fps: FpsPlayer
+var van: Van3D
+var finale: Finale
+var _map: WorldMap
 var hud: Hud
 var _ui: CanvasLayer
 var _view_layer: CanvasLayer
@@ -25,6 +28,14 @@ func _ready() -> void:
 	fps = FpsPlayer.new()
 	add_child(fps)
 	fps.setup(world, world3d, _view_layer)
+	van = Van3D.new()
+	world3d.add_child(van)
+	van.setup(world, world3d)
+	finale = Finale.new()
+	world3d.add_child(finale)
+	finale.setup(world, world3d)
+	finale.finished.connect(_on_finale_done)
+	WorldMap.prerender()
 	_ui = CanvasLayer.new()
 	_ui.layer = 10
 	add_child(_ui)
@@ -39,17 +50,29 @@ func _ready() -> void:
 	_click_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_click_hint)
 	_capture(true)
+	world.story_event.connect(_on_story)
 	if not Game.pending_offline.is_empty():
 		_show_welcome_back.call_deferred()
 
 
 func _process(delta: float) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-	fps.look_enabled = captured
-	var held := (captured and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.is_action_pressed("clean")
-	fps.feed_input(held)
-	world.tick(delta)
-	fps.after_tick(delta)
+	fps.look_enabled = captured and not van.driving and not finale.active
+	hud.visible = not finale.active
+	if finale.active:
+		world.input_move = Vector2.ZERO
+		world.input_hold = false
+	elif van.driving:
+		world.input_move = Vector2.ZERO
+		world.input_hold = false
+		world.tick(delta)
+	else:
+		var held := (captured and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.is_action_pressed("clean")
+		fps.feed_input(held)
+		world.tick(delta)
+		fps.after_tick(delta)
+	_view_layer.visible = not van.driving and not finale.active
+	_keys.text = "HUD_KEYS_VAN" if van.driving else "HUD_KEYS"
 	var vp := get_viewport().get_visible_rect().size
 	_keys.reset_size()
 	_keys.position = Vector2(vp.x - _keys.size.x - 18.0, vp.y - 32.0)
@@ -81,12 +104,56 @@ func _unhandled_input(event: InputEvent) -> void:
 			and not hud.shop_open:
 		_capture(true)
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("use"):
+		_use()
+	elif event.is_action_pressed("map"):
+		_toggle_map()
+	elif van.driving:
+		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			van.look((event as InputEventMouseMotion).relative)
+		elif event.is_action_pressed("clean"):
+			van.horn()
 	elif event.is_action_pressed("smoke"):
 		_action("smoke")
 	elif event.is_action_pressed("pee"):
 		_action("pee")
 	elif event.is_action_pressed("poop"):
 		_action("poop")
+
+
+## F: in den Transporter ein- oder aussteigen.
+func _use() -> void:
+	if finale.active:
+		return
+	if finale.can_start(world.player.pos / Space.PX_PER_M):
+		world.player_stop_task()
+		finale.start(fps.camera)
+		return
+	if van.driving:
+		fps.yaw = van.exit()
+		fps.pitch = -0.1
+		fps.camera.current = true
+	elif van.can_enter(world.player.pos / Space.PX_PER_M) and world.player.state != Actor.State.IN_DIXI:
+		world.player_stop_task()
+		van.enter()
+
+
+func _toggle_map() -> void:
+	if _map != null and is_instance_valid(_map):
+		_map.queue_free()
+		_map = null
+		Audio.play("paper", 0.05, -6.0)
+		return
+	_map = WorldMap.new()
+	_map.world = world
+	_map.van = van
+	_map.player_yaw = func() -> float: return van.yaw + PI if van.driving else fps.yaw
+	_ui.add_child(_map)
+	Audio.play("paper", 0.05, -6.0)
+
+
+func _on_finale_done() -> void:
+	fps.camera.current = true
 
 
 func _toggle_shop() -> void:
@@ -147,6 +214,20 @@ func _open_settings() -> void:
 	_show(s)
 
 
+## Neue Story-Meldung: Titelseite der Dorfzeitung zeigen (wartet, bis nichts anderes offen ist).
+func _on_story(id: String) -> void:
+	if Game.has_meta("no_story"):
+		return
+	if _overlay_open() or hud.shop_open:
+		get_tree().create_timer(2.0, false).timeout.connect(_on_story.bind(id))
+		return
+	var paper := StoryPaper.new()
+	paper.story_id = id
+	paper.issue = world.state.story_seen.size()
+	paper.closed.connect(_close_overlay)
+	_show(paper)
+
+
 func _show_welcome_back() -> void:
 	var wb := WelcomeBack.new()
 	wb.info = Game.pending_offline
@@ -160,4 +241,5 @@ func _show_welcome_back() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_EXIT_TREE:
+		WorldMap.finish_task()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

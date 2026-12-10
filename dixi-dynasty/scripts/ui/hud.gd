@@ -76,6 +76,7 @@ func setup(p_world: World, coins: Signal, to_screen: Callable) -> void:
 	add_child(_fx_layer)
 	coins.connect(_on_coins)
 	Events.achievement_unlocked.connect(_on_achievement)
+	Events.toast.connect(show_toast)
 	resized.connect(_layout)
 	_layout.call_deferred()
 
@@ -216,18 +217,20 @@ func _on_achievement(id: String) -> void:
 
 func show_toast(text: String, kind: String = "info") -> void:
 	var panel := PanelContainer.new()
-	var bg := UiTheme.PANEL if kind != "achievement" else Color("2b2616")
+	var bg := UiTheme.PANEL if kind == "info" else Color("2b2616")
 	panel.add_theme_stylebox_override("panel", UiTheme.box(bg, 18, 4, UiTheme.TEXT, 6, 14))
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	panel.add_child(row)
-	row.add_child(ItemIcon.new("trophy" if kind == "achievement" else "coin", 56))
+	row.add_child(ItemIcon.new("coin" if kind == "info" else "trophy", 56))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	row.add_child(col)
 	if kind == "achievement":
 		col.add_child(Juice.label(tr("TOAST_ACHIEVEMENT"), 16, UiTheme.GOLD_TEXT))
+	elif kind == "egg":
+		col.add_child(Juice.label(tr("TOAST_EGG_HEAD"), 16, UiTheme.GOLD_TEXT))
 	var l := Juice.label(text, 22)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(340, 0)

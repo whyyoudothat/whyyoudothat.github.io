@@ -27,6 +27,11 @@ var _shown_dirt: float = 0.0
 var _door_stickers: Array[Node3D] = []
 ## Ekel-Details je Dreckstufe (Index 1..3): Klopapier, Pfützen, Kacke, Schmiere
 var _gross: Array[Node3D] = []
+## Geräusche: wer drin ist, ist zu hören (Tür, Riegel, Stöhnen, Plumps, Spülpumpe)
+var _was_occupied: bool = false
+var _was_guest: bool = false
+var _noise_t: float = 0.0
+var _buzz: AudioStreamPlayer3D
 
 
 func setup(p_world: World, p_dixi: Dixi) -> void:
@@ -35,6 +40,14 @@ func setup(p_world: World, p_dixi: Dixi) -> void:
 	position = Space.to3(dixi.pos)
 	_shown_dirt = dixi.dirt
 	_build()
+	_buzz = AudioStreamPlayer3D.new()
+	_buzz.stream = Audio.loop_stream("flies")
+	_buzz.bus = &"SFX"
+	_buzz.unit_size = 1.2
+	_buzz.max_distance = 14.0
+	_buzz.volume_db = -14.0
+	_buzz.position = Vector3(0, 1.4, 0.1)
+	add_child(_buzz)
 
 
 ## Welt-Quader zum Anvisieren.
@@ -446,5 +459,42 @@ func _process(delta: float) -> void:
 			f.position = Vector3(sin(k) * 0.55 + sin(k * 2.3) * 0.12, 1.2 + sin(k * 1.7 + i) * 0.5 + (i % 3) * 0.2,
 					0.25 + cos(k * 0.9) * 0.35)
 	_haze.emitting = st >= 3
+	_sounds(delta, st, dist)
+
+
+func _sounds(delta: float, st: int, dist: float) -> void:
+	# Fliegensummen bei dreckigen Dixis, nur in der Nähe
+	var buzz_on := st >= 1 and dist < 14.0
+	if buzz_on and not _buzz.playing:
+		_buzz.play(randf() * 2.5)
+	elif not buzz_on and _buzz.playing:
+		_buzz.stop()
+	_buzz.volume_db = [-40.0, -20.0, -13.0, -8.0][st]
+	var occ := dixi.occupant
+	var guest := occ != null and occ is Guest
+	var occupied := occ != null
+	var door := global_position + Vector3(0, 1.1, 0.1)
+	if occupied != _was_occupied:
+		_was_occupied = occupied
+		if occupied:
+			_was_guest = guest
+			if guest and dist < 40.0:
+				Audio.play_at("slam", door, self, -3.0)
+				get_tree().create_timer(0.35).timeout.connect(func() -> void:
+					if is_inside_tree():
+						Audio.play_at("latch", door, self, -6.0))
+				_noise_t = randf_range(1.2, 2.5)
+		elif _was_guest and dist < 40.0:
+			Audio.play_at("flush", door, self, -6.0, 0.05)
+			get_tree().create_timer(1.6).timeout.connect(func() -> void:
+				if is_inside_tree():
+					Audio.play_at("latch", door, self, -6.0)
+					Audio.play_at("slam", door, self, -4.0))
+	if guest and dist < 30.0:
+		_noise_t -= delta
+		if _noise_t <= 0.0:
+			_noise_t = randf_range(2.0, 5.5)
+			var pick: String = ["grunt", "fart", "plop", "plop", "pee", "paper", "grunt", "burp"][randi() % 8]
+			Audio.play_at(pick, door, self, -4.0 if pick != "pee" else -9.0, 0.12)
 	for i in _gross.size():
 		_gross[i].visible = st >= mini(i + 1, 3)

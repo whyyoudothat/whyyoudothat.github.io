@@ -171,7 +171,7 @@ Dein alter Spielstand wird als Sicherung behalten."
 MENU_NEW_YES,Start over,Neu anfangen
 MENU_NEW_NO,Cancel,Abbrechen
 FPS_HOLD_TO_CLEAN,Hold left mouse button,Linke Maustaste halten
-HUD_KEYS,WASD walk · Mouse look · Tab shop · Q smoke · 2 pee · 3 poop · Esc menu,WASD laufen · Maus umschauen · Tab Shop · Q Kippe · 2 Pissen · 3 Kacken · Esc Menü
+HUD_KEYS,WASD walk · Mouse look · Tab shop · Q smoke · 2 pee · 3 poop · F van · M map · Esc menu,WASD laufen · Maus umschauen · Tab Shop · Q Kippe · 2 Pissen · 3 Kacken · F Transporter · M Karte · Esc Menü
 HUD_CLICK_TO_PLAY,Click to play,Klicken zum Weiterspielen
 SITE_FESTWIESE,Village Fair Meadow,Festwiese
 SITE_FESTWIESE_DESC,"Where it all started: three porta-potties, one brush, you.","Hier fing alles an: drei Dixis, eine Bürste, du."
@@ -269,7 +269,7 @@ STORY_RASTPLATZ_TEXT,Durchmarsch Pils is now sold at gas stations. Truckers wait
 STORY_HAFEN_TITLE,Brewer celebrates billions on his yacht,Braumeister feiert Milliardengewinn auf seiner Yacht
 STORY_HAFEN_TEXT,"Hubert Hopfinger laughs from the deck of the 'MS Durchmarsch': 'Whoever cleans, loses!' Time to show him. Save up for the Beer Cannon.","Hubert Hopfinger lacht vom Deck der 'MS Durchmarsch': 'Wer putzt, verliert!' Zeit, es ihm zu zeigen. Spar auf die Bierkanone."
 STORY_CANNON_TITLE,The Beer Cannon is ready,Die Bierkanone ist bereit
-STORY_CANNON_TEXT,"A pressure washer, a keg of Durchmarsch Pils, and a lot of anger. Hopfinger is on his yacht at the marina. Go and press E.","Ein Hochdruckreiniger, ein Fass Durchmarsch-Pils und eine Menge Wut. Hopfinger ist auf seiner Yacht im Hafen. Geh hin und drück E."
+STORY_CANNON_TEXT,"A pressure washer, a keg of Durchmarsch Pils, and a lot of anger. Hopfinger is on his yacht at the marina. Go there and press F at the cannon.","Ein Hochdruckreiniger, ein Fass Durchmarsch-Pils und eine Menge Wut. Hopfinger ist auf seiner Yacht im Hafen. Geh hin und drück an der Kanone F."
 STORY_FINALE_TITLE,BREWER BURST!,BRAUMEISTER GEPLATZT!
 STORY_FINALE_TEXT,"Hubert Hopfinger turned into 2,000 litres of foam. Durchmarsch Pils is off the market. The porta-potties are still full, though – your empire keeps running. Thanks for playing!",Hubert Hopfinger hat sich in 2.000 Liter Schaum verwandelt. Durchmarsch-Pils ist vom Markt. Die Dixis sind trotzdem voll – dein Imperium läuft weiter. Danke fürs Spielen!
 ACH_SITES_3,Expansion,Expansion
@@ -288,3 +288,31 @@ ACH_EARN_1B,Toilet Billionaire,Klo-Milliardär
 ACH_EARN_1B_DESC,Earn 1 billion in total.,Verdiene insgesamt 1 Milliarde.
 ACH_FINALE,Foam Party,Schaumparty
 ACH_FINALE_DESC,Make the brewer burst.,Bring den Braumeister zum Platzen.
+SIGN_LOCKED,Not yet yours - unlock it in the shop (Tab → World),Noch nicht deins – im Shop freischalten (Tab → Welt)
+TOAST_EGG_HEAD,SECRET FOUND!,GEHEIMNIS GEFUNDEN!
+TOAST_EGG,%s (%d / %d),%s (%d / %d)
+EGG_DUCK,The rubber duck in the fountain,Die Gummiente im Brunnen
+EGG_GNOME,Gnome Günther (he saw everything),Gartenzwerg Günther (er hat alles gesehen)
+EGG_BRUSH,"Excali-brush: the golden toilet brush in the stone","Excalibürste: die goldene Klobürste im Stein"
+EGG_OLD_DIXI,"The very first Dixi (1972, still occupied)","Das allererste Dixi (1972, immer noch besetzt)"
+EGG_BOTTLE,Message in a bottle at the lake,Flaschenpost am See
+EGG_MEGAPHONE,The stadium announcer's megaphone,Das Megafon vom Stadionsprecher
+EGG_CAT,The harbour cat (made of concrete. Very relaxed.),Die Hafenkatze (aus Beton. Sehr entspannt.)
+EGG_BACKSTAGE,Backstage pass of 'Die Flitzkacke',Backstage-Pass von „Die Flitzkacke“
+VAN_ENTER,F – get in (Scheiss-Manfred),F – Einsteigen (Scheiß-Manfred)
+HUD_KEYS_VAN,W/S gas/brake · A/D steer · Mouse look · Space horn · F get out · M map,W/S Gas/Bremse · A/D lenken · Maus umschauen · Leertaste Hupe · F Aussteigen · M Karte
+STORY_ISSUE,No. %d · Price: one roll of toilet paper · Weather: windy (downwind of the porta-potties),Ausgabe Nr. %d · Preis: eine Rolle Klopapier · Wetter: windig (leider Richtung Dixis)
+FINALE_NAME,Head brewer Hubert Hopfinger,Braumeister Hubert Hopfinger
+FINALE_TAUNT_1,My Pils is perfectly digestible!,Mein Pils ist bekömmlich!
+FINALE_TAUNT_2,Porta-potties? Not my problem!,Dixis? Nicht mein Problem!
+FINALE_TAUNT_3,"Cheers, cleaner! Hahaha!","Prost, Klo-Putzer! Hahaha!"
+FINALE_TAUNT_4,Next year: Durchmarsch Double Bock!,Nächstes Jahr: Durchmarsch-Doppelbock!
+FINALE_GO_CANNON,(Go to the beer cannon on the quay),(Geh zur Bierkanone am Kai)
+FINALE_PROMPT,F – FIRE THE BEER CANNON!,F – BIERKANONE ABFEUERN!
+FINALE_LINE_1,"Hopfinger: 'What's that? A cannon? Hahaha, ridiculous!'","Hopfinger: „Was ist das? Eine Kanone? Hahaha, lächerlich!“"
+FINALE_LINE_2,Hopfinger: 'Blubb– wait ... that's my own Pils!',Hopfinger: „Blubb– Moment ... das ist ja mein eigenes Pils!“
+FINALE_LINE_3,Hopfinger: 'It goes right through ... oh no. OH NO!',Hopfinger: „Geht durch wie nix ... oh nein. OH NEIN!“
+FINALE_LINE_4,*FLOOOMP* – 2000 litres of foam. The marina smells of hops.,*FLATSCH* – 2000 Liter Schaum. Der Hafen riecht nach Hopfen.
+MAP_TITLE,Map of Unterpinkelbach (M to close),Karte von Unterpinkelbach (M schließt)
+MAP_VAN,Van,Transporter
+MAP_EGGS,Secrets found: %d / %d,Geheimnisse gefunden: %d / %d

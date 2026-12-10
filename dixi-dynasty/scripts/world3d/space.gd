@@ -13,3 +13,14 @@ static func to3(p: Vector2, height: float = 0.0) -> Vector3:
 
 static func to2(v: Vector3) -> Vector2:
 	return Vector2(v.x * PX_PER_M, v.z * PX_PER_M)
+
+
+## Gelände der offenen Welt (wird von OpenWorld gesetzt).
+static var terrain: TerrainData = null
+
+
+## Bodenhöhe (m) an einer Logik-Position (Pixel).
+static func ground(p: Vector2) -> float:
+	if terrain == null:
+		return 0.0
+	return terrain.height_at(p.x / PX_PER_M, p.y / PX_PER_M)

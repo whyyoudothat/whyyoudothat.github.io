@@ -30,6 +30,8 @@ func _process(delta: float) -> bool:
 		0:
 			_check(current_scene != null and current_scene.name == "MainMenu", "Hauptmenü geladen")
 			_check(not bool(game.call("has_save")), "Kein Spielstand am Anfang")
+			# Zeitungs-Meldungen würden das Spiel anhalten – hier abschalten
+			game.set_meta("no_story", true)
 			game.call("new_game")
 			_wait = 1.0
 		1:

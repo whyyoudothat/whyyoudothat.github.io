@@ -14,6 +14,8 @@ const KEYS := {
 	"poop": [KEY_3],
 	"shop": [KEY_TAB, KEY_B],
 	"pause": [KEY_ESCAPE, KEY_P],
+	"use": [KEY_F],
+	"map": [KEY_M],
 }
 
 

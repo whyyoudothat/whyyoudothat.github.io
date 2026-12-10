@@ -1,0 +1,1140 @@
+class_name Sites3D
+extends Node3D
+## Die Orte der offenen Welt in 3D: Dorfplatz, Baustelle, Festival, Stadion,
+## Rastplatz und Yachthafen. Gesperrte Orte haben ein Schild mit dem Preis.
+
+const K = preload("res://scripts/world3d/open/build_kit.gd")
+
+var world: World
+var env: FestivalEnv
+var _rng := RandomNumberGenerator.new()
+var _locked_signs: Dictionary = {}  ## Gebiet-Index -> Node3D
+var _traffic: Array = []  ## [Node3D, Fahrspur-Punkte, Position, Tempo]
+var _traffic_path: PackedVector2Array
+## Für die Yacht / das Finale
+var yacht: Node3D
+var brewer_spot := Vector3(-276.0, 3.0, -312.0)
+
+const STADIUM_C := Vector3(-190, 0, 192)
+const STAND_RX := 38.0
+const STAND_RZ := 26.0
+const STAND_STEPS := 14
+const STAND_STEP_R := 0.02  ## pro Stufe 0,8 m nach außen
+
+
+## Vor dem Gelände: Böden in die Maske malen (Schotter, Matsch …).
+static func paint(td: TerrainData) -> void:
+	# Dorfplatz (Pflaster liegt als eigenes Mesh drauf)
+	td.paint_rect(Vector2(-110, -68), Vector2(28, 21), 0.0, 1.5, 1, 1.0)
+	# Baustelle: Schotter + Matsch
+	td.paint_rect(Vector2(152, -122), Vector2(33, 27), 0.0, 4.0, 1, 0.95)
+	for p: Vector2 in [Vector2(132, -128), Vector2(160, -112), Vector2(172, -138), Vector2(140, -145)]:
+		td.paint_disc(p, 6.0, 5.0, 0, 0.9)
+	# Festival: zertrampelter Matsch vor der Bühne, Wege
+	td.paint_rect(Vector2(191, 160), Vector2(30, 15), 0.0, 8.0, 0, 0.95)
+	td.paint_rect(Vector2(191, 137), Vector2(24, 4), 0.0, 3.0, 0, 0.8)
+	td.paint_disc(Vector2(168, 146), 6.0, 5.0, 0, 0.9)
+	# Stadion: Vorplatz
+	td.paint_rect(Vector2(-190, 136), Vector2(44, 17), 0.0, 2.0, 1, 1.0)
+	td.paint_rect(Vector2(-190, 195), Vector2(64, 48), 0.0, 2.0, 1, 1.0)
+	# Rastplatz
+	td.paint_rect(Vector2(312, -255), Vector2(30, 22), 0.0, 2.0, 1, 1.0)
+	# Hafen: Kai
+	td.paint_rect(Vector2(-280, -279), Vector2(66, 19), 0.0, 2.0, 1, 1.0)
+
+
+func build(p_env: FestivalEnv, p_world: World) -> void:
+	EasterEggs.clear()
+	env = p_env
+	world = p_world
+	_rng.seed = 2024
+	_dorf()
+	_baustelle()
+	_festival()
+	_stadion()
+	_rastplatz()
+	_hafen()
+	_signposts()
+	_secrets()
+	_locked()
+	world.site_opened.connect(_on_site_opened)
+
+
+func _process(delta: float) -> void:
+	for car: Array in _traffic:
+		var node: Node3D = car[0]
+		var lane: float = car[1]
+		var t: float = car[2] + delta * float(car[3])
+		var n := _traffic_path.size()
+		if t >= n - 1:
+			t = 0.0
+		car[2] = t
+		var i := int(t)
+		var a := _traffic_path[i]
+		var b := _traffic_path[mini(i + 1, n - 1)]
+		var p := a.lerp(b, t - i)
+		var dir := (b - a).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		if lane < 0.0:
+			dir = -dir
+		var q := p + side * lane
+		node.position = Vector3(q.x, 0.02, q.y)
+		node.rotation.y = atan2(dir.x, dir.y)
+
+
+func _obst(p: Vector2, r: float) -> void:
+	env.obstacles.append([p, r])
+
+
+## Rechteckiges Hindernis als Kette von Kreisen (für die Spielerkollision).
+func _obst_rect(c: Vector2, half: Vector2, rot: float = 0.0) -> void:
+	var r := minf(half.x, half.y)
+	var axis := Vector2(cos(-rot), sin(-rot)) if half.x >= half.y else Vector2(-sin(-rot), cos(-rot))
+	var seg_len := maxf(half.x, half.y) - r
+	var n := maxi(1, int(ceil(seg_len / r)) + 1)
+	for i in n:
+		var t := -seg_len + 2.0 * seg_len * float(i) / maxf(n - 1, 1)
+		_obst(c + axis * t, r + 0.05)
+	env.ow.grass.rects.append(Rect2(c - half, half * 2.0))
+
+
+# --------------------------------------------------------------------------
+# Dorfplatz Unterpinkelbach
+# --------------------------------------------------------------------------
+
+func _dorf() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	# Kopfsteinpflaster
+	var cobble := K.tex("cobblestone_floor_01", 0.35, Color(0.85, 0.83, 0.8))
+	var pad := K.box(root, Vector3(-110, 0.0, -68), Vector3(56, 0.06, 42), cobble, 0.0, false)
+	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var plaster := [Color(0.93, 0.9, 0.82), Color(0.95, 0.87, 0.72), Color(0.86, 0.9, 0.88), Color(0.96, 0.93, 0.9), Color(0.9, 0.8, 0.72), Color(0.84, 0.86, 0.9)]
+	var roofs := [K.tex("clay_roof_tiles_02", 0.5), K.tex("clay_roof_tiles_02", 0.5, Color(0.75, 0.6, 0.55)), K.tex("grey_roof_tiles", 0.5)]
+	var shops := ["Bäckerei Krümel", "Metzgerei Wurst-Willi", "Gasthaus Zum Durchmarsch", "Apotheke", "", "Rathaus", "Frisör Haarscharf", "", "Sparkasse", ""]
+	var si := 0
+	# Häuserzeilen: [Mitte x, Mitte z, Drehung, Breite, Tiefe]
+	var rows: Array = [
+		[-133.0, -99.0, 0.0], [-121.0, -99.0, 0.0], [-97.0, -99.0, 0.0], [-85.0, -100.0, 0.0],
+		[-149.0, -88.0, PI / 2.0], [-149.0, -55.0, PI / 2.0],
+		[-72.0, -92.0, -PI / 2.0], [-72.0, -48.0, -PI / 2.0],
+		[-134.0, -37.0, PI], [-118.0, -36.0, PI], [-101.0, -37.0, PI],
+	]
+	for r: Array in rows:
+		var w := _rng.randf_range(9.0, 12.0)
+		var dpt := _rng.randf_range(8.5, 10.0)
+		var wall := K.tex("plastered_wall_02", 0.45, plaster[_rng.randi() % plaster.size()])
+		var fach := _rng.randf() < 0.3
+		var shop_name: String = shops[si % shops.size()]
+		si += 1
+		var h := _rng.randf_range(5.6, 6.4)
+		K.house(root, Vector3(r[0], 0, r[1]), r[2], Vector3(w, h, dpt), wall, roofs[_rng.randi() % roofs.size()], _rng, fach, shop_name)
+		var half := Vector2(w, dpt) * 0.5 + Vector2(0.2, 0.2)
+		if absf(float(r[2])) > 1.0 and absf(float(r[2])) < 2.0:
+			half = Vector2(half.y, half.x)
+		_obst_rect(Vector2(r[0], r[1]), half)
+	# Kirche mit Turm
+	_church(root, Vector3(-152, 0, -118))
+	# Brunnen mit Gummiente (Geheimnis!)
+	_fountain(root, Vector3(-122, 0, -62))
+	# Maibaum
+	_maypole(root, Vector3(-95, 0, -56))
+	# Marktstände
+	for p: Vector3 in [Vector3(-104, 0, -51), Vector3(-114, 0, -50)]:
+		_market_stall(root, p)
+	# Bänke, Laternen, Autos
+	for p: Array in [[Vector3(-128, 0, -50), 0.0], [Vector3(-90, 0, -70), -90.0], [Vector3(-131, 0, -76), 90.0]]:
+		K.model(root, "painted_wooden_bench", p[0], p[1])
+		_obst(Vector2(p[0].x, p[0].z), 0.9)
+	for p: Vector3 in [Vector3(-136, 0, -86), Vector3(-84, 0, -86), Vector3(-136, 0, -50), Vector3(-84, 0, -50), Vector3(-110, 0, -48)]:
+		K.model(root, "street_lamp_02", p, 0.0)
+		_obst(Vector2(p.x, p.z), 0.25)
+	for p: Array in [[Vector3(-78, 0, -60), 0.0], [Vector3(-78, 0, -78), 180.0], [Vector3(-145, 0, -72), 90.0]]:
+		K.model(root, "covered_car", p[0], p[1])
+		_obst_rect(Vector2(p[0].x, p[0].z), Vector2(1.0, 2.3), deg_to_rad(p[1]))
+	# Gartenzwerg im Vorgarten (Geheimnis!)
+	var gnome := K.model(root, "garden_gnome", Vector3(-80.5, 0.0, -42.0), -120.0, 1.0)
+	if gnome != null:
+		_egg(gnome, "gnome", Vector3(-80.5, 0.3, -42.0))
+	# Bushaltestelle
+	K.sign_board(root, Vector3(-86, 0, -66), -PI / 2.0, "H  Unterpinkelbach Marktplatz\nLinie 12: Oberkackenheim", Vector2(2.2, 0.9), Color(0.96, 0.82, 0.1), Color(0.05, 0.25, 0.1), 62)
+	# Ortsschild an der Hauptstraße
+	_town_sign(root, Vector3(-36, 0, -46), -0.6, "Unterpinkelbach", "Landkreis Oberkackenheim")
+
+
+func _church(root: Node3D, at: Vector3) -> void:
+	var c := Node3D.new()
+	c.position = at
+	root.add_child(c)
+	var wall := K.tex("plastered_wall_02", 0.4, Color(0.95, 0.93, 0.88))
+	var roof := K.tex("grey_roof_tiles", 0.4, Color(0.6, 0.6, 0.62))
+	K.house(c, Vector3(0, 0, -6), 0.0, Vector3(11, 9.5, 20), wall, roof, _rng)
+	# Turm
+	K.box(c, Vector3(0, 11, 6.5), Vector3(5.5, 22, 5.5), wall)
+	K.box(c, Vector3(0, 0.6, 6.5), Vector3(5.8, 1.2, 5.8), K.tex("rough_concrete", 0.5))
+	var spire := CylinderMesh.new()
+	spire.top_radius = 0.05
+	spire.bottom_radius = 3.9
+	spire.height = 11.0
+	spire.radial_segments = 4
+	var sp := MeshInstance3D.new()
+	sp.mesh = spire
+	sp.material_override = K.col(Color(0.24, 0.32, 0.27), 0.5, 0.6)  # Kupfer mit Patina
+	sp.position = Vector3(0, 27.5, 6.5)
+	sp.rotation.y = PI / 4.0
+	c.add_child(sp)
+	K.cyl(c, Vector3(0, 33.6, 6.5), 0.04, 1.6, K.col(Color(0.8, 0.65, 0.25), 0.3, 1.0))
+	# Uhr
+	for side: float in [1.0]:
+		var face := K.cyl(c, Vector3(0, 17.5, 6.5 + 2.78), 1.1, 0.06, K.col(Color(0.92, 0.9, 0.85), 0.5), 24)
+		face.rotation.x = PI / 2.0
+		K.label(c, "XII\n\nVI", Vector3(0, 17.5, 9.32), 60, Color(0.1, 0.1, 0.1))
+	_obst_rect(Vector2(at.x, at.z - 6), Vector2(5.8, 10.3))
+	_obst_rect(Vector2(at.x, at.z + 6.5), Vector2(3.0, 3.0))
+
+
+func _fountain(root: Node3D, at: Vector3) -> void:
+	var stone := K.tex("rough_concrete", 0.6, Color(0.78, 0.74, 0.68))
+	var ring := K.cyl(root, at + Vector3(0, 0.4, 0), 2.6, 0.8, stone, 8)
+	ring.rotation.y = PI / 8.0
+	var water := K.cyl(root, at + Vector3(0, 0.62, 0), 2.35, 0.04, K.col(Color(0.08, 0.16, 0.16), 0.05, 0.3), 16)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	K.cyl(root, at + Vector3(0, 1.3, 0), 0.35, 1.8, stone, 8)
+	K.cyl(root, at + Vector3(0, 2.25, 0), 0.9, 0.2, stone, 8, 1.1)
+	# Wasserstrahl
+	var jet := CPUParticles3D.new()
+	jet.position = at + Vector3(0, 2.4, 0)
+	jet.amount = 80
+	jet.lifetime = 0.9
+	jet.direction = Vector3.UP
+	jet.spread = 12.0
+	jet.initial_velocity_min = 2.2
+	jet.initial_velocity_max = 2.8
+	jet.gravity = Vector3(0, -9.8, 0)
+	var dm := SphereMesh.new()
+	dm.radius = 0.025
+	dm.height = 0.05
+	var wm := StandardMaterial3D.new()
+	wm.albedo_color = Color(0.8, 0.9, 0.95, 0.6)
+	wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wm.roughness = 0.05
+	dm.material = wm
+	jet.mesh = dm
+	root.add_child(jet)
+	K.label(root, "Bitte nicht\nreinpinkeln!", at + Vector3(0, 1.0, 2.62), 48, Color(0.15, 0.15, 0.15), 0.0)
+	var duck := K.model(root, "rubber_duck_toy", at + Vector3(1.2, 0.64, 0.6), 40.0, 3.0)
+	if duck != null:
+		_egg(duck, "duck", at + Vector3(1.2, 0.8, 0.6))
+	_obst(Vector2(at.x, at.z), 2.8)
+
+
+func _maypole(root: Node3D, at: Vector3) -> void:
+	# Weiß-blau gedrehte Spirale (Shader, damit die Streifen schräg laufen)
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+void fragment() {
+	float s = step(0.5, fract(UV.x * 2.0 + UV.y * 9.0));
+	ALBEDO = mix(vec3(0.93, 0.93, 0.9), vec3(0.12, 0.32, 0.62), s);
+	ROUGHNESS = 0.45;
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	var pole := K.cyl(root, at + Vector3(0, 12.5, 0), 0.22, 25.0, m, 12, 0.12)
+	pole.rotation.y = 0.0
+	# Kranz und Zunftschilder
+	var wreath := TorusMesh.new()
+	wreath.inner_radius = 1.1
+	wreath.outer_radius = 1.45
+	var wi := MeshInstance3D.new()
+	wi.mesh = wreath
+	wi.material_override = K.col(Color(0.12, 0.25, 0.1), 0.9)
+	wi.position = at + Vector3(0, 20.0, 0)
+	root.add_child(wi)
+	var names := ["Bäcker", "Metzger", "Brauer", "Klo-Putzer"]
+	for i in 4:
+		var y := 8.0 + i * 2.6
+		var a := float(i) * PI / 2.0
+		var arm := Node3D.new()
+		arm.position = at + Vector3(0, y, 0)
+		arm.rotation.y = a
+		root.add_child(arm)
+		K.box(arm, Vector3(0.9, 0, 0), Vector3(1.6, 0.06, 0.06), K.col(Color(0.3, 0.22, 0.14), 0.8))
+		K.box(arm, Vector3(1.4, -0.55, 0), Vector3(0.9, 0.9, 0.04), K.col(Color(0.9, 0.85, 0.7), 0.7))
+		var l := K.label(arm, names[i], Vector3(1.4, -0.55, 0.03), 40, Color(0.15, 0.1, 0.08))
+		l.double_sided = true
+	_obst(Vector2(at.x, at.z), 0.5)
+
+
+func _market_stall(root: Node3D, at: Vector3) -> void:
+	var wood := K.tex("plywood", 0.6, Color(0.8, 0.7, 0.55))
+	K.box(root, at + Vector3(0, 0.45, 0), Vector3(3.0, 0.9, 1.2), wood)
+	for x: float in [-1.45, 1.45]:
+		for z: float in [-0.55, 0.55]:
+			K.box(root, at + Vector3(x, 1.2, z), Vector3(0.06, 2.4, 0.06), K.col(Color(0.5, 0.5, 0.5), 0.4, 0.8))
+	var stripes := [Color(0.85, 0.15, 0.12), Color(0.95, 0.95, 0.92)]
+	for i in 6:
+		var b := K.box(root, at + Vector3(-1.25 + i * 0.5, 2.45, 0), Vector3(0.5, 0.05, 1.6), K.col(stripes[i % 2], 0.8))
+		b.rotation.x = 0.12
+	# Ware: Kisten mit Äpfeln/Gemüse (bunte Kugeln)
+	for i in 5:
+		var crate := K.box(root, at + Vector3(-1.1 + i * 0.55, 0.98, 0.1), Vector3(0.45, 0.16, 0.35), wood)
+		crate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var c: Color = [Color(0.7, 0.1, 0.08), Color(0.9, 0.6, 0.1), Color(0.3, 0.5, 0.1), Color(0.55, 0.3, 0.1), Color(0.85, 0.75, 0.2)][i]
+		var s := K.box(root, at + Vector3(-1.1 + i * 0.55, 1.08, 0.1), Vector3(0.4, 0.08, 0.3), K.col(c, 0.5))
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_obst_rect(Vector2(at.x, at.z), Vector2(1.6, 0.7))
+
+
+func _town_sign(root: Node3D, at: Vector3, rot: float, town: String, sub: String) -> void:
+	var s := Node3D.new()
+	s.position = at
+	s.rotation.y = rot
+	root.add_child(s)
+	var post := K.col(Color(0.55, 0.56, 0.58), 0.4, 0.8)
+	for x: float in [-0.7, 0.7]:
+		K.box(s, Vector3(x, 1.2, -0.03), Vector3(0.07, 2.4, 0.07), post)
+	K.box(s, Vector3(0, 2.0, 0), Vector3(1.9, 0.95, 0.03), K.col(Color(0.98, 0.8, 0.05), 0.5))
+	K.box(s, Vector3(0, 2.0, 0.005), Vector3(1.78, 0.83, 0.03), K.col(Color(0.05, 0.05, 0.05), 0.5))
+	K.box(s, Vector3(0, 2.0, 0.01), Vector3(1.7, 0.75, 0.03), K.col(Color(0.98, 0.8, 0.05), 0.5))
+	K.label(s, town, Vector3(0, 2.1, 0.03), 72, Color(0.05, 0.05, 0.05))
+	K.label(s, sub, Vector3(0, 1.82, 0.03), 34, Color(0.05, 0.05, 0.05))
+
+
+# --------------------------------------------------------------------------
+# Baustelle Umgehungsstraße
+# --------------------------------------------------------------------------
+
+func _baustelle() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var yellow := K.col(Color(0.92, 0.66, 0.06), 0.45, 0.3)
+	# Bauzaun rundherum (Einfahrt im Westen)
+	_bauzaun(root, Vector2(120, -96), Vector2(184, -96), [Vector2(127, -96), Vector2(140, -96)])
+	_bauzaun(root, Vector2(184, -96), Vector2(184, -150), [])
+	_bauzaun(root, Vector2(184, -150), Vector2(120, -150), [])
+	_bauzaun(root, Vector2(120, -150), Vector2(120, -96), [Vector2(120, -112), Vector2(120, -98)])
+	# Rohbau
+	var concrete := K.tex("rough_concrete", 0.4, Color(0.75, 0.74, 0.72))
+	var b := Vector3(160, 0, -138)
+	K.box(root, b + Vector3(0, 0.15, 0), Vector3(15, 0.3, 11), concrete)
+	for wall: Array in [[Vector3(0, 1.6, -5.3), Vector3(15, 2.9, 0.3)], [Vector3(-7.35, 1.6, 0), Vector3(0.3, 2.9, 11)],
+			[Vector3(7.35, 1.6, 0), Vector3(0.3, 2.9, 11)], [Vector3(-4.5, 1.6, 5.3), Vector3(6, 2.9, 0.3)], [Vector3(5.0, 1.6, 5.3), Vector3(5, 2.9, 0.3)],
+			[Vector3(0, 3.2, 0), Vector3(15, 0.25, 11)], [Vector3(0, 4.6, -5.3), Vector3(15, 2.6, 0.3)], [Vector3(-7.35, 4.6, -1.5), Vector3(0.3, 2.6, 8)]]:
+		K.box(root, b + wall[0], wall[1], concrete)
+	var rebar := K.col(Color(0.35, 0.2, 0.12), 0.7, 0.6)
+	for i in 14:
+		K.box(root, b + Vector3(-6.8 + i * 1.0, 6.4, -5.3), Vector3(0.025, 1.0, 0.025), rebar)
+	_scaffold(root, b + Vector3(0, 0, 6.2), 14.0, 6.0)
+	_obst_rect(Vector2(b.x, b.z), Vector2(7.6, 5.6))
+	# Turmdrehkran
+	_crane(root, Vector3(176, 0, -122), yellow)
+	# Bagger
+	_excavator(root, Vector3(132, 0, -130), 0.6, yellow)
+	# Container der Bauleitung (zwei übereinander)
+	var cont := K.tex("container_side", 0.35, Color(0.75, 0.8, 0.85))
+	for i in 2:
+		K.box(root, Vector3(176, 1.3 + i * 2.62, -104), Vector3(6.0, 2.6, 2.45), cont)
+	K.box(root, Vector3(176, 3.95, -102.6), Vector3(3.2, 0.25, 0.08), K.col(Color(0.95, 0.95, 0.95), 0.6))
+	K.label(root, "BAULEITUNG", Vector3(176, 3.95, -102.55), 70, Color(0.1, 0.2, 0.5))
+	_obst_rect(Vector2(176, -104), Vector2(3.1, 1.35))
+	# Sand- und Kieshaufen
+	_heap(root, Vector3(140, 0, -146), 4.0, 2.2, K.tex("coast_sand_01", 0.5, Color(0.9, 0.82, 0.65)))
+	_heap(root, Vector3(129, 0, -142), 3.0, 1.6, K.tex("gravel_road", 0.6))
+	# Paletten, Rohre, Absperrungen
+	for i in 4:
+		K.box(root, Vector3(147 + i * 1.4, 0.07, -100.5), Vector3(1.2, 0.14, 0.8), K.tex("plywood", 0.8, Color(0.75, 0.62, 0.45)))
+	var pipe := K.col(Color(0.55, 0.35, 0.2), 0.6)
+	for i in 5:
+		var p := K.cyl(root, Vector3(165 + i * 0.0, 0.32 + (i % 2) * 0.55, -148 + i * 0.32 - (i % 2) * 0.16), 0.3, 5.0, pipe, 14)
+		p.rotation.z = PI / 2.0
+	_obst_rect(Vector2(165, -147.4), Vector2(2.6, 1.0))
+	for p: Vector3 in [Vector3(124, 0, -101), Vector3(124, 0, -109)]:
+		K.model(root, "concrete_road_barrier_02", p, 90.0)
+	K.sign_board(root, Vector3(126.5, 0, -94.0), PI, "BAUSTELLE\nBetreten verboten!\nEltern haften für ihre Kinder.\nKinder haften für ihre Eltern.", Vector2(2.2, 1.4), Color(0.95, 0.95, 0.92), Color(0.75, 0.05, 0.05), 46)
+	K.model(root, "wooden_ladder", Vector3(152.7, 0, -132.4), 0.0)
+	K.model(root, "hand_truck", Vector3(170, 0, -110), 30.0)
+	K.model(root, "old_tyre", Vector3(126, 0, -120), 0.0)
+
+
+func _bauzaun(root: Node3D, a: Vector2, b: Vector2, gaps: Array) -> void:
+	var grid := ShaderMaterial.new()
+	grid.shader = load("res://shaders/fence_mesh.gdshader")
+	var metal := K.col(Color(0.7, 0.71, 0.7), 0.4, 0.85)
+	var foot := K.col(Color(0.55, 0.54, 0.5), 0.95)
+	var seg_len := a.distance_to(b)
+	var dir := (b - a) / seg_len
+	var n := int(seg_len / 3.45)
+	var rot := atan2(dir.x, dir.y) - PI / 2.0
+	for i in n:
+		var c := a + dir * (i + 0.5) * 3.45
+		var skip := false
+		if gaps.size() == 2 and c.distance_to(gaps[0]) + c.distance_to(gaps[1]) < (gaps[0] as Vector2).distance_to(gaps[1]) + 1.0:
+			skip = true
+		if skip:
+			continue
+		var panel := Node3D.new()
+		panel.position = Vector3(c.x, 0, c.y)
+		panel.rotation.y = rot
+		root.add_child(panel)
+		K.box(panel, Vector3(0, 1.05, 0), Vector3(3.4, 2.0, 0.03), metal).visible = false
+		var q := QuadMesh.new()
+		q.size = Vector2(3.4, 1.92)
+		q.material = grid
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.position = Vector3(0, 1.06, 0)
+		panel.add_child(mi)
+		for x: float in [-1.7, 1.7]:
+			K.box(panel, Vector3(x, 1.05, 0), Vector3(0.04, 2.0, 0.04), metal)
+			K.box(panel, Vector3(x, 0.08, 0), Vector3(0.22, 0.16, 0.7), foot)
+		K.box(panel, Vector3(0, 2.04, 0), Vector3(3.4, 0.04, 0.04), metal)
+		K.box(panel, Vector3(0, 0.08, 0), Vector3(3.4, 0.04, 0.04), metal)
+		_obst(c, 0.25)
+		_obst(c + dir * 1.15, 0.25)
+		_obst(c - dir * 1.15, 0.25)
+
+
+func _scaffold(root: Node3D, at: Vector3, w: float, h: float) -> void:
+	var tube := K.col(Color(0.62, 0.63, 0.64), 0.35, 0.9)
+	var plank := K.tex("plywood", 0.7, Color(0.7, 0.58, 0.4))
+	var x := -w / 2.0
+	while x <= w / 2.0 + 0.01:
+		for z: float in [-0.35, 0.65]:
+			K.box(root, at + Vector3(x, h / 2.0, z), Vector3(0.05, h, 0.05), tube)
+		x += 2.5
+	for y: float in [2.0, 4.0, 6.0]:
+		if y > h:
+			continue
+		K.box(root, at + Vector3(0, y, 0.15), Vector3(w, 0.05, 0.9), plank)
+		K.box(root, at + Vector3(0, y + 1.0, 0.65), Vector3(w, 0.05, 0.05), tube)
+
+
+func _crane(root: Node3D, at: Vector3, yellow: Material) -> void:
+	var h := 32.0
+	var s := 1.6
+	for cx: float in [-1.0, 1.0]:
+		for cz: float in [-1.0, 1.0]:
+			K.box(root, at + Vector3(cx * s / 2.0, h / 2.0, cz * s / 2.0), Vector3(0.14, h, 0.14), yellow)
+	var y := 0.0
+	while y < h:
+		for side in 4:
+			var a := Node3D.new()
+			a.position = at + Vector3(0, y + 1.0, 0)
+			a.rotation.y = side * PI / 2.0
+			root.add_child(a)
+			var brace := K.box(a, Vector3(0, 0, s / 2.0), Vector3(s * 1.35, 0.06, 0.06), yellow, 0.0, false)
+			brace.rotation.z = 0.9 if side % 2 == 0 else -0.9
+		y += 2.0
+	K.box(root, at + Vector3(0, 0.6, 0), Vector3(4, 1.2, 4), K.tex("rough_concrete", 0.5))
+	# Ausleger und Gegenausleger
+	var jib := Node3D.new()
+	jib.position = at + Vector3(0, h, 0)
+	jib.rotation.y = -0.7
+	root.add_child(jib)
+	K.box(jib, Vector3(14, 0.6, 0), Vector3(30, 1.2, 1.2), yellow).material_override = yellow
+	K.box(jib, Vector3(-6, 0.6, 0), Vector3(12, 1.0, 1.4), yellow)
+	K.box(jib, Vector3(-10, -0.6, 0), Vector3(3, 2.2, 2.2), K.tex("rough_concrete", 0.5))
+	K.box(jib, Vector3(0, 3.5, 0), Vector3(0.5, 6, 0.5), yellow)
+	K.box(jib, Vector3(1.2, -0.8, 1.1), Vector3(2.0, 2.0, 1.6), K.col(Color(0.92, 0.66, 0.06), 0.4))
+	# Seil mit Haken und einem Dixi dran (natürlich)
+	K.box(jib, Vector3(20, -9.0, 0), Vector3(0.04, 18, 0.04), K.col(Color(0.1, 0.1, 0.1), 0.5))
+	K.box(jib, Vector3(20, -18.3, 0), Vector3(0.3, 0.6, 0.3), K.col(Color(0.8, 0.2, 0.1), 0.5))
+	var flying := K.box(jib, Vector3(20, -19.8, 0), Vector3(1.12, 2.2, 1.16), K.col(Color(0.1, 0.29, 0.6), 0.5))
+	flying.rotation.y = 0.4
+	_obst(Vector2(at.x, at.z), 2.4)
+
+
+func _excavator(root: Node3D, at: Vector3, rot: float, yellow: Material) -> void:
+	var e := Node3D.new()
+	e.position = at
+	e.rotation.y = rot
+	root.add_child(e)
+	var dark := K.col(Color(0.12, 0.12, 0.12), 0.8)
+	for s: float in [-1.2, 1.2]:
+		K.box(e, Vector3(s, 0.45, 0), Vector3(0.7, 0.9, 4.2), dark)
+	K.box(e, Vector3(0, 1.15, 0), Vector3(1.4, 0.5, 1.4), dark)
+	K.box(e, Vector3(0, 1.85, 0.4), Vector3(2.6, 1.0, 3.0), yellow)
+	K.box(e, Vector3(-0.6, 2.9, -0.4), Vector3(1.1, 1.3, 1.3), yellow)
+	K.box(e, Vector3(-0.6, 2.95, -0.4), Vector3(1.0, 1.05, 1.32), K.glass())
+	var arm := Node3D.new()
+	arm.position = Vector3(0.4, 2.2, -1.0)
+	arm.rotation.x = 0.55
+	e.add_child(arm)
+	K.box(arm, Vector3(0, 0, -2.4), Vector3(0.45, 0.6, 5.0), yellow)
+	var arm2 := Node3D.new()
+	arm2.position = Vector3(0, 0, -4.8)
+	arm2.rotation.x = -1.6
+	arm.add_child(arm2)
+	K.box(arm2, Vector3(0, 0, -1.6), Vector3(0.35, 0.45, 3.4), yellow)
+	K.box(arm2, Vector3(0, -0.3, -3.4), Vector3(1.0, 0.8, 0.6), dark)
+	_obst(Vector2(at.x, at.z), 2.4)
+
+
+func _heap(root: Node3D, at: Vector3, r: float, h: float, mat: Material) -> void:
+	var c := K.cyl(root, at + Vector3(0, h / 2.0, 0), r, h, mat, 20, 0.3)
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_obst(Vector2(at.x, at.z), r * 0.85)
+
+
+# --------------------------------------------------------------------------
+# Matschrock Open Air
+# --------------------------------------------------------------------------
+
+func _festival() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var truss := K.col(Color(0.75, 0.76, 0.78), 0.3, 0.9)
+	var black := K.col(Color(0.05, 0.05, 0.06), 0.7)
+	var st := Vector3(191, 0, 186)
+	# Bühne: Podest, Traversen, Dach, Boxen, Leinwand
+	K.box(root, st + Vector3(0, 0.8, 0), Vector3(20, 1.6, 12), black)
+	for x: float in [-10.0, 10.0]:
+		for z: float in [-6.0, 6.0]:
+			K.box(root, st + Vector3(x, 6.5, z), Vector3(0.4, 13, 0.4), truss)
+	K.box(root, st + Vector3(0, 13.1, 0), Vector3(21, 0.4, 12.6), truss)
+	var roof := K.box(root, st + Vector3(0, 13.6, 0), Vector3(22, 0.3, 13.5), black)
+	roof.rotation.x = -0.04
+	K.box(root, st + Vector3(0, 7.0, 5.9), Vector3(19.5, 10.8, 0.2), black)
+	var screen_mat := ShaderMaterial.new()
+	screen_mat.shader = load("res://shaders/stage_screen.gdshader")
+	var scr := K.box(root, st + Vector3(0, 7.5, 5.7), Vector3(12, 6, 0.1), screen_mat, 0.0, false)
+	scr.rotation.y = 0.0
+	for x: float in [-12.5, 12.5]:
+		for i in 3:
+			K.box(root, st + Vector3(x, 1.2 + i * 1.25, -4.0), Vector3(1.6, 1.2, 1.4), black)
+	var banner := K.box(root, st + Vector3(0, 12.2, -6.3), Vector3(18, 1.4, 0.1), K.col(Color(0.55, 0.12, 0.08), 0.7))
+	banner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var l := K.label(root, "MATSCHROCK OPEN AIR", st + Vector3(0, 12.2, -6.37), 220, Color(0.98, 0.92, 0.75), PI)
+	l.outline_size = 0
+	# Bühnenlicht
+	for x: float in [-8.0, -3.0, 3.0, 8.0]:
+		var spot := SpotLight3D.new()
+		spot.position = st + Vector3(x, 12.8, -5.5)
+		spot.rotation = Vector3(-0.9, PI, 0)
+		spot.light_color = [Color(1, 0.3, 0.2), Color(0.3, 0.5, 1), Color(1, 0.8, 0.3), Color(0.6, 0.3, 1)][int(x + 8) % 4]
+		spot.light_energy = 6.0
+		spot.spot_range = 30.0
+		spot.spot_angle = 22.0
+		root.add_child(spot)
+	_obst_rect(Vector2(st.x, st.z), Vector2(13.5, 7.0))
+	# Absperrgitter vor der Bühne
+	for i in 12:
+		K.box(root, Vector3(181 + i * 1.8, 0.6, 177.5), Vector3(1.7, 1.2, 0.08), truss)
+	_obst_rect(Vector2(191, 177.5), Vector2(11, 0.3))
+	# Lichttürme / Mischpult
+	K.box(root, Vector3(191, 1.5, 165), Vector3(4, 3, 3), K.col(Color(0.15, 0.15, 0.15), 0.6))
+	K.box(root, Vector3(191, 3.1, 165), Vector3(4.6, 0.2, 3.6), black)
+	_obst_rect(Vector2(191, 165), Vector2(2.3, 1.8))
+	# Bierwagen links und rechts
+	for p: Vector3 in [Vector3(162, 0, 162), Vector3(220, 0, 162)]:
+		_beer_truck(root, p, PI / 2.0 if p.x < 190.0 else -PI / 2.0)
+	# Fahnen
+	var flag_cols := [Color(0.8, 0.1, 0.1), Color(0.1, 0.3, 0.8), Color(0.95, 0.75, 0.1), Color(0.1, 0.6, 0.25), Color(0.95, 0.95, 0.95)]
+	for i in 10:
+		var p := Vector3(168 + i * 4.8, 0, 172 + sin(i) * 1.5)
+		K.box(root, p + Vector3(0, 3.0, 0), Vector3(0.05, 6.0, 0.05), truss)
+		var f := K.box(root, p + Vector3(0.5, 5.4, 0), Vector3(1.0, 0.65, 0.01), K.col(flag_cols[i % flag_cols.size()], 0.8), 0.0, false)
+		f.rotation.y = 0.3 * sin(i * 1.7)
+	# Zeltplatz
+	var tent_cols := [Color(0.2, 0.45, 0.25), Color(0.8, 0.35, 0.1), Color(0.15, 0.3, 0.6), Color(0.7, 0.7, 0.2), Color(0.6, 0.15, 0.15)]
+	for i in 34:
+		var p := Vector3(160 + (i % 9) * 7.0 + _rng.randf_range(-1.5, 1.5), 0, 104 + floorf(i / 9.0) * 6.0 + _rng.randf_range(-1.0, 1.0))
+		var dome := SphereMesh.new()
+		dome.radius = 1.2
+		dome.height = 1.2
+		dome.is_hemisphere = true
+		dome.radial_segments = 10
+		dome.rings = 4
+		var mi := MeshInstance3D.new()
+		mi.mesh = dome
+		mi.material_override = K.col(tent_cols[i % tent_cols.size()], 0.75)
+		mi.position = p
+		mi.scale = Vector3(1.0, 0.9, 1.3)
+		root.add_child(mi)
+		_obst(Vector2(p.x, p.z), 1.3)
+	# Eingang
+	_arch(root, Vector3(170, 0, 146), PI / 2.0, "MATSCHROCK", truss)
+
+
+func _beer_truck(root: Node3D, at: Vector3, rot: float) -> void:
+	var t := Node3D.new()
+	t.position = at
+	t.rotation.y = rot
+	root.add_child(t)
+	K.box(t, Vector3(0, 1.6, 0), Vector3(8, 2.6, 2.5), K.col(Color(0.92, 0.92, 0.9), 0.5))
+	K.box(t, Vector3(0, 1.1, 1.35), Vector3(7.6, 0.08, 0.5), K.tex("plywood", 0.7, Color(0.6, 0.45, 0.3)))
+	var flap := K.box(t, Vector3(0, 3.0, 1.6), Vector3(7.8, 0.06, 1.4), K.col(Color(0.15, 0.35, 0.15), 0.6))
+	flap.rotation.x = 0.35
+	K.box(t, Vector3(0, 2.4, 1.27), Vector3(7.2, 0.5, 0.02), K.col(Color(0.15, 0.35, 0.15), 0.6))
+	K.label(t, "DURCHMARSCH-PILS  ·  0,4 l  5,50 €", Vector3(0, 2.4, 1.29), 90, Color(0.98, 0.9, 0.6))
+	for x: float in [-2.8, 2.8]:
+		for z: float in [-1.0, 1.0]:
+			var w := K.cyl(t, Vector3(x, 0.4, z * 1.15), 0.4, 0.25, K.col(Color(0.08, 0.08, 0.08), 0.8), 14)
+			w.rotation.x = PI / 2.0
+	_obst_rect(Vector2(at.x, at.z), Vector2(1.4, 4.1))
+
+
+func _arch(root: Node3D, at: Vector3, rot: float, text: String, truss: Material) -> void:
+	var a := Node3D.new()
+	a.position = at
+	a.rotation.y = rot
+	root.add_child(a)
+	for x: float in [-4.0, 4.0]:
+		K.box(a, Vector3(x, 2.5, 0), Vector3(0.35, 5.0, 0.35), truss)
+	K.box(a, Vector3(0, 5.0, 0), Vector3(8.4, 0.35, 0.35), truss)
+	K.box(a, Vector3(0, 4.3, 0), Vector3(7.6, 1.0, 0.06), K.col(Color(0.1, 0.08, 0.07), 0.7))
+	for s: float in [1.0, -1.0]:
+		var l := K.label(a, text, Vector3(0, 4.3, s * 0.05), 150, Color(0.95, 0.75, 0.25), 0.0 if s > 0.0 else PI)
+		l.outline_size = 0
+	_obst(Vector2(at.x, at.z) + Vector2(4, 0).rotated(-rot), 0.3)
+	_obst(Vector2(at.x, at.z) - Vector2(4, 0).rotated(-rot), 0.3)
+
+
+# --------------------------------------------------------------------------
+# Stadion an der Kläranlage
+# --------------------------------------------------------------------------
+
+func _stadion() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var c := STADIUM_C
+	var concrete := K.tex("rough_concrete", 0.35, Color(0.78, 0.77, 0.75))
+	# Vorplatz
+	K.box(root, Vector3(-190, 0.0, 136), Vector3(88, 0.06, 26), concrete, 0.0, false)
+	# Spielfeld (68 x 44 m)
+	var pitch := ShaderMaterial.new()
+	pitch.shader = load("res://shaders/pitch.gdshader")
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(72, 48)
+	pm.material = pitch
+	var pmi := MeshInstance3D.new()
+	pmi.mesh = pm
+	pmi.position = c + Vector3(0, 0.05, 0)
+	pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(pmi)
+	# Tribünen: Stufen rundherum (abgerundetes Rechteck), Eingangstunnel im Norden
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 96
+	for k in STAND_STEPS:
+		var r0 := 1.0 + k * STAND_STEP_R
+		var r1 := r0 + STAND_STEP_R
+		var y := 0.6 + k * 0.62
+		for i in segs:
+			var a0 := TAU * i / segs
+			var a1 := TAU * (i + 1) / segs
+			var mid := _stand_pt(TAU * (i + 0.5) / segs, 1.0)
+			if mid.z < 0.0 and absf(mid.x) < 4.0:
+				continue  # Eingang
+			var p00 := _stand_pt(a0, r0) + Vector3(0, y, 0)
+			var p01 := _stand_pt(a1, r0) + Vector3(0, y, 0)
+			var p10 := _stand_pt(a0, r1) + Vector3(0, y, 0)
+			var p11 := _stand_pt(a1, r1) + Vector3(0, y, 0)
+			var down := Vector3(0, -0.62, 0)
+			var inward := -(p00 - Vector3(0, y, 0)).normalized()
+			for q: Array in [[p00, p10, p11, p01, Vector3.UP], [p00 + down, p00, p01, p01 + down, inward]]:
+				for ii: int in [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]:
+					st.set_normal(q[4])
+					st.set_uv(Vector2((q[ii] as Vector3).x + (q[ii] as Vector3).y, (q[ii] as Vector3).z) * 0.2)
+					st.add_vertex(q[ii])
+	st.generate_tangents()
+	var stands := MeshInstance3D.new()
+	stands.mesh = st.commit()
+	stands.material_override = concrete
+	stands.position = c
+	root.add_child(stands)
+	# Sitzreihen: rote und weiße Bänder auf jeder zweiten Stufe
+	var seats := SurfaceTool.new()
+	seats.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in range(1, STAND_STEPS, 1):
+		var r := 1.0 + (k + 0.3) * STAND_STEP_R
+		var y := 0.6 + k * 0.62 + 0.22
+		for i in segs:
+			var mid := _stand_pt(TAU * (i + 0.5) / segs, 1.0)
+			if mid.z < 0.0 and absf(mid.x) < 4.0:
+				continue
+			var a0 := _stand_pt(TAU * i / segs, r) + Vector3(0, y, 0)
+			var a1 := _stand_pt(TAU * (i + 1) / segs, r) + Vector3(0, y, 0)
+			var b0 := _stand_pt(TAU * i / segs, r + STAND_STEP_R * 0.35) + Vector3(0, y, 0)
+			var b1 := _stand_pt(TAU * (i + 1) / segs, r + STAND_STEP_R * 0.35) + Vector3(0, y, 0)
+			var col := Color(0.62, 0.08, 0.08) if (floori(i / 6.0) + floori(k / 3.0)) % 3 != 0 else Color(0.92, 0.92, 0.9)
+			for v: Vector3 in [a0, b0, b1, a0, b1, a1, a0, b1, b0, a0, a1, b1]:
+				seats.set_color(col)
+				seats.set_normal(Vector3.UP)
+				seats.add_vertex(v)
+	var seat_mat := StandardMaterial3D.new()
+	seat_mat.vertex_color_use_as_albedo = true
+	seat_mat.roughness = 0.45
+	var smi := MeshInstance3D.new()
+	smi.mesh = seats.commit()
+	smi.material_override = seat_mat
+	smi.position = c
+	root.add_child(smi)
+	# Außenwand
+	var wall := SurfaceTool.new()
+	wall.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r_out := 1.0 + STAND_STEPS * STAND_STEP_R
+	var top := 0.6 + STAND_STEPS * 0.62 + 1.2
+	for i in segs:
+		var a0 := TAU * i / segs
+		var a1 := TAU * (i + 1) / segs
+		var mid := _stand_pt(TAU * (i + 0.5) / segs, 1.0)
+		var lo := 0.0
+		if mid.z < 0.0 and absf(mid.x) < 4.0:
+			lo = 3.2  # Tunnel-Öffnung
+		var q: Array = [_stand_pt(a0, r_out) + Vector3(0, lo, 0), _stand_pt(a1, r_out) + Vector3(0, lo, 0),
+			_stand_pt(a1, r_out) + Vector3(0, top, 0), _stand_pt(a0, r_out) + Vector3(0, top, 0)]
+		var n := ((q[0] as Vector3) * Vector3(1, 0, 1)).normalized()
+		for ii: int in [0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]:
+			wall.set_normal(n)
+			wall.set_uv(Vector2(float(i) * 2.0, (q[ii] as Vector3).y * 0.3))
+			wall.add_vertex(q[ii])
+	wall.generate_tangents()
+	var wmi := MeshInstance3D.new()
+	wmi.mesh = wall.commit()
+	wmi.material_override = K.tex("rough_concrete", 0.3, Color(0.62, 0.15, 0.13))
+	wmi.position = c
+	root.add_child(wmi)
+	# Tunneldecke
+	var tunnel_z := _stand_pt(-PI / 2.0, 1.0).z
+	var band := STAND_STEPS * STAND_STEP_R * 40.0
+	K.box(root, c + Vector3(0, 3.3, tunnel_z - band / 2.0), Vector3(8.4, 0.4, band + 0.4), concrete)
+	for sx: float in [-1.0, 1.0]:
+		K.box(root, c + Vector3(sx * 4.1, 1.6, tunnel_z - band / 2.0), Vector3(0.3, 3.2, band + 0.4), concrete)
+	# Dach über der Haupttribüne (Süden)
+	var south := _stand_pt(PI / 2.0, r_out).z
+	var roof := K.box(root, c + Vector3(0, top + 2.5, south - 6.0), Vector3(60, 0.3, 14), K.col(Color(0.85, 0.85, 0.85), 0.4, 0.5))
+	roof.rotation.x = 0.1
+	for x: float in [-26.0, 0.0, 26.0]:
+		K.box(root, c + Vector3(x, (top + 2.5) / 2.0, south + 0.4), Vector3(0.6, top + 2.5, 0.6), K.col(Color(0.8, 0.8, 0.8), 0.4, 0.6))
+	# Flutlichtmasten
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var p := c + _stand_pt(atan2(sz * 0.8, sx), r_out + 0.06)
+			K.box(root, p + Vector3(0, 17, 0), Vector3(0.6, 34, 0.6), K.col(Color(0.7, 0.7, 0.72), 0.4, 0.8))
+			var lamp := K.box(root, p + Vector3(0, 34.5, 0), Vector3(5, 2.5, 0.5), K.col(Color(0.95, 0.95, 0.9), 0.3))
+			lamp.rotation.y = atan2(c.x - p.x, c.z - p.z)
+			_obst(Vector2(p.x, p.z), 0.6)
+	# Tore
+	var white := K.col(Color(0.95, 0.95, 0.95), 0.4)
+	for s: float in [-1.0, 1.0]:
+		var g := Vector3(c.x + s * 32.0, 0, c.z)
+		for z: float in [-3.66, 3.66]:
+			K.box(root, g + Vector3(0, 1.22, z), Vector3(0.12, 2.44, 0.12), white)
+		K.box(root, g + Vector3(0, 2.44, 0), Vector3(0.12, 0.12, 7.44), white)
+		K.box(root, g + Vector3(s * 1.0, 1.22, 0), Vector3(0.05, 2.4, 7.4), K.col(Color(0.95, 0.95, 0.95, 1.0), 0.8)).transparency = 0.7
+	# Anzeigetafel
+	K.box(root, c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 1.0), Vector3(12, 4, 0.5), K.col(Color(0.05, 0.05, 0.06), 0.5))
+	var score := K.label(root, "SV UNTERPINKELBACH  3 : 0  FC OBERKACKENHEIM", c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 0.93), 72, Color(1.0, 0.75, 0.2), 0.0)
+	score.shaded = false
+	# Eingang
+	_arch(root, c + Vector3(0, 0, tunnel_z - 15.5), 0.0, "STADION AN DER KLÄRANLAGE", K.col(Color(0.8, 0.8, 0.82), 0.3, 0.8))
+	# Kollision: Ring um das Stadion (Tunnel offen) + Tunnelwände
+	for i in 160:
+		var a := TAU * i / 160.0
+		var o := _stand_pt(a, 1.0 + STAND_STEPS * STAND_STEP_R * 0.5)
+		if o.z < 0.0 and absf(o.x) < 10.5:
+			continue
+		_obst(Vector2(c.x + o.x, c.z + o.z), band * 0.5 + 0.3)
+	for sx: float in [-1.0, 1.0]:
+		_obst_rect(Vector2(c.x + sx * 7.3, c.z + tunnel_z - band / 2.0), Vector2(3.0, band / 2.0 + 0.3))
+	env.ow.grass.rects.append(Rect2(c.x - 60.0, c.z - 44.0, 120.0, 88.0))
+	# Ticketbude
+	K.house(root, Vector3(-214, 0, 140), 0.0, Vector3(4, 2.8, 3), K.tex("rough_concrete", 0.4, Color(0.85, 0.82, 0.75)), K.col(Color(0.3, 0.3, 0.3), 0.6), _rng, false, "Kasse")
+	_obst_rect(Vector2(-214, 140), Vector2(2.2, 1.7))
+	# Megafon vom Stadionsprecher auf dem Anstoßpunkt (Geheimnis!)
+	var mega := K.model(root, "Megaphone_01", c + Vector3(0, 0.06, 0), 30.0, 1.4)
+	if mega != null:
+		_egg(mega, "megaphone", c + Vector3(0, 0.5, 0))
+
+
+## Punkt auf dem Tribünenring (abgerundetes Rechteck, Superellipse n = 4),
+## relativ zur Stadionmitte. r = 1 ist die Innenkante.
+func _stand_pt(a: float, r: float) -> Vector3:
+	var ca := cos(a)
+	var sa := sin(a)
+	var x := signf(ca) * sqrt(absf(ca)) * STAND_RX
+	var z := signf(sa) * sqrt(absf(sa)) * STAND_RZ
+	var base := Vector3(x, 0, z)
+	var grow := (r - 1.0) * 40.0
+	return base + base.normalized() * grow
+
+
+# --------------------------------------------------------------------------
+# Rastplatz Pinkelpause (an der Autobahn)
+# --------------------------------------------------------------------------
+
+func _rastplatz() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var asphalt := K.tex("asphalt_02", 0.22, Color(0.8, 0.8, 0.8))
+	K.box(root, Vector3(312, 0.0, -252), Vector3(56, 0.06, 36), asphalt, 0.0, false)
+	# Parklinien
+	var white := K.col(Color(0.9, 0.9, 0.88), 0.7)
+	for i in 9:
+		K.box(root, Vector3(292 + i * 4.0, 0.04, -240), Vector3(0.12, 0.02, 6.0), white, 0.0, false)
+	for i in 5:
+		K.box(root, Vector3(294 + i * 7.0, 0.04, -258), Vector3(0.15, 0.02, 18.0), white, 0.0, false)
+	# Rasthaus mit WC und Kiosk
+	var wall := K.tex("red_brick", 0.5)
+	K.house(root, Vector3(296, 0, -275), 0.0, Vector3(16, 3.4, 8), wall, K.tex("grey_roof_tiles", 0.5), _rng, false, "Rasthof Pinkelpause · WC 1 €")
+	_obst_rect(Vector2(296, -275), Vector2(8.3, 4.3))
+	# Lkw
+	for i in 4:
+		_truck(root, Vector3(297 + i * 7.0, 0, -258), PI, [Color(0.8, 0.1, 0.1), Color(0.95, 0.95, 0.95), Color(0.15, 0.3, 0.6), Color(0.2, 0.45, 0.2)][i])
+	# geparkte Autos
+	for i in 4:
+		K.model(root, "covered_car", Vector3(294 + i * 8.0, 0, -240), 0.0)
+		_obst_rect(Vector2(294 + i * 8.0, -240), Vector2(1.0, 2.3))
+	# Picknick
+	for p: Vector3 in [Vector3(285, 0, -270), Vector3(289, 0, -282), Vector3(283, 0, -258)]:
+		K.model(root, "wooden_picnic_table", p, _rng.randf_range(0, 90))
+		_obst(Vector2(p.x, p.z), 1.2)
+	K.model(root, "metal_trash_can", Vector3(287, 0, -275), 0.0)
+	# Autobahnschild
+	K.sign_board(root, Vector3(338, 0, -214), -PI / 2.0, "P  WC  Rastplatz Pinkelpause\n500 m", Vector2(3.4, 1.4), Color(0.1, 0.28, 0.62), Color(0.97, 0.97, 0.97), 70)
+	# Verkehr auf der Autobahn
+	for rp: Dictionary in env.ow.terrain.road_paths:
+		if rp["kind"] == "highway":
+			_traffic_path = rp["path"]
+	if _traffic_path.size() > 2:
+		var cols := [Color(0.75, 0.1, 0.1), Color(0.9, 0.9, 0.92), Color(0.1, 0.1, 0.12), Color(0.2, 0.35, 0.7), Color(0.5, 0.5, 0.52), Color(0.85, 0.75, 0.15)]
+		for i in 18:
+			var lane: float = [4.0, 8.0, -4.0, -8.0][i % 4]
+			var car := _car(root, cols[i % cols.size()], i % 7 == 0)
+			_traffic.append([car, lane, _rng.randf() * (_traffic_path.size() - 2), (7.0 if absf(lane) > 5.0 else 9.5) * _rng.randf_range(0.85, 1.15)])
+
+
+func _truck(root: Node3D, at: Vector3, rot: float, c: Color) -> void:
+	var t := Node3D.new()
+	t.position = at
+	t.rotation.y = rot
+	root.add_child(t)
+	K.box(t, Vector3(0, 2.1, -1.5), Vector3(2.5, 3.0, 12.0), K.col(Color(0.9, 0.9, 0.9), 0.5))
+	K.box(t, Vector3(0, 1.8, 5.6), Vector3(2.45, 2.6, 2.2), K.col(c, 0.35, 0.3))
+	K.box(t, Vector3(0, 2.3, 6.71), Vector3(2.2, 1.0, 0.02), K.glass())
+	for z: float in [5.6, -4.0, -5.3, -6.6]:
+		for x: float in [-1.1, 1.1]:
+			var w := K.cyl(t, Vector3(x, 0.5, z), 0.5, 0.35, K.col(Color(0.07, 0.07, 0.07), 0.8), 14)
+			w.rotation.z = PI / 2.0
+	_obst_rect(Vector2(at.x, at.z - 0.5), Vector2(1.3, 7.3))
+
+
+func _car(root: Node3D, c: Color, van: bool) -> Node3D:
+	var n := Node3D.new()
+	root.add_child(n)
+	var car_paint := K.col(c, 0.3, 0.4)
+	var seg_len := 5.4 if van else 4.4
+	K.box(n, Vector3(0, 0.62, 0), Vector3(1.8, 0.7, seg_len), car_paint)
+	K.box(n, Vector3(0, 1.2, -0.2 if not van else 0.2), Vector3(1.6, 0.55 if not van else 1.0, seg_len * (0.5 if not van else 0.85)), car_paint)
+	K.box(n, Vector3(0, 1.22, -0.2 if not van else 0.2), Vector3(1.62, 0.42 if not van else 0.6, seg_len * (0.46 if not van else 0.6)), K.glass())
+	for z: float in [seg_len * 0.32, -seg_len * 0.32]:
+		for x: float in [-0.85, 0.85]:
+			var w := K.cyl(n, Vector3(x, 0.33, z), 0.33, 0.22, K.col(Color(0.06, 0.06, 0.06), 0.8), 12)
+			w.rotation.z = PI / 2.0
+	for x: float in [-0.6, 0.6]:
+		var hl := K.box(n, Vector3(x, 0.72, seg_len / 2.0), Vector3(0.35, 0.12, 0.04), K.col(Color(1, 1, 0.9), 0.2), 0.0, false)
+		var em := StandardMaterial3D.new()
+		em.albedo_color = Color(1, 1, 0.92)
+		em.emission_enabled = true
+		em.emission = Color(1, 0.95, 0.8)
+		em.emission_energy_multiplier = 2.0
+		hl.material_override = em
+		var tl := K.box(n, Vector3(x, 0.75, -seg_len / 2.0), Vector3(0.35, 0.12, 0.04), K.col(Color(0.6, 0.02, 0.02), 0.3), 0.0, false)
+		tl.material_override = K.col(Color(0.7, 0.05, 0.03), 0.3)
+	return n
+
+
+# --------------------------------------------------------------------------
+# Yachthafen mit der "MS Durchmarsch"
+# --------------------------------------------------------------------------
+
+func _hafen() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var concrete := K.tex("rough_concrete", 0.3, Color(0.72, 0.71, 0.69))
+	# Kai: Fläche und Mauer zum Wasser
+	K.box(root, Vector3(-280, 0.0, -279), Vector3(132, 0.08, 38), concrete, 0.0, false)
+	K.box(root, Vector3(-280, -2.4, -298.6), Vector3(132, 5.0, 1.2), concrete)
+	K.box(root, Vector3(-280, 0.1, -297.9), Vector3(132, 0.22, 0.25), K.col(Color(0.85, 0.75, 0.15), 0.5))
+	# Poller und Rettungsringe
+	var dark := K.col(Color(0.12, 0.12, 0.13), 0.5, 0.6)
+	var x := -340.0
+	while x < -220.0:
+		K.cyl(root, Vector3(x, 0.35, -297.2), 0.18, 0.7, dark, 10)
+		K.cyl(root, Vector3(x, 0.74, -297.2), 0.26, 0.08, dark, 10)
+		x += 9.0
+	_obst_rect(Vector2(-280, -298.2), Vector2(66, 0.6))
+	for p: Vector3 in [Vector3(-320, 0, -296), Vector3(-250, 0, -296)]:
+		K.box(root, p + Vector3(0, 0.9, 0), Vector3(0.08, 1.8, 0.08), K.col(Color(0.8, 0.8, 0.8), 0.4, 0.7))
+		K.model(root, "lifebuoy", p + Vector3(0, 1.3, 0.08), 0.0)
+	# Lagerhallen
+	for p: Array in [[Vector3(-330, 0, -258), Color(0.6, 0.65, 0.7)], [Vector3(-232, 0, -258), Color(0.7, 0.55, 0.45)]]:
+		K.house(root, p[0], 0.0, Vector3(20, 6.5, 12), K.tex("corrugated_iron", 0.35, p[1]), K.tex("corrugated_iron", 0.3, Color(0.5, 0.5, 0.52)), _rng)
+		_obst_rect(Vector2(p[0].x, p[0].z), Vector2(10.3, 6.3))
+	K.label(root, "BOOTSHALLE", Vector3(-330, 5.2, -251.9), 110, Color(0.95, 0.95, 0.95))
+	K.label(root, "FISCH & BIER", Vector3(-232, 5.2, -251.9), 110, Color(0.95, 0.95, 0.95))
+	# Steg
+	var planks := K.tex("wood_planks_grey", 0.4, Color(0.75, 0.7, 0.62))
+	K.box(root, Vector3(-226, 0.0, -318), Vector3(3.0, 0.2, 40), planks)
+	for z in range(-334, -298, 4):
+		for sx: float in [-1.4, 1.4]:
+			K.cyl(root, Vector3(-226 + sx, -1.5, float(z)), 0.15, 3.2, K.col(Color(0.3, 0.25, 0.2), 0.9), 8)
+	# Bojen im See
+	for p: Vector3 in [Vector3(-250, -0.9, -345), Vector3(-300, -0.9, -360), Vector3(-350, -0.9, -340)]:
+		K.model(root, "ocean_buoy", p, _rng.randf() * 360.0)
+	# kleine Boote
+	for p: Array in [[Vector3(-232, -0.6, -312), 0.0], [Vector3(-232, -0.6, -322), 0.1], [Vector3(-318, -0.6, -305), 1.55]]:
+		_boat(root, p[0], p[1])
+	# Die Yacht
+	yacht = _yacht(root, Vector3(-280, -0.9, -312))
+	# Leuchtturm an der Hafeneinfahrt
+	var lt := Vector3(-208, 0, -348)
+	K.cyl(root, lt + Vector3(0, 7, 0), 1.6, 14, K.col(Color(0.95, 0.95, 0.95), 0.5), 16, 1.1)
+	for i in 3:
+		K.cyl(root, lt + Vector3(0, 2.5 + i * 4.0, 0), 1.62 - i * 0.16, 1.6, K.col(Color(0.8, 0.1, 0.08), 0.5), 16)
+	K.cyl(root, lt + Vector3(0, 15, 0), 1.0, 2.0, K.glass(), 12)
+	var beacon := OmniLight3D.new()
+	beacon.position = lt + Vector3(0, 15, 0)
+	beacon.light_color = Color(1, 0.9, 0.6)
+	beacon.light_energy = 3.0
+	beacon.omni_range = 12.0
+	root.add_child(beacon)
+
+
+func _boat(root: Node3D, at: Vector3, rot: float) -> void:
+	var b := Node3D.new()
+	b.position = at
+	b.rotation.y = rot
+	root.add_child(b)
+	K.box(b, Vector3(0, 0.3, 0), Vector3(1.8, 0.7, 5.0), K.col(Color(0.92, 0.92, 0.9), 0.4))
+	K.box(b, Vector3(0, 0.67, 0), Vector3(1.9, 0.06, 5.1), K.col(Color(0.15, 0.3, 0.55), 0.4))
+	K.box(b, Vector3(0, 0.9, -0.6), Vector3(1.2, 0.5, 1.2), K.col(Color(0.9, 0.9, 0.9), 0.3))
+
+
+func _yacht(root: Node3D, at: Vector3) -> Node3D:
+	var y := Node3D.new()
+	y.position = at
+	root.add_child(y)
+	# Rumpf: Querschnitte von spitz (Bug, +x) bis breit (Heck)
+	var length := 30.0
+	var rings: Array = []
+	var n := 16
+	for i in n + 1:
+		var t := float(i) / n  # 0 = Heck (-x), 1 = Bug (+x)
+		var xx := -length / 2.0 + t * length
+		var beam := 3.6 * (1.0 - pow(maxf(t - 0.55, 0.0) / 0.45, 1.6))
+		beam = maxf(beam, 0.05)
+		var deck := 2.4 + pow(t, 3.0) * 0.8
+		var keel := -1.3 + pow(maxf(t - 0.6, 0.0), 2.0) * 3.0
+		var ring: Array = []
+		for k in 9:
+			var a := PI * float(k) / 8.0  # von links oben über unten nach rechts oben
+			var z := -cos(a) * beam
+			var yy := lerpf(deck, keel, sin(a) * 0.9 + 0.1 * (1.0 - absf(cos(a))))
+			ring.append(Vector3(xx, yy, z))
+		rings.append(ring)
+	var hull := MeshInstance3D.new()
+	hull.mesh = _hull_mesh(rings, n)
+	hull.material_override = K.col(Color(0.96, 0.96, 0.95), 0.25, 0.1)
+	y.add_child(hull)
+	# Wasserlinie (blauer Streifen) und Name
+	K.box(y, Vector3(-1, 1.65, 0), Vector3(25, 0.25, 7.25), K.col(Color(0.08, 0.2, 0.45), 0.3), 0.0, false)
+	for s: float in [1.0, -1.0]:
+		var l := K.label(y, "MS DURCHMARSCH", Vector3(-6, 2.0, s * 3.62), 200, Color(0.1, 0.18, 0.4), 0.0 if s > 0.0 else PI)
+		l.outline_size = 0
+	# Deck, Aufbauten, Fenster, Flybridge
+	K.box(y, Vector3(-1, 2.45, 0), Vector3(26, 0.1, 6.8), K.tex("wood_planks_grey", 0.5, Color(0.8, 0.62, 0.42)))
+	K.box(y, Vector3(-3, 3.6, 0), Vector3(13, 2.2, 5.2), K.col(Color(0.97, 0.97, 0.96), 0.25))
+	K.box(y, Vector3(-3, 3.7, 0), Vector3(13.05, 0.9, 5.25), K.glass())
+	K.box(y, Vector3(-5, 5.0, 0), Vector3(8, 0.6, 4.6), K.col(Color(0.97, 0.97, 0.96), 0.25))
+	K.box(y, Vector3(-5, 5.4, 0), Vector3(8.2, 0.08, 4.8), K.col(Color(0.85, 0.85, 0.82), 0.3))
+	for s: float in [1.0, -1.0]:
+		K.box(y, Vector3(-1, 3.0, s * 3.3), Vector3(25, 0.05, 0.05), K.col(Color(0.85, 0.85, 0.88), 0.2, 0.9))
+	# Party: Lichterkette und Bierfässer
+	for i in 12:
+		var bulb := OmniLight3D.new()
+		bulb.position = Vector3(-14 + i * 2.2, 5.9, 0)
+		bulb.light_color = [Color(1, 0.4, 0.3), Color(0.4, 0.6, 1), Color(1, 0.85, 0.4)][i % 3]
+		bulb.light_energy = 0.6
+		bulb.omni_range = 3.0
+		y.add_child(bulb)
+	for i in 3:
+		K.cyl(y, Vector3(8 + i * 0.7, 2.95, 1.8), 0.3, 0.9, K.col(Color(0.7, 0.72, 0.75), 0.25, 0.9), 14)
+	K.label(y, "Wer putzt, verliert!", Vector3(-5, 4.65, 2.33), 70, Color(0.6, 0.1, 0.1))
+	brewer_spot = at + Vector3(4.0, 2.5, 0.5)
+	# Gangway zum Kai
+	var plank := K.box(y, Vector3(-2, 2.6, 5.0), Vector3(1.0, 0.08, 4.0), K.tex("wood_planks_grey", 0.5))
+	plank.rotation.x = 0.25
+	_obst_rect(Vector2(at.x, at.z), Vector2(15.5, 3.8))
+	return y
+
+
+func _hull_mesh(rings: Array, n: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		for k in 8:
+			var q: Array = [rings[i][k], rings[i + 1][k], rings[i + 1][k + 1], rings[i][k + 1]]
+			for order: Array in [[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]]:
+				for ii: int in order:
+					st.add_vertex(q[ii])
+	st.generate_normals()
+	return st.commit()
+
+
+# --------------------------------------------------------------------------
+# Wegweiser, gesperrte Orte, Geheimnisse
+# --------------------------------------------------------------------------
+
+func _signposts() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	# [Ort, Text]
+	var posts: Array = [
+		[Vector3(-22, 0, -4), -0.3, "← Marktplatz 0,2 km\n→ Baustelle 0,2 km"],
+		[Vector3(-22, 0, 114), 0.0, "← Stadion 0,2 km\n→ Matschrock 0,2 km\n↓ Autobahn"],
+		[Vector3(-190, 0, -150), 0.6, "↓ Yachthafen 0,2 km"],
+		[Vector3(198, 0, -146), -0.8, "→ Rastplatz Pinkelpause"],
+		[Vector3(-102, 0, -150), 0.0, "↑ Oberkackenheim 3 km\n(Heimat von Klo-König Kalle)"],
+	]
+	for p: Array in posts:
+		K.sign_board(root, p[0], p[1], p[2], Vector2(2.6, 1.0), Color(0.96, 0.96, 0.94), Color(0.05, 0.05, 0.05), 54)
+
+
+func _locked() -> void:
+	for i in world.sites.size():
+		if world.site_unlocked[i]:
+			continue
+		var s: Dictionary = world.sites[i]
+		var sp: Array = s["guest_spawn"]
+		var p := Vector3(float(sp[0]) / 100.0 + 3.0, 0, float(sp[1]) / 100.0 + 2.0)
+		var cost := float(s.get("unlock_cost", 0.0))
+		var txt := "%s\n\n%s\n%s" % [tr(str(s["name"])), tr("SIGN_LOCKED"), Fmt.money(cost)]
+		var board := K.sign_board(self, p, 0.0, txt, Vector2(3.2, 1.8), Color(0.08, 0.2, 0.42), Color(0.97, 0.97, 0.97), 64)
+		_locked_signs[i] = board
+
+
+func _on_site_opened(i: int) -> void:
+	if _locked_signs.has(i):
+		var n: Node3D = _locked_signs[i]
+		n.queue_free()
+		_locked_signs.erase(i)
+
+
+## Geheimnisse draußen in der Welt (Rest sitzt direkt bei den Orten).
+func _secrets() -> void:
+	var root := Node3D.new()
+	add_child(root)
+	var gold := K.col(Color(1.0, 0.78, 0.3), 0.18, 1.0)
+	# Excalibürste: die goldene Klobürste steckt im Stein, oben am Aussichtspunkt
+	var at := _ground(Vector2(-243, 21))
+	var rock := K.model(root, "rock_moss_set_01", at + Vector3(0, -0.2, 0), 30.0, 2.2)
+	if rock == null:
+		K.cyl(root, at + Vector3(0, 0.4, 0), 0.9, 0.8, K.tex("rocky_terrain", 0.6), 7, 0.5)
+	var brush := Node3D.new()
+	brush.position = at + Vector3(0, 0.55, 0)
+	brush.rotation = Vector3(0.18, 0.0, -0.12)
+	root.add_child(brush)
+	K.cyl(brush, Vector3(0, 0.45, 0), 0.025, 0.9, gold, 10)
+	K.cyl(brush, Vector3(0, 0.93, 0), 0.05, 0.08, gold, 10)
+	var head := K.cyl(brush, Vector3(0, 0.02, 0), 0.075, 0.16, gold, 12)
+	head.scale = Vector3(1, 1, 1)
+	var shine := OmniLight3D.new()
+	shine.position = at + Vector3(0, 1.6, 0)
+	shine.light_color = Color(1.0, 0.85, 0.5)
+	shine.light_energy = 1.2
+	shine.omni_range = 4.0
+	root.add_child(shine)
+	var sparkle := CPUParticles3D.new()
+	sparkle.position = at + Vector3(0, 1.0, 0)
+	sparkle.amount = 14
+	sparkle.lifetime = 1.6
+	sparkle.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sparkle.emission_sphere_radius = 0.5
+	sparkle.gravity = Vector3(0, 0.25, 0)
+	sparkle.initial_velocity_max = 0.1
+	var sm := QuadMesh.new()
+	sm.size = Vector2(0.04, 0.04)
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	smat.albedo_color = Color(1.0, 0.9, 0.5)
+	sm.material = smat
+	sparkle.mesh = sm
+	root.add_child(sparkle)
+	K.sign_board(root, at + Vector3(2.2, 0, 1.0), -0.5, "Wer diese Bürste aus dem Stein zieht,\nsoll König aller Klos sein.", Vector2(2.0, 0.8), Color(0.35, 0.25, 0.15), Color(0.95, 0.88, 0.7), 46)
+	_egg(brush, "brush", at + Vector3(0, 1.0, 0))
+	_obst(Vector2(at.x, at.z), 1.1)
+	# Das allererste Dixi der Welt, vergessen im Wald (1972, immer noch besetzt)
+	at = _ground(Vector2(233, 24))
+	var old := Node3D.new()
+	old.position = at
+	old.rotation.y = -2.2
+	root.add_child(old)
+	var olive := K.tex("plastered_wall_02", 0.8, Color(0.42, 0.45, 0.3))
+	K.box(old, Vector3(0, 1.05, 0), Vector3(1.1, 2.1, 1.1), olive)
+	K.box(old, Vector3(0, 2.17, 0), Vector3(1.25, 0.14, 1.25), K.col(Color(0.3, 0.32, 0.22), 0.9))
+	K.box(old, Vector3(0, 1.0, 0.56), Vector3(0.8, 1.85, 0.04), K.col(Color(0.36, 0.38, 0.25), 0.9))
+	K.box(old, Vector3(0.28, 1.4, 0.59), Vector3(0.14, 0.06, 0.03), K.col(Color(0.7, 0.1, 0.05), 0.5))
+	K.label(old, "BESETZT\nseit 1972", Vector3(0, 1.62, 0.585), 36, Color(0.12, 0.1, 0.06))
+	var moss := K.tex("forest_leaves_04", 0.8, Color(0.4, 0.55, 0.25))
+	K.box(old, Vector3(0.1, 2.26, 0.05), Vector3(1.0, 0.05, 0.9), moss)
+	var flies := CPUParticles3D.new()
+	flies.position = Vector3(0, 1.6, 0.4)
+	flies.amount = 10
+	flies.lifetime = 3.0
+	flies.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	flies.emission_sphere_radius = 0.6
+	flies.gravity = Vector3.ZERO
+	flies.initial_velocity_min = 0.5
+	flies.initial_velocity_max = 1.2
+	flies.orbit_velocity_min = 0.4
+	flies.orbit_velocity_max = 0.9
+	var fm := SphereMesh.new()
+	fm.radius = 0.008
+	fm.height = 0.016
+	fm.material = K.col(Color(0.03, 0.03, 0.03), 0.6)
+	flies.mesh = fm
+	old.add_child(flies)
+	_egg(old, "old_dixi", at + Vector3(0, 1.0, 0))
+	_obst(Vector2(at.x, at.z), 0.9)
+	# Flaschenpost am See (Anglerplatz)
+	at = _ground(Vector2(-374, -258))
+	K.model(root, "painted_wooden_bench", at + Vector3(2.2, 0, 0), 180.0)
+	K.sign_board(root, at + Vector3(-1.8, 0, 0.5), 0.4, "Angeln verboten!\n(Hier wird reingepinkelt)", Vector2(1.8, 0.7), Color(0.95, 0.95, 0.92), Color(0.6, 0.05, 0.05), 46)
+	var bottle := Node3D.new()
+	bottle.position = at + Vector3(0, 0.07, 0)
+	bottle.rotation = Vector3(0, 0.7, PI / 2.0)
+	root.add_child(bottle)
+	var bglass := StandardMaterial3D.new()
+	bglass.albedo_color = Color(0.15, 0.4, 0.2, 0.55)
+	bglass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bglass.roughness = 0.05
+	bglass.metallic_specular = 0.9
+	K.cyl(bottle, Vector3(0, 0, 0), 0.07, 0.24, bglass, 12)
+	K.cyl(bottle, Vector3(0, 0.17, 0), 0.025, 0.1, bglass, 10, 0.02)
+	K.cyl(bottle, Vector3(0, 0.0, 0), 0.04, 0.16, K.col(Color(0.9, 0.85, 0.7), 0.9), 8)
+	_egg(bottle, "bottle", at + Vector3(0, 0.3, 0))
+	# Hafenkatze am Ende vom Steg
+	var cat := K.model(root, "concrete_cat_statue", Vector3(-226, 0.1, -337), 160.0, 1.0)
+	if cat != null:
+		_egg(cat, "cat", Vector3(-226, 0.5, -337))
+	# Backstage-Pass hinter der Bühne
+	at = Vector3(183, 0, 195)
+	K.model(root, "outdoor_table_chair_set_01", at, 20.0)
+	var pass_card := K.box(root, at + Vector3(0.1, 0.78, 0.1), Vector3(0.1, 0.005, 0.14), K.col(Color(0.9, 0.1, 0.5), 0.5), 0.3, false)
+	K.label(root, "ALL ACCESS", at + Vector3(0.1, 0.785, 0.1), 14, Color(1, 1, 1)).rotation = Vector3(-PI / 2.0, 0.3, 0)
+	K.sign_board(root, at + Vector3(-2.0, 0, -1.4), 0.3, "BACKSTAGE\nNur für Die Flitzkacke", Vector2(1.8, 0.8), Color(0.08, 0.08, 0.08), Color(0.95, 0.2, 0.5), 48)
+	_egg(pass_card, "backstage", at + Vector3(0, 0.8, 0))
+	_obst(Vector2(at.x, at.z), 1.1)
+
+
+func _ground(p: Vector2) -> Vector3:
+	return Vector3(p.x, env.ow.height_at(p.x, p.y), p.y)
+
+
+## Ein Geheimnis: Wer nah rangeht, findet es (siehe EasterEggs).
+func _egg(node: Node3D, id: String, at: Vector3) -> void:
+	node.set_meta("egg", id)
+	EasterEggs.register(id, at)

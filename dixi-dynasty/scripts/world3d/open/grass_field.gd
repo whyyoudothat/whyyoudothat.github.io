@@ -1,0 +1,159 @@
+class_name GrassField
+extends Node3D
+## Dichtes, im Wind wogendes Gras rund um die Kamera. Kacheln à 12 m werden
+## erzeugt, wenn man näher kommt, und weggeräumt, wenn man weggeht.
+## Kein Gras auf Straßen, Kies, Matsch, im Wasser und unter Dingen.
+
+const TILE := 12.0
+const RADIUS := 30.0
+const SPACING := 0.34
+
+var ow: OpenWorld
+var blockers: Array = []  ## [Vector2 Mitte, Radius] – wird von außen gefüllt
+var rects: Array = []  ## [Rect2] – grasfreie Flächen (Böden, Plätze)
+var _tiles: Dictionary = {}
+var _mesh: ArrayMesh
+var _mat: ShaderMaterial
+
+
+func setup(p_ow: OpenWorld) -> void:
+	ow = p_ow
+	_mat = ShaderMaterial.new()
+	_mat.shader = load("res://shaders/grass.gdshader")
+	_mat.set_shader_parameter("noise", ow.noise_tex)
+	_mat.set_shader_parameter("radius", RADIUS)
+	_mesh = _clump_mesh(14, 0.3, 7)
+	_mesh.surface_set_material(0, _mat)
+
+
+func _process(_delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var c := cam.global_position
+	_mat.set_shader_parameter("cam_pos", c)
+	var need: Dictionary = {}
+	var r := int(ceil(RADIUS / TILE))
+	var ct := Vector2i(int(floor(c.x / TILE)), int(floor(c.z / TILE)))
+	var made := 0
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var k := ct + Vector2i(dx, dz)
+			var center := (Vector2(k) + Vector2(0.5, 0.5)) * TILE
+			if center.distance_to(Vector2(c.x, c.z)) > RADIUS + TILE * 0.75:
+				continue
+			need[k] = true
+			if not _tiles.has(k) and made < 2:
+				_tiles[k] = _make_tile(k)
+				made += 1
+	for k: Vector2i in _tiles.keys():
+		if not need.has(k):
+			var n: Node = _tiles[k]
+			if n != null:
+				n.queue_free()
+			_tiles.erase(k)
+
+
+func _blocked(p: Vector2) -> bool:
+	for b: Array in blockers:
+		if p.distance_squared_to(b[0]) < float(b[1]) * float(b[1]):
+			return true
+	for rc: Rect2 in rects:
+		if rc.has_point(p):
+			return true
+	return false
+
+
+func _make_tile(k: Vector2i) -> Node3D:
+	var origin := Vector2(k) * TILE
+	if absf(origin.x) > WorldLayout.MASK_EXTENT or absf(origin.y) > WorldLayout.MASK_EXTENT:
+		return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(k)
+	var list: Array[Transform3D] = []
+	var steps := int(TILE / SPACING)
+	var local_blockers: Array = []
+	var tile_rect := Rect2(origin - Vector2(2, 2), Vector2(TILE + 4, TILE + 4))
+	for b: Array in blockers:
+		if tile_rect.grow(float(b[1])).has_point(b[0]):
+			local_blockers.append(b)
+	var local_rects: Array = []
+	for rc: Rect2 in rects:
+		if rc.intersects(tile_rect):
+			local_rects.append(rc)
+	for iy in steps:
+		for ix in steps:
+			var p := origin + Vector2((ix + rng.randf()) * SPACING, (iy + rng.randf()) * SPACING)
+			var m := ow.terrain.mask_at(p.x, p.y)
+			var dens := 1.0 - smoothstep(0.15, 0.45, m.g) - smoothstep(0.2, 0.5, m.r) - m.a * 0.55
+			if dens < rng.randf():
+				continue
+			var y := ow.height_at(p.x, p.y)
+			if y < WorldLayout.WATER_Y + 0.25:
+				continue
+			var bad := false
+			for b: Array in local_blockers:
+				if p.distance_squared_to(b[0]) < float(b[1]) * float(b[1]):
+					bad = true
+					break
+			if not bad:
+				for rc: Rect2 in local_rects:
+					if rc.has_point(p):
+						bad = true
+						break
+			if bad:
+				continue
+			var s := rng.randf_range(0.7, 1.2) * (0.7 + 0.3 * dens)
+			var b3 := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.75, 1.25), s))
+			list.append(Transform3D(b3, Vector3(p.x, y - 0.02, p.y)))
+	if list.is_empty():
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _mesh
+	mm.instance_count = list.size()
+	for i in list.size():
+		mm.set_instance_transform(i, list[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+	return mmi
+
+
+## Ein Büschel Grashalme: gebogene, spitz zulaufende Streifen.
+## COLOR.r = Höhe im Halm (für Wind und Farbe), COLOR.g = Zufall je Halm.
+static func _clump_mesh(blades: int, height: float, seed_value: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in blades:
+		var a := rng.randf() * TAU
+		var off := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.14)
+		var dir := Vector3(cos(a + rng.randf_range(-0.6, 0.6)), 0, sin(a + rng.randf_range(-0.6, 0.6)))
+		var face := Vector3(-dir.z, 0, dir.x)
+		var h := height * rng.randf_range(0.45, 1.2)
+		var bend := rng.randf_range(0.1, 0.35)
+		var w := rng.randf_range(0.007, 0.012)
+		var rnd := rng.randf()
+		var segs := 3
+		var prev: Array = []
+		for s in segs + 1:
+			var t := float(s) / segs
+			var center := off + dir * bend * h * t * t + Vector3(0, h * t, 0)
+			var ww := w * (1.0 - t * 0.92)
+			var l := center - face * ww
+			var r := center + face * ww
+			var n := (dir * -0.4 + Vector3.UP * 0.4 + Vector3(-dir.z, 0, dir.x) * 0.0).normalized()
+			n = (n + Vector3.UP).normalized()
+			if s > 0:
+				var q: Array = [prev[0], prev[1], r, l]
+				var ts: Array = [float(s - 1) / segs, float(s - 1) / segs, t, t]
+				for ii: int in [0, 1, 2, 0, 2, 3]:
+					st.set_color(Color(ts[ii], rnd, 0.0))
+					st.set_normal(n)
+					st.set_uv(Vector2(0.0 if ii in [0, 3] else 1.0, 1.0 - float(ts[ii])))
+					st.add_vertex(q[ii])
+			prev = [l, r]
+	return st.commit()

@@ -4,11 +4,11 @@ extends Node3D
 ## Grasbüschel, Bauzaun, Bierzelt, Wimpelketten, Deko und herumstehende Besucher.
 ## Alle Fotos/Modelle sind frei (Poly Haven, CC0) oder selbst erzeugt.
 
-const HDRI := "res://assets/3d/hdri/meadow_2/meadow_2_4k.hdr"
+const HDRI := "res://assets/3d/hdri/kloofendal_48d_partly_cloudy_puresky/kloofendal_48d_partly_cloudy_puresky_4k.hdr"
 const TEX := "res://assets/3d/textures/"
 const MODELS := "res://assets/3d/models/"
 ## Richtung zur Sonne im Himmelsfoto (berechnet aus dem hellsten Punkt).
-const SUN_DIR := Vector3(-0.522, 0.456, 0.721)
+const SUN_DIR := Vector3(-0.377, 0.743, 0.553)
 ## Bereich der Matsch-Maske (x, z, Breite, Tiefe in Metern).
 const MASK_RECT := Rect2(-20, -20, 60, 60)
 const MASK_SIZE := 384
@@ -23,14 +23,33 @@ var _rng := RandomNumberGenerator.new()
 var _tables: Array[Node3D] = []
 ## Echte 3D-Menschen der Kulisse (sitzen, stehen, reden, trinken)
 var crowd: Array[Node3D] = []
+## Die große Landschaft drumherum
+var ow: OpenWorld
+## Die Orte (Dorf, Baustelle, Festival, Stadion, Rastplatz, Hafen)
+var sites3d: Sites3D
+## Raster für schnelle Hindernis-Abfragen (Zelle -> Liste)
+var _ogrid: Dictionary = {}
+var _ogrid_n: int = -1
+const OGRID_CELL := 8.0
 
 
 func setup(p_world: World) -> void:
 	world = p_world
 	_rng.seed = 4711
 	_environment()
+	ow = OpenWorld.new()
+	add_child(ow)
+	ow.prepare(world)
 	_paint_mask()
-	_ground()
+	Sites3D.paint(ow.terrain)
+	var detail := ImageTexture.create_from_image(_mask)
+	ow.finish(detail, MASK_RECT)
+	sites3d = Sites3D.new()
+	add_child(sites3d)
+	sites3d.build(self, world)
+	var ambient := AmbientPeople.new()
+	add_child(ambient)
+	ambient.setup(self)
 	_fence()
 	_tent()
 	_bunting(Vector3(-3.0, 4.2, 2.6), Vector3(17.5, 4.2, 2.6), 0.9)
@@ -39,6 +58,7 @@ func setup(p_world: World) -> void:
 	FestDressing.build(self)
 	_grass()
 	_crowd()
+	_grass_blockers()
 
 
 # --------------------------------------------------------------------------
@@ -67,12 +87,15 @@ func _environment() -> void:
 	environment.glow_intensity = 0.25
 	environment.glow_bloom = 0.03
 	environment.fog_enabled = true
-	environment.fog_density = 0.0035
-	environment.fog_aerial_perspective = 0.9
+	environment.fog_density = 0.0006
+	environment.fog_aerial_perspective = 0.85
 	environment.fog_sky_affect = 0.0
+	environment.fog_light_color = Color(0.72, 0.8, 0.9)
+	environment.fog_height = 0.0
+	environment.fog_height_density = 0.0
 	environment.adjustment_enabled = true
-	environment.adjustment_saturation = 1.06
-	environment.adjustment_contrast = 1.04
+	environment.adjustment_saturation = 1.08
+	environment.adjustment_contrast = 1.08
 	var we := WorldEnvironment.new()
 	we.environment = environment
 	add_child(we)
@@ -81,7 +104,10 @@ func _environment() -> void:
 	sun.light_color = Color(1.0, 0.96, 0.9)
 	sun.shadow_enabled = true
 	sun.shadow_blur = 1.5
-	sun.directional_shadow_max_distance = 45.0
+	sun.directional_shadow_max_distance = 140.0
+	sun.directional_shadow_split_1 = 0.06
+	sun.directional_shadow_split_2 = 0.18
+	sun.directional_shadow_split_3 = 0.45
 	sun.directional_shadow_blend_splits = true
 	add_child(sun)
 	sun.look_at_from_position(Vector3.ZERO, -SUN_DIR, Vector3.UP)
@@ -487,3 +513,42 @@ func _world_aabb(n: Node3D) -> AABB:
 		box = b if first else box.merge(b)
 		first = false
 	return box
+
+
+## Kein Gras unter Zelt, Matten, Dixis und Kram.
+func _grass_blockers() -> void:
+	var g := ow.grass
+	for o: Array in obstacles:
+		g.blockers.append([o[0], float(o[1]) + 0.1])
+	for d in world.dixis:
+		g.blockers.append([d.pos / Space.PX_PER_M + Vector2(0, -0.58), 0.95])
+	g.rects.append(Rect2(-2.1, -14.1, 18.2, 10.0))  # Bierzelt
+	g.rects.append(Rect2(3.7, 3.0, 7.4, 3.0))  # Dixis + Matten
+	g.blockers.append([Vector2(-4.1, 10.2), 2.6])  # Bierstand
+	g.blockers.append([Vector2(21.9, 11.8), 2.6])  # Bratwurststand
+	for t in ow.trees.trunks:
+		obstacles.append(t)
+
+
+## Hindernisse in der Nähe eines Punkts (m), über ein Raster statt alle durchzugehen.
+func obstacles_near(m: Vector2) -> Array:
+	if _ogrid_n != obstacles.size():
+		_build_ogrid()
+	var k := Vector2i(floori(m.x / OGRID_CELL), floori(m.y / OGRID_CELL))
+	return _ogrid.get(k, [])
+
+
+func _build_ogrid() -> void:
+	_ogrid.clear()
+	_ogrid_n = obstacles.size()
+	for o: Array in obstacles:
+		var c: Vector2 = o[0]
+		var r := float(o[1]) + 0.6
+		var a := Vector2i(floori((c.x - r) / OGRID_CELL), floori((c.y - r) / OGRID_CELL))
+		var b := Vector2i(floori((c.x + r) / OGRID_CELL), floori((c.y + r) / OGRID_CELL))
+		for y in range(a.y, b.y + 1):
+			for x in range(a.x, b.x + 1):
+				var k := Vector2i(x, y)
+				if not _ogrid.has(k):
+					_ogrid[k] = []
+				(_ogrid[k] as Array).append(o)

@@ -12,13 +12,24 @@ static func build_all() -> Dictionary:
 		"puke": _puke, "slip": _slip, "lighter": _lighter, "pee": _pee, "fart": _fart,
 		"door": _door, "level_up": _level_up, "goal": _goal, "achievement": _achievement,
 		"deny": _deny, "pop": _pop, "gag": _gag, "tick": _tick, "sparkle": _sparkle,
-		"welcome": _welcome, "whoosh": _whoosh,
+		"welcome": _welcome, "whoosh": _whoosh, "horn": _horn, "thud": _thud,
+		"latch": _latch, "slam": _slam, "plop": _plop, "grunt": _grunt, "flush": _flush,
+		"splash": _splash, "foam": _foam, "stretch": _stretch, "paper": _paper, "burp": _burp,
 	}
 	for id: String in defs:
 		var fn: Callable = defs[id]
 		var buf: PackedFloat32Array = fn.call()
 		out[id] = Synth.to_stream(buf)
 	return out
+
+
+## Endlos-Schleifen (Motor, Fliegen, Festlärm).
+static func build_loops() -> Dictionary:
+	return {
+		"engine": Synth.to_stream(_engine(), true),
+		"flies": Synth.to_stream(_flies(), true),
+		"crowd": Synth.to_stream(_crowd(), true),
+	}
 
 
 static func _click() -> PackedFloat32Array:
@@ -132,3 +143,146 @@ static func _welcome() -> PackedFloat32Array:
 
 static func _whoosh() -> PackedFloat32Array:
 	return Synth.noise(0.22, 0.18, 0.05, 0.4)
+
+
+# --------------------------------------------------------------------------
+# Klo, Transporter, Finale
+# --------------------------------------------------------------------------
+
+## Zweiklang-Hupe eines Kastenwagens.
+static func _horn() -> PackedFloat32Array:
+	var b := Synth.tone(392, 392, 0.55, W.SAW, 0.32, 0.01)
+	Synth.mix(b, Synth.tone(494, 494, 0.55, W.SAW, 0.28, 0.01))
+	return Synth.mix(b, Synth.tone(330, 330, 0.55, W.SOFT_SQUARE, 0.12, 0.01))
+
+
+static func _thud() -> PackedFloat32Array:
+	var b := Synth.tone(90, 40, 0.3, W.SINE, 0.9, 0.002)
+	Synth.mix(b, Synth.noise(0.18, 0.5, 0.25, 0.05))
+	return Synth.mix(b, Synth.noise(0.4, 0.15, 0.6, 0.2), 0.05)
+
+
+## Riegel vom Dixi: „klack".
+static func _latch() -> PackedFloat32Array:
+	var b := Synth.noise(0.03, 0.7, 0.9, 0.6)
+	Synth.mix(b, Synth.tone(1800, 1200, 0.04, W.SINE, 0.25, 0.001), 0.0)
+	return Synth.mix(b, Synth.noise(0.04, 0.5, 0.7, 0.4), 0.06)
+
+
+## Plastiktür knallt zu (hohl, mit Nachschwingen der Kabine).
+static func _slam() -> PackedFloat32Array:
+	var b := Synth.noise(0.05, 0.9, 0.8, 0.3)
+	Synth.mix(b, Synth.tone(140, 95, 0.35, W.SOFT_SQUARE, 0.55, 0.002, 22.0, 0.05))
+	Synth.mix(b, Synth.tone(310, 260, 0.25, W.SINE, 0.25, 0.002), 0.01)
+	return Synth.mix(b, Synth.noise(0.3, 0.12, 0.2, 0.05), 0.04)
+
+
+## Etwas fällt in den Tank. Blubb.
+static func _plop() -> PackedFloat32Array:
+	var b := Synth.tone(520, 160, 0.09, W.SINE, 0.7, 0.002)
+	Synth.mix(b, Synth.tone(260, 520, 0.12, W.SINE, 0.25, 0.005), 0.07)
+	return Synth.mix(b, Synth.noise(0.12, 0.18, 0.3, 0.05), 0.02)
+
+
+## Angestrengtes Stöhnen (gefilterter Sägezahn mit Zittern).
+static func _grunt() -> PackedFloat32Array:
+	var b := Synth.tone(130, 105, 0.9, W.SAW, 0.42, 0.08, 7.0, 0.06)
+	Synth.mix(b, Synth.noise(0.9, 0.08, 0.08, 0.05), 0.0)
+	return Synth.mix(b, Synth.tone(118, 90, 0.5, W.SAW, 0.3, 0.05, 5.0, 0.04), 1.0)
+
+
+## Fußpumpe vom Dixi: pumpen, dann Wasser-Rauschen und Gurgeln.
+static func _flush() -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	for i in 3:
+		Synth.mix(b, Synth.tone(90, 60, 0.12, W.SOFT_SQUARE, 0.25, 0.005), i * 0.28)
+		Synth.mix(b, Synth.noise(0.22, 0.3, 0.35, 0.15), i * 0.28 + 0.05)
+	Synth.mix(b, Synth.noise(1.3, 0.35, 0.25, 0.06, 6.0), 0.85)
+	for i in 6:
+		Synth.mix(b, Synth.tone(300 + i * 40, 140, 0.08, W.SINE, 0.2, 0.003), 1.2 + i * 0.13)
+	return b
+
+
+static func _splash() -> PackedFloat32Array:
+	var b := Synth.noise(0.5, 0.6, 0.6, 0.08)
+	return Synth.mix(b, Synth.tone(200, 80, 0.2, W.SINE, 0.4, 0.002))
+
+
+## Bierschaum-Explosion (Finale).
+static func _foam() -> PackedFloat32Array:
+	var b := Synth.tone(70, 30, 1.2, W.SINE, 0.9, 0.002)
+	Synth.mix(b, Synth.noise(2.5, 0.7, 0.9, 0.05))
+	for i in 30:
+		Synth.mix(b, Synth.tone(randf_range(600, 1600), randf_range(300, 900), 0.06, W.SINE, 0.08, 0.002), 0.3 + randf() * 2.0)
+	return b
+
+
+## Aufblasen (Finale): Ballon-Quietschen nach oben.
+static func _stretch() -> PackedFloat32Array:
+	var b := Synth.tone(180, 900, 2.6, W.SOFT_SQUARE, 0.22, 0.1, 9.0, 0.03)
+	return Synth.mix(b, Synth.noise(2.6, 0.15, 0.2, 0.6))
+
+
+static func _paper() -> PackedFloat32Array:
+	var b := PackedFloat32Array()
+	for i in 5:
+		Synth.mix(b, Synth.noise(0.06, 0.25, 0.9, 0.7), i * 0.09)
+	return b
+
+
+static func _burp() -> PackedFloat32Array:
+	return Synth.tone(95, 70, 0.6, W.SAW, 0.6, 0.02, 24.0, 0.25)
+
+
+## Dieselmotor im Leerlauf (Schleife: ganze Perioden, damit es nicht knackt).
+static func _engine() -> PackedFloat32Array:
+	var n := Synth.RATE  # 1 s
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / Synth.RATE
+		var firing := 30.0  # Zündungen pro Sekunde
+		var ph := fmod(t * firing, 1.0)
+		var pulse := exp(-ph * 9.0)
+		lp += (randf() * 2.0 - 1.0 - lp) * 0.08
+		var v := pulse * 0.6 + sin(TAU * 60.0 * t) * 0.25 + sin(TAU * 120.0 * t) * 0.1 + lp * 0.6
+		buf[i] = v * 0.45
+	return buf
+
+
+## Fliegenschwarm: mehrere surrende Fliegen, die hin und her schwirren.
+static func _flies() -> PackedFloat32Array:
+	var n := Synth.RATE * 3
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	for f in 4:
+		var base := 180.0 + f * 37.0
+		var phase := 0.0
+		var wob := randf() * TAU
+		var amp_ph := randf() * TAU
+		for i in n:
+			var t := float(i) / Synth.RATE
+			# ganze Zahl Schwingungen pro 3 s, damit die Schleife sauber ist
+			var fr := base * (1.0 + 0.08 * sin(TAU * t / 3.0 * (f + 1) + wob))
+			phase = fmod(phase + fr / Synth.RATE, 1.0)
+			var v := (2.0 * phase - 1.0) * 0.5 + sin(TAU * phase * 2.0) * 0.3
+			var amp := 0.5 + 0.5 * sin(TAU * t / 3.0 * (f + 2) + amp_ph)
+			buf[i] += v * amp * 0.09
+	return buf
+
+
+## Festlärm: Stimmengewirr (gefiltertes Rauschen mit Silben-Rhythmus).
+static func _crowd() -> PackedFloat32Array:
+	var n := Synth.RATE * 4
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in n:
+		var t := float(i) / Synth.RATE
+		lp += (randf() * 2.0 - 1.0 - lp) * 0.12
+		lp2 += (lp - lp2) * 0.3
+		var syl := 0.6 + 0.4 * sin(TAU * t * 3.0 / 4.0 * 4.0) * sin(TAU * t * 5.0 / 4.0 * 4.0)
+		buf[i] = lp2 * syl * 0.9
+	return buf
