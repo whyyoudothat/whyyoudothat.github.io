@@ -63,6 +63,9 @@ func setup(p_avatar: String) -> void:
 	_model.add_child(_player)
 	_player.root_node = NodePath("..")
 	_player.add_animation_library("", _library())
+	# Sofort eine Ruhe-Animation, sonst steht die Figur bis zum ersten play() in T-Pose
+	play("idle_neutral_01", 1.0, randf() * 10.0)
+	_player.advance(0.0)
 
 
 ## Animation abspielen, z. B. "idle_neutral_01" (das m_/f_ davor kommt automatisch).

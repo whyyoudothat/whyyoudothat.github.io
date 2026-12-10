@@ -110,7 +110,8 @@ func _spawn(a: Dictionary) -> Dictionary:
 		h.rotation.y = atan2(dir.x, dir.z) + _rng.randf_range(-0.3, 0.3)
 	else:
 		h.rotation.y = _rng.randf() * TAU
-	p["anim_t"] = _rng.randf() * 10.0
+	# Zuschauer und Arbeiter legen gleich los, Spaziergänger stehen erst kurz
+	p["anim_t"] = _rng.randf() * (1.5 if mode in ["crowd", "stands", "work"] else 10.0)
 	p["home"] = Vector2(_rng.randf_range(-9, 9), _rng.randf_range(-6, 6))
 	return p
 
