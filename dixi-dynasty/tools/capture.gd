@@ -162,9 +162,9 @@ func _aim(fps: Node3D) -> void:
 			fps.set("yaw", deg_to_rad(28.0))
 			fps.set("pitch", -0.08)
 		"dirty":
-			p.pos = w.dixis[0].door_pos() + Vector2(40, 230)
-			fps.set("yaw", atan2(0.15, 2.3))
-			fps.set("pitch", 0.12)
+			p.pos = w.dixis[0].door_pos() + Vector2(60, 210)
+			fps.set("yaw", atan2(0.3, 2.1))
+			fps.set("pitch", -0.18)
 		"people":
 			p.pos = Vector2(300, 700)
 			fps.set("yaw", deg_to_rad(150.0))

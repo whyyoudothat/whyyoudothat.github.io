@@ -7,6 +7,8 @@ static var _poop_mat: StandardMaterial3D
 static var _paper_mat: StandardMaterial3D
 static var _smear_tex: ImageTexture
 static var _pee_tex: ImageTexture
+static var _hand_tex: ImageTexture
+static var _shoe_tex: ImageTexture
 
 
 ## Nasses, dunkelbraunes Material mit leichtem Glanz.
@@ -157,6 +159,77 @@ static func smear_texture() -> ImageTexture:
 					img.set_pixel(x, y, Color(col.r, col.g, col.b, maxf(old.a, a)))
 	_smear_tex = ImageTexture.create_from_image(img)
 	return _smear_tex
+
+
+## Brauner Handabdruck (Handfläche plus fünf Finger), leicht verwischt.
+static func hand_texture() -> ImageTexture:
+	if _hand_tex != null:
+		return _hand_tex
+	var size := 96
+	var img := Image.create_empty(size, size, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	# Handfläche
+	_blob(img, Vector2(48, 62), Vector2(19, 17), rng)
+	# Finger: Startpunkt an der Handfläche, Richtung, Länge, Dicke
+	var fingers: Array = [[Vector2(30, 58), Vector2(-0.9, -0.45), 16.0, 5.5],
+			[Vector2(38, 48), Vector2(-0.25, -1.0), 26.0, 5.0],
+			[Vector2(47, 46), Vector2(0.0, -1.0), 29.0, 5.2],
+			[Vector2(56, 47), Vector2(0.2, -1.0), 27.0, 5.0],
+			[Vector2(64, 52), Vector2(0.45, -0.9), 20.0, 4.4]]
+	for f: Array in fingers:
+		var start: Vector2 = f[0]
+		var dir: Vector2 = (f[1] as Vector2).normalized()
+		var length: float = f[2]
+		for s in 9:
+			_blob(img, start + dir * length * float(s) / 8.0, Vector2.ONE * float(f[3]), rng)
+	# Verwischer nach unten (Hand ist abgerutscht)
+	for s in 12:
+		_blob(img, Vector2(44 + s * 0.6, 70 + s * 2.0), Vector2(10, 4) * (1.0 - float(s) / 14.0), rng)
+	_hand_tex = ImageTexture.create_from_image(img)
+	return _hand_tex
+
+
+## Brauner Schuhabdruck: Sohle mit Absatz und Profilrillen.
+static func shoe_texture() -> ImageTexture:
+	if _shoe_tex != null:
+		return _shoe_tex
+	var w := 48
+	var h := 112
+	var img := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for y in h:
+		for x in w:
+			var p := Vector2(x, y)
+			var front := (p - Vector2(24, 34)) / Vector2(20, 32)
+			var heel := (p - Vector2(24, 90)) / Vector2(15, 18)
+			var inside := front.length() < 1.0 or heel.length() < 1.0
+			if not inside:
+				continue
+			var groove := 0.55 + 0.45 * absf(sin(float(y) * 0.9))
+			var a := groove * rng.randf_range(0.55, 0.95)
+			var col := Color(0.24, 0.15, 0.06).lerp(Color(0.34, 0.22, 0.09), rng.randf() * 0.4)
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a * 0.8))
+	_shoe_tex = ImageTexture.create_from_image(img)
+	return _shoe_tex
+
+
+static func _blob(img: Image, c: Vector2, r: Vector2, rng: RandomNumberGenerator) -> void:
+	var size := img.get_size()
+	for y in range(int(c.y - r.y) - 1, int(c.y + r.y) + 2):
+		for x in range(int(c.x - r.x) - 1, int(c.x + r.x) + 2):
+			if x < 0 or y < 0 or x >= size.x or y >= size.y:
+				continue
+			var d := ((Vector2(x, y) - c) / r).length()
+			if d > 1.0:
+				continue
+			var a := (1.0 - d * d * d) * rng.randf_range(0.6, 0.9)
+			var old := img.get_pixel(x, y)
+			var col := Color(0.22, 0.13, 0.05).lerp(Color(0.36, 0.23, 0.09), rng.randf() * 0.35)
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, maxf(old.a, a)))
 
 
 ## Gelbliche Pfütze (Urin) als weiche Textur.

@@ -1,7 +1,7 @@
 shader_type spatial;
 // Kunststoff des Dixis. dirt 0..1 macht ihn nach und nach dreckig, so wie echte
 // Mietklos aussehen: Staub und Schlamm-Spritzer unten, Laufspuren von oben,
-// Griffspuren an der Tür und bei Biohazard braune Kleckse. Das Plastik bleibt blau.
+// Griffspuren an der Tür und bei Biohazard braune Kleckse mit Laufspuren. Das Plastik bleibt blau.
 
 uniform vec4 base_color : source_color = vec4(0.1, 0.29, 0.6, 1.0);
 uniform float roughness = 0.42;
@@ -67,12 +67,17 @@ void fragment() {
 
 	// 4) Griffspuren um Tür-Griff-Höhe und braune Kleckse bei viel Dreck
 	float spots_src = tri(lpos, w, grime_scale, vec2(0.0));
-	float spots = smoothstep(0.42, 0.18, spots_src) * smoothstep(0.45, 1.0, dirt);
-	float hand_zone = smoothstep(0.25, 0.0, abs(lpos.y - 1.05)) * smoothstep(0.55, 0.85, dirt);
-	float hand = smoothstep(0.5, 0.3, spots_src) * hand_zone;
-	float brown = clamp(spots * 0.9 + hand * 0.8, 0.0, 1.0);
-	col = mix(col, vec3(0.2, 0.12, 0.05), brown * 0.8);
-	rough = mix(rough, 0.35, brown * 0.6); // feucht glänzend
+	float spots = smoothstep(0.45, 0.18, spots_src) * smoothstep(0.4, 0.75, dirt);
+	float hand_zone = smoothstep(0.3, 0.0, abs(lpos.y - 1.05)) * smoothstep(0.5, 0.75, dirt);
+	float hand = smoothstep(0.52, 0.3, spots_src) * hand_zone;
+	// 5) Braune Laufspuren: von den Klecksen tropft es nach unten (ab Biohazard)
+	float run_col = vnoise(vec2(along * 14.0, 0.5));
+	float run_len = vnoise(vec2(along * 5.0, 7.0));
+	float runs = smoothstep(0.72, 0.86, run_col) * smoothstep(run_len * 0.9, run_len * 0.9 + 0.25, 1.0 - h)
+			* smoothstep(0.05, 0.25, h) * smoothstep(0.62, 0.9, dirt);
+	float brown = clamp(spots * 0.95 + hand * 0.85 + runs * 0.8, 0.0, 1.0);
+	col = mix(col, vec3(0.19, 0.11, 0.04), brown * 0.85);
+	rough = mix(rough, 0.3, brown * 0.7); // feucht glänzend
 
 	ALBEDO = col;
 	ROUGHNESS = rough;

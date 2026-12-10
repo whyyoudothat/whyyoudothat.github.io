@@ -65,8 +65,8 @@ func _spawn(a: Dictionary) -> Dictionary:
 	var h := Human3D.new()
 	add_child(h)
 	h.setup(pool[_rng.randi() % pool.size()])
-	var p := {"node": h, "target": _random_point(a), "wait": _rng.randf_range(0.0, 4.0), "speed": _rng.randf_range(1.0, 1.4)}
 	var start := _random_point(a)
+	var p := {"node": h, "target": _random_point(a, start), "wait": _rng.randf_range(0.0, 4.0), "speed": _rng.randf_range(1.0, 1.4)}
 	if mode == "stands":
 		# Sitzreihen der Südtribüne: Stufen steigen nach Süden an
 		var k := _rng.randi_range(1, 9)
@@ -87,18 +87,33 @@ func _spawn(a: Dictionary) -> Dictionary:
 	return p
 
 
-func _random_point(a: Dictionary) -> Vector2:
+## Freier Punkt im Gebiet. Mit from: nur Ziele, zu denen der gerade Weg frei ist
+## (sonst laufen Leute durch Brunnen, Buden und Hauswände).
+func _random_point(a: Dictionary, from: Vector2 = Vector2.INF) -> Vector2:
 	var r: Rect2 = a["rect"]
-	for i in 12:
+	for i in 16:
 		var q := r.position + Vector2(_rng.randf() * r.size.x, _rng.randf() * r.size.y)
-		var free := true
-		for o: Array in env.obstacles_near(q):
-			if q.distance_to(o[0]) < float(o[1]) + 0.8:
-				free = false
-				break
-		if free:
-			return q
-	return r.get_center()
+		if not _free(q):
+			continue
+		if from != Vector2.INF and not _path_free(from, q):
+			continue
+		return q
+	return from if from != Vector2.INF else r.get_center()
+
+
+func _free(q: Vector2) -> bool:
+	for o: Array in env.obstacles_near(q):
+		if q.distance_to(o[0]) < float(o[1]) + 0.8:
+			return false
+	return true
+
+
+func _path_free(from: Vector2, to: Vector2) -> bool:
+	var n := ceili(from.distance_to(to) / 1.0)
+	for i in range(1, n):
+		if not _free(from.lerp(to, float(i) / float(n))):
+			return false
+	return true
 
 
 func _ground(q: Vector2) -> float:
@@ -130,7 +145,7 @@ func _update(a: Dictionary, p: Dictionary, delta: float) -> void:
 					p["anim_t"] = 6.0
 					h.play(["idle_neutral_01", "idle_look_around_01", "gestic_talk_neutral_01", "idle_neutral_02"][_rng.randi() % 4], 1.0, _rng.randf() * 3.0)
 				if float(p["wait"]) <= 0.0:
-					p["target"] = _random_point(a)
+					p["target"] = _random_point(a, pos)
 			elif to.length() < 0.3:
 				p["wait"] = _rng.randf_range(2.0, 9.0)
 				p["anim_t"] = 0.0

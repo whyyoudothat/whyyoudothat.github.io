@@ -51,3 +51,19 @@ ca. 9 €/s.
 - **Zu wenig Dreck:** `guests.interval` senken oder `dirt.per_use` erhöhen.
 - **Zu viel Kotzen:** `stages[].stench` senken oder `stench.drain_per_sec`
   erhöhen.
+
+## Gebiete (offene Welt)
+
+| Gebiet | Freischalten | Geld-Faktor | 1. neues Dixi | erreicht nach (Simulation) |
+|---|---|---|---|---|
+| Festwiese | – | ×1 | 90 € | Start |
+| Dorfplatz | 1 500 € | ×4 | 450 € | ~16 min |
+| Baustelle | 15 000 € | ×15 | 4 500 € | ~35 min |
+| Festival | 150 000 € | ×60 | 45 000 € | ~51 min |
+| Stadion | 1,5 Mio. € | ×250 | 450 000 € | ~1 h 19 min |
+| Rastplatz | 10 Mio. € | ×1 000 | 3 Mio. € | ~1 h 56 min |
+| Yachthafen | 80 Mio. € | ×4 000 | 24 Mio. € | ~2 h 31 min |
+| Bierkanone (Finale) | 900 Mio. € | – | – | ~3 h 07 min |
+
+Jedes weitere Dixi in einem Gebiet kostet `dixi_base_cost × dixi_growth^n`.
+Prüfen: `godot --headless -s res://tools/balance_sim.gd -- --minutes=260 --runs=1`

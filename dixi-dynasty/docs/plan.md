@@ -105,16 +105,42 @@ docs/          plan, balancing, fehlende_assets
 | Einstellungen | Musik, Effekte, Vollbild, Sprache (EN/DE) |
 | Technik | Speichern mit Backup, Offline-Einnahmen, Balance-Simulation, automatische Tests |
 
-## Nächste Phasen (noch nicht gebaut)
-2. **Baustellen:** Vermietung (passives Einkommen pro Dixi), mehr
-   Mitarbeiter, Hochdruckreiniger, Baumarkt-Atemschutz.
-3. **Stadtfest:** Saugwagen, Militär-Gasmaske, Teams.
-4. **Festival:** riesige Dixi-Reihen, Astronautenhelm.
-5. **Biogas:** Dreck wird zu Geld, volle Automatisierung → Yacht-Ende mit
-   Abspann. Danach geht das Spiel weiter.
+## Offene Welt „Unterpinkelbach" (gebaut)
+- **Story „Durchmarsch-Pils"** (`data/story.json`): Meldungen als Titelseite
+  des „Unterpinkelbacher Anzeigers" (`scripts/ui/story_paper.gd`). Kein
+  Level-System: man kauft Gebiete und Dixis im Shop (Reiter „Welt").
+- **7 Gebiete** (`data/locations.json`): Festwiese (Start, 3 Dixis),
+  Dorfplatz, Baustelle, Festival „Matschrock", Stadion an der Kläranlage,
+  Rastplatz „Pinkelpause" an der Autobahn, Yachthafen. Jedes Gebiet hat eigene
+  Dixi-Plätze, Gäste und Mitarbeiter-Plätze. Werte in `docs/balancing.md`.
+- **Finale:** Bierkanone kaufen → im Hafen an der Kanone F drücken →
+  Zeitlupe: Braumeister Hopfinger trinkt sein eigenes Pils, bläht sich auf und
+  platzt zu Bierschaum. Danach läuft das Spiel weiter. Laut Simulation nach
+  gut 3 Stunden erreichbar.
+- **Gelände:** Höhenkarte 2,5 × 2,5 km (4-m-Raster) + Bodenmaske (1-m-Raster)
+  werden beim Start berechnet (`terrain_data.gd`, ca. 2 s). Die Grafikkarte
+  verschiebt flache Gitter nach der Höhenkarte (`terrain.gdshader`). Böden:
+  Gras (2 Fotos gemischt), Waldboden, Äcker (gepflügt, junges Getreide,
+  Weizen, Raps), Schotter, Matsch, Uferstreifen.
+- **Bäume:** eigener Generator (Linde, Eiche, Birke, Fichte), ~66 000 Bäume,
+  nah echtes 3D, mittel vereinfacht, weit weg als Bild (Impostor).
+- **Gras:** echte Halme in 12-m-Kacheln um den Spieler, wiegen im Wind.
+- **Straßen:** Asphalt mit Markierungen, Autobahn mit Leitplanken und Verkehr.
+- **Transporter „Scheiß-Manfred":** fährt auf dem Gelände, prallt ab, zählt
+  gefahrene Meter (Erfolg „Asphalt-Cowboy"), Tuning-Upgrade, Plüschwürfel.
+- **Geheimnisse** (`easter_eggs.gd`): Gummiente im Brunnen, Gartenzwerg,
+  Excalibürste, das erste Dixi von 1972, Flaschenpost, Stadion-Megafon,
+  Hafenkatze, Backstage-Pass. Gefunden = nah rangehen.
+- **Leben:** Dorfbewohner, Festival-Fans, Bauarbeiter, Zuschauer, Leute am
+  Hafen und Rastplatz (`ambient_people.gd`), Klopapierrollen im Wind.
+- **Geräusche** (alle selbst erzeugt, `sfx_library.gd`): Tür knallt, Riegel,
+  Stöhnen, Plumps, Pinkeln, Klopapier, Rülpser, Spülpumpe, Fliegensummen
+  (als 3D-Klang an den Dixis), Festlärm, Motor, Hupe, Bierschaum.
 
-Werkzeug- und Masken-Stufen für diese Phasen stehen schon in `data/`
-(`phase`-Feld) und werden im Shop als "Gesperrt" angezeigt.
+## Ideen für später
+- Echte Geräusch-Aufnahmen (CC0, z. B. aus FSD50K) statt Synthesizer.
+- Tag/Nacht, Regen, Gewitter (Dixi kippt um).
+- Mehr Gebiete hinter den Bergen.
 
 ## Später
 - **GodotSteam:** Achievements über `Events`. Cloud-Saves über die Pfade im

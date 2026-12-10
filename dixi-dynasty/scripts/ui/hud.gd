@@ -12,6 +12,8 @@ var world: World
 var _to_screen: Callable
 ## Shop ist ein Menü, das man mit Tab öffnet (Maus wird dann frei).
 var shop_open: bool = false
+## Beim Fahren im Transporter: Werkzeugleiste und Lauf-Tipps ausblenden.
+var driving: bool = false
 var shop: ShopPanel
 var _money_panel: PanelContainer
 var _money_label: Label
@@ -140,7 +142,8 @@ func _process(delta: float) -> void:
 
 
 func _update_hint() -> void:
-	var t := HintLogic.hint_for(world)
+	_actions.visible = not driving
+	var t := "" if driving else HintLogic.hint_for(world)
 	if t != _hint_text:
 		_hint_text = t
 		_hint.text = tr(t) if t != "" else ""

@@ -57,6 +57,7 @@ func build(p_env: FestivalEnv, p_world: World) -> void:
 	_signposts()
 	_secrets()
 	_locked()
+	_optimize(self)
 	world.site_opened.connect(_on_site_opened)
 
 
@@ -1132,6 +1133,29 @@ func _secrets() -> void:
 
 func _ground(p: Vector2) -> Vector3:
 	return Vector3(p.x, env.ow.height_at(p.x, p.y), p.y)
+
+
+## Sichtweite nach Größe: Kleinkram verschwindet früh, Gebäude bleiben lange sichtbar.
+## Kleine Teile werfen keine Schatten (spart viel Zeichenarbeit).
+func _optimize(n: Node) -> void:
+	for c in n.get_children():
+		if c is Light3D:
+			var l := c as Light3D
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 90.0
+			l.distance_fade_length = 20.0
+		elif c is Label3D:
+			(c as Label3D).visibility_range_end = 90.0
+		elif c is MeshInstance3D:
+			var mi := c as MeshInstance3D
+			if mi.mesh != null:
+				var sz := mi.mesh.get_aabb().size * mi.scale
+				var big := maxf(sz.x, maxf(sz.y, sz.z))
+				mi.visibility_range_end = 140.0 if big < 0.6 else (380.0 if big < 4.0 else 0.0)
+				mi.visibility_range_end_margin = 10.0
+				if big < 0.35:
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_optimize(c)
 
 
 ## Ein Geheimnis: Wer nah rangeht, findet es (siehe EasterEggs).

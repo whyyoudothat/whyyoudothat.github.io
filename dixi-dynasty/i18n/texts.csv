@@ -176,7 +176,7 @@ HUD_CLICK_TO_PLAY,Click to play,Klicken zum Weiterspielen
 SITE_FESTWIESE,Village Fair Meadow,Festwiese
 SITE_FESTWIESE_DESC,"Where it all started: three porta-potties, one brush, you.","Hier fing alles an: drei Dixis, eine Bürste, du."
 SITE_DORF,Market Square,Marktplatz Unterpinkelbach
-SITE_DORF_DESC,The fair spills into the village. The fountain was 'misused'. The mayor orders porta-potties.,Die Kirmes zieht ins Dorf. Der Brunnen wurde 'zweckentfremdet'. Der Bürgermeister bestellt Dixis.
+SITE_DORF_DESC,The fair spills into the village. The fountain was 'misused'. The mayor orders porta-potties.,Die Kirmes zieht ins Dorf. Der Brunnen wurde „zweckentfremdet“. Der Bürgermeister bestellt Dixis.
 SITE_BAUSTELLE,Bypass Construction Site,Baustelle Umgehungsstraße
 SITE_BAUSTELLE_DESC,Builders drink Durchmarsch Pils at lunch. Progress: slow. Porta-potty demand: huge.,Die Bauarbeiter trinken Durchmarsch-Pils zur Brotzeit. Baufortschritt: langsam. Dixi-Bedarf: riesig.
 SITE_FESTIVAL,Mud Rock Open Air,Matschrock Open Air
@@ -198,7 +198,7 @@ GOAL_CLEANS_40,Clean %s porta-potties,Putze %s Dixis
 GOAL_SITE_DORF,Unlock the Market Square,Schalte den Marktplatz frei
 HINT_SITE_DORF,Shop > World. The fair moves into the village!,Shop > Welt. Die Kirmes zieht ins Dorf!
 GOAL_DRIVE,Drive your van,Fahr mit deinem Transporter
-HINT_DRIVE,Walk to the 'Scheiß-Manfred' van and press E. Drive to the Market Square.,Lauf zum Transporter 'Scheiß-Manfred' und drück E. Fahr zum Marktplatz.
+HINT_DRIVE,Walk to the 'Scheiß-Manfred' van and press F. Drive to the Market Square.,Lauf zum Transporter „Scheiß-Manfred“ und drück F. Fahr zum Marktplatz.
 GOAL_WORKERS_3,Employ 3 people,Beschäftige 3 Leute
 HINT_WORKERS_3,Shop > Team hires for the area you're standing in.,"Shop > Team stellt für das Gebiet ein, in dem du gerade stehst."
 GOAL_DIXIS_10,Own 10 porta-potties,Besitze 10 Dixis
@@ -231,11 +231,11 @@ HINT_SITE_HAFEN,That's where the brewer hides. Shop > World.,Dort versteckt sich
 GOAL_CANNON,Buy the Beer Cannon,Kaufe die Bierkanone
 HINT_CANNON,Shop > Upgrades. Time for justice.,Shop > Upgrades. Zeit für Gerechtigkeit.
 GOAL_FINALE,Confront the brewer on his yacht,Stell den Braumeister auf seiner Yacht
-HINT_FINALE,Go to the yacht at the marina and press E in front of Hopfinger.,Geh zur Yacht im Hafen und drück E vor Hopfinger.
+HINT_FINALE,Go to the yacht at the marina and press F in front of Hopfinger.,Geh zur Yacht im Hafen und drück F vor Hopfinger.
 GOAL_ALL_DIXIS,Own 70 porta-potties,Besitze 70 Dixis
 HINT_ALL_DIXIS,You won. But a true Dixi King never stops.,Du hast gewonnen. Aber ein echter Dixi-König hört nie auf.
 UPG_FLYER,Durchmarsch Flyers,Durchmarsch-Flyer
-UPG_FLYER_DESC,+30% guests per level. 'Tastes like more!',+30 % Gäste pro Stufe. 'Schmeckt nach mehr!'
+UPG_FLYER_DESC,+30% guests per level. 'Tastes like more!',+30 % Gäste pro Stufe. „Schmeckt nach mehr!“
 UPG_TPABO,Toilet Paper Subscription,Klopapier-Abo
 UPG_TPABO_DESC,Soft 4-ply paper. Guests tip more.,Weiches 4-lagiges Papier. Gäste geben mehr Trinkgeld.
 UPG_VAN,Van Tuning,Transporter-Tuning
@@ -245,29 +245,29 @@ UPG_GOLDBRUSH_DESC,+30% money per level. Pure luxury.,+30 % Geld pro Stufe. Pure
 UPG_BEANBAN,Bean Ban,Bohnen-Verbot
 UPG_BEANBAN_DESC,No more chili at the stalls. -15% stench.,Kein Chili mehr an den Ständen. -15 % Gestank.
 UPG_INFLUENCER,Toilet Influencer,Klo-Influencerin
-UPG_INFLUENCER_DESC,"'OMG, the cleanest porta-potty ever!' More guests, more money.","'OMG, das sauberste Dixi ever!' Mehr Gäste, mehr Geld."
+UPG_INFLUENCER_DESC,"'OMG, the cleanest porta-potty ever!' More guests, more money.","„OMG, das sauberste Dixi ever!“ Mehr Gäste, mehr Geld."
 UPG_CANNON,Beer Cannon,Bierkanone
 UPG_CANNON_DESC,A pressure washer hooked to a keg of Durchmarsch Pils. For the brewer. Only for the brewer.,Ein Hochdruckreiniger am Fass Durchmarsch-Pils. Für den Braumeister. Nur für den Braumeister.
 STORY_HEADER,UNTERPINKELBACH GAZETTE,UNTERPINKELBACHER ANZEIGER
 STORY_OK,Let's go!,Los geht's!
-STORY_INTRO_TITLE,Brewery launches 'Durchmarsch Pils',Brauerei stellt 'Durchmarsch-Pils' vor
-STORY_INTRO_TEXT,Head brewer Hubert Hopfinger: 'It goes right through you!' He wasn't joking. Half the village fair is queuing for the porta-potties – and you are the only cleaner in town. Grab the brush.,Braumeister Hubert Hopfinger: 'Geht durch wie nix!' Er hat nicht gelogen. Das halbe Dorffest steht vor den Dixis an – und du bist der einzige Klo-Putzer im Ort. Schnapp dir die Bürste.
-STORY_RUMOR_TITLE,Doctor warns: 'Drink only within toilet range',Dorfarzt warnt: 'Nur in Klo-Reichweite trinken'
+STORY_INTRO_TITLE,Brewery launches 'Durchmarsch Pils',Brauerei stellt „Durchmarsch-Pils“ vor
+STORY_INTRO_TEXT,Head brewer Hubert Hopfinger: 'It goes right through you!' He wasn't joking. Half the village fair is queuing for the porta-potties – and you are the only cleaner in town. Grab the brush.,Braumeister Hubert Hopfinger: „Geht durch wie nix!“ Er hat nicht gelogen. Das halbe Dorffest steht vor den Dixis an – und du bist der einzige Klo-Putzer im Ort. Schnapp dir die Bürste.
+STORY_RUMOR_TITLE,Doctor warns: 'Drink only within toilet range',Dorfarzt warnt: „Nur in Klo-Reichweite trinken“
 STORY_RUMOR_TEXT,Durchmarsch Pils works faster than expected. Sales are exploding anyway. The fair wants more porta-potties – order them in the shop (World).,Durchmarsch-Pils wirkt schneller als gedacht. Der Absatz explodiert trotzdem. Das Fest will mehr Dixis – bestell sie im Shop (Welt).
-STORY_DORF_TITLE,Fountain 'misused' – mayor orders porta-potties,Brunnen 'zweckentfremdet' – Bürgermeister bestellt Dixis
-STORY_DORF_TEXT,The fair has spread to the market square. Your van 'Scheiß-Manfred' is parked at the meadow – press E to get in. Hire staff for each area.,Die Kirmes hat sich bis zum Marktplatz ausgebreitet. Dein Transporter 'Scheiß-Manfred' steht an der Festwiese – mit E einsteigen. Stell für jedes Gebiet Leute ein.
-STORY_BAUSTELLE_TITLE,Bypass delayed: 'toilet-related breaks',Umgehungsstraße verzögert sich: 'toilettenbedingte Pausen'
-STORY_BAUSTELLE_TEXT,"The builders switched to Durchmarsch Pils at lunch. The foreman: 'Productivity is down, but morale is up.'","Die Bauarbeiter trinken jetzt Durchmarsch-Pils zur Brotzeit. Der Polier: 'Die Leistung ist im Keller, die Stimmung super.'"
-STORY_FESTIVAL_TITLE,Mud Rock: headliner 'Die Flitzkacke' confirmed,Matschrock: Headliner 'Die Flitzkacke' bestätigt
-STORY_FESTIVAL_TEXT,"40,000 fans, beer by Hopfinger. The organizer: 'We need every porta-potty in the country.' That means you.","40.000 Fans, Bier von Hopfinger. Der Veranstalter: 'Wir brauchen jedes Dixi des Landes.' Also dich."
-STORY_KALLE_TITLE,Rival speaks: 'He cleans too thoroughly!',Konkurrenz meckert: 'Der putzt zu gründlich!'
-STORY_KALLE_TEXT,'Klo-König' Kalle from Oberkackenheim: 'Clean toilets are bad for business.' Rumor has it he gets his beer straight from Hopfinger...,"'Klo-König' Kalle aus Oberkackenheim: 'Saubere Klos sind geschäftsschädigend.' Man munkelt, er bekommt sein Bier direkt von Hopfinger ..."
+STORY_DORF_TITLE,Fountain 'misused' – mayor orders porta-potties,Brunnen „zweckentfremdet“ – Bürgermeister bestellt Dixis
+STORY_DORF_TEXT,The fair has spread to the market square. Your van 'Scheiß-Manfred' is parked at the meadow – press F to get in. Hire staff for each area.,Die Kirmes hat sich bis zum Marktplatz ausgebreitet. Dein Transporter „Scheiß-Manfred“ steht an der Festwiese – mit F einsteigen. Stell für jedes Gebiet Leute ein.
+STORY_BAUSTELLE_TITLE,Bypass delayed: 'toilet-related breaks',Umgehungsstraße verzögert sich: „toilettenbedingte Pausen“
+STORY_BAUSTELLE_TEXT,"The builders switched to Durchmarsch Pils at lunch. The foreman: 'Productivity is down, but morale is up.'","Die Bauarbeiter trinken jetzt Durchmarsch-Pils zur Brotzeit. Der Polier: „Die Leistung ist im Keller, die Stimmung super.“"
+STORY_FESTIVAL_TITLE,Mud Rock: headliner 'Die Flitzkacke' confirmed,Matschrock: Headliner „Die Flitzkacke“ bestätigt
+STORY_FESTIVAL_TEXT,"40,000 fans, beer by Hopfinger. The organizer: 'We need every porta-potty in the country.' That means you.","40.000 Fans, Bier von Hopfinger. Der Veranstalter: „Wir brauchen jedes Dixi des Landes.“ Also dich."
+STORY_KALLE_TITLE,Rival speaks: 'He cleans too thoroughly!',Konkurrenz meckert: „Der putzt zu gründlich!“
+STORY_KALLE_TEXT,'Klo-König' Kalle from Oberkackenheim: 'Clean toilets are bad for business.' Rumor has it he gets his beer straight from Hopfinger...,"„Klo-König“ Kalle aus Oberkackenheim: „Saubere Klos sind geschäftsschädigend.“ Man munkelt, er bekommt sein Bier direkt von Hopfinger ..."
 STORY_STADION_TITLE,Derby: half-time lasts 45 minutes,Derby: Halbzeit dauert 45 Minuten
 STORY_STADION_TEXT,The stadium only serves Durchmarsch Pils. The referee had to go too. Nobody saw the goal.,Im Stadion gibt's nur noch Durchmarsch-Pils. Der Schiri musste auch mal. Das Tor hat keiner gesehen.
 STORY_RASTPLATZ_TITLE,Record traffic jam – in front of the toilets,Rekordstau – vor den Toiletten
 STORY_RASTPLATZ_TEXT,Durchmarsch Pils is now sold at gas stations. Truckers wait in line. Some have been waiting since Tuesday.,Durchmarsch-Pils gibt's jetzt an Tankstellen. Die Trucker stehen Schlange. Manche seit Dienstag.
 STORY_HAFEN_TITLE,Brewer celebrates billions on his yacht,Braumeister feiert Milliardengewinn auf seiner Yacht
-STORY_HAFEN_TEXT,"Hubert Hopfinger laughs from the deck of the 'MS Durchmarsch': 'Whoever cleans, loses!' Time to show him. Save up for the Beer Cannon.","Hubert Hopfinger lacht vom Deck der 'MS Durchmarsch': 'Wer putzt, verliert!' Zeit, es ihm zu zeigen. Spar auf die Bierkanone."
+STORY_HAFEN_TEXT,"Hubert Hopfinger laughs from the deck of the 'MS Durchmarsch': 'Whoever cleans, loses!' Time to show him. Save up for the Beer Cannon.","Hubert Hopfinger lacht vom Deck der „MS Durchmarsch“: „Wer putzt, verliert!“ Zeit, es ihm zu zeigen. Spar auf die Bierkanone."
 STORY_CANNON_TITLE,The Beer Cannon is ready,Die Bierkanone ist bereit
 STORY_CANNON_TEXT,"A pressure washer, a keg of Durchmarsch Pils, and a lot of anger. Hopfinger is on his yacht at the marina. Go there and press F at the cannon.","Ein Hochdruckreiniger, ein Fass Durchmarsch-Pils und eine Menge Wut. Hopfinger ist auf seiner Yacht im Hafen. Geh hin und drück an der Kanone F."
 STORY_FINALE_TITLE,BREWER BURST!,BRAUMEISTER GEPLATZT!

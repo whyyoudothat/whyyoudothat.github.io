@@ -27,6 +27,7 @@ var _shown_dirt: float = 0.0
 var _door_stickers: Array[Node3D] = []
 ## Ekel-Details je Dreckstufe (Index 1..3): Klopapier, Pfützen, Kacke, Schmiere
 var _gross: Array[Node3D] = []
+var _gross_stage: Array[int] = []
 ## Geräusche: wer drin ist, ist zu hören (Tür, Riegel, Stöhnen, Plumps, Spülpumpe)
 var _was_occupied: bool = false
 var _was_guest: bool = false
@@ -322,7 +323,7 @@ func _build_tag() -> void:
 
 func _build_flies() -> void:
 	var q := QuadMesh.new()
-	q.size = Vector2(0.018, 0.018)
+	q.size = Vector2(0.022, 0.022)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -341,35 +342,69 @@ func _build_flies() -> void:
 ## Kacke, Klopapier und Pfützen: je dreckiger, desto mehr (eklig, aber witzig).
 func _build_gross() -> void:
 	var seed_base := dixi.index * 31 + 7
-	for i in 3:
-		var g := Node3D.new()
-		g.visible = false
-		add_child(g)
-		_gross.append(g)
+	var g1 := _gross_node(1, self)
+	var g2 := _gross_node(2, self)
+	var g3 := _gross_node(3, self)
+	var d2 := _gross_node(2, _door)
+	var d3 := _gross_node(3, _door)
 	var floor_y := 0.123
+	var hw := W / 2.0
 	# Stufe 1 (benutzt): Klopapier auf dem Boden, kleine Pfütze
-	Gross.paper_strip(_gross[0], Vector3(0.18, floor_y, -0.35), 0.32, seed_base)
-	Gross.decal_quad(_gross[0], Vector3(-0.12, floor_y, -0.42), Vector2(0.45, 0.4), Gross.pee_texture(), Vector3.UP, true)
-	# Stufe 2 (voll): Haufen schaut aus dem Loch, mehr Papier, Schmiere am Sitz
-	Gross.pile(_gross[1], Vector3(0, 0.585, -D + 0.36), 0.3, seed_base + 1)
-	Gross.paper_strip(_gross[1], Vector3(-0.3, floor_y, -0.6), 0.4, seed_base + 2)
-	Gross.paper_strip(_gross[1], Vector3(0.05, 0.6, -D + 0.62), 0.22, seed_base + 3)
-	Gross.decal_quad(_gross[1], Vector3(-W / 2.0 + 0.047, 0.95, -0.62), Vector2(0.35, 0.45), Gross.smear_texture(), Vector3.RIGHT, false)
-	# Stufe 3 (Biohazard): Haufen auf dem Sitz, Wurst am Boden, Schmiere an Wänden und Tür,
-	# Papier und Pfütze vor der Tür
-	Gross.pile(_gross[2], Vector3(0.02, 0.6, -D + 0.33), 1.0, seed_base + 4)
-	var stray := Gross.pile(_gross[2], Vector3(0.2, floor_y, -0.28), 0.15, seed_base + 5)
+	Gross.paper_strip(g1, Vector3(0.18, floor_y, -0.35), 0.32, seed_base)
+	Gross.decal_quad(g1, Vector3(-0.12, floor_y, -0.42), Vector2(0.45, 0.4), Gross.pee_texture(), Vector3.UP, true)
+	# Stufe 2 (voll): Haufen schaut aus dem Loch, mehr Papier, Schmiere am Sitz,
+	# außen ein brauner Handabdruck an der Tür
+	Gross.pile(g2, Vector3(0, 0.585, -D + 0.36), 0.3, seed_base + 1)
+	Gross.paper_strip(g2, Vector3(-0.3, floor_y, -0.6), 0.4, seed_base + 2)
+	Gross.paper_strip(g2, Vector3(0.05, 0.6, -D + 0.62), 0.22, seed_base + 3)
+	Gross.decal_quad(g2, Vector3(-hw + 0.047, 0.95, -0.62), Vector2(0.35, 0.45), Gross.smear_texture(), Vector3.RIGHT, false)
+	var hand := Gross.decal_quad(d2, Vector3(DOOR_W - 0.24, 1.18, 0.05), Vector2(0.2, 0.2), Gross.hand_texture(), Vector3.BACK, false)
+	hand.rotation.z = 0.35
+	# Stufe 3 (Biohazard): Haufen auf dem Sitz, Wurst am Boden, Schmiere innen und außen,
+	# Handabdrücke, ein Haufen vor der Tür (jemand hat es nicht mehr geschafft),
+	# Schuhabdrücke, die davon weglaufen, und eine Klopapier-Schleppe unter der Tür durch
+	Gross.pile(g3, Vector3(0.02, 0.6, -D + 0.33), 1.0, seed_base + 4)
+	var stray := Gross.pile(g3, Vector3(0.2, floor_y, -0.28), 0.15, seed_base + 5)
 	stray.rotation.y = 1.2
-	Gross.decal_quad(_gross[2], Vector3(0.1, 1.25, -D + 0.047), Vector2(0.5, 0.6), Gross.smear_texture(), Vector3.BACK, false)
-	Gross.decal_quad(_gross[2], Vector3(W / 2.0 - 0.047, 1.1, -0.5), Vector2(0.4, 0.55), Gross.smear_texture(), Vector3.LEFT, false)
-	Gross.decal_quad(_gross[2], Vector3(0, 0.012, 0.5), Vector2(0.9, 0.7), Gross.pee_texture(), Vector3.UP, true)
-	Gross.paper_strip(_gross[2], Vector3(-0.25, 0.012, 0.3), 0.5, seed_base + 6)
-	var door_smear := Node3D.new()
-	_door.add_child(door_smear)
-	Gross.decal_quad(door_smear, Vector3(DOOR_W - 0.2, 0.98, 0.05), Vector2(0.32, 0.4), Gross.smear_texture(), Vector3.BACK, false)
-	Gross.paper_strip(door_smear, Vector3(0.3, 0.13, 0.02), 0.35, seed_base + 7)
-	door_smear.visible = false
-	_gross.append(door_smear)
+	Gross.decal_quad(g3, Vector3(0.1, 1.25, -D + 0.047), Vector2(0.5, 0.6), Gross.smear_texture(), Vector3.BACK, false)
+	Gross.decal_quad(g3, Vector3(hw - 0.047, 1.1, -0.5), Vector2(0.4, 0.55), Gross.smear_texture(), Vector3.LEFT, false)
+	# außen an den Seitenwänden
+	Gross.decal_quad(g3, Vector3(hw + 0.03, 0.95, -0.35), Vector2(0.5, 0.7), Gross.smear_texture(), Vector3.RIGHT, false)
+	var side_hand := Gross.decal_quad(g3, Vector3(hw + 0.031, 1.3, -0.15), Vector2(0.2, 0.2), Gross.hand_texture(), Vector3.RIGHT, false)
+	side_hand.rotate_object_local(Vector3.FORWARD, -0.5)
+	Gross.decal_quad(g3, Vector3(-hw - 0.03, 0.55, -0.7), Vector2(0.45, 0.5), Gross.smear_texture(), Vector3.LEFT, false)
+	# vor der Tür: Pfützen, Haufen, Papier, Schuhspuren
+	Gross.decal_quad(g3, Vector3(0, 0.012, 0.5), Vector2(0.9, 0.7), Gross.pee_texture(), Vector3.UP, true)
+	Gross.decal_quad(g3, Vector3(0.05, 0.014, 0.22), Vector2(0.8, 0.42), Gross.smear_texture(), Vector3.UP, true)
+	Gross.pile(g3, Vector3(0.5, 0.0, 0.62), 0.75, seed_base + 8)
+	var trail := Gross.paper_strip(g3, Vector3(-0.15, 0.016, 0.02), 1.1, seed_base + 6)
+	trail.rotation.y = -PI / 2.0 + 0.25
+	var foot := Vector3(0.62, 0.016, 0.9)
+	for k in 5:
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var step := Gross.decal_quad(g3, foot + Vector3(side * 0.09, 0.001 * k, 0.0), Vector2(0.11, 0.26), Gross.shoe_texture(), Vector3.UP, false)
+		step.rotation.y = 0.18
+		var m := (step.mesh as QuadMesh).material as StandardMaterial3D
+		m.albedo_color = Color(1, 1, 1, 1.0 - float(k) * 0.17)
+		foot += Vector3(0.12, 0.0, 0.5)
+	# an der Tür außen: große Schmiere, zwei Handabdrücke, Papier am Schuh-Niveau
+	Gross.decal_quad(d3, Vector3(DOOR_W - 0.2, 0.98, 0.05), Vector2(0.42, 0.55), Gross.smear_texture(), Vector3.BACK, false)
+	Gross.decal_quad(d3, Vector3(DOOR_W * 0.45, 0.42, 0.05), Vector2(0.55, 0.4), Gross.smear_texture(), Vector3.BACK, false)
+	var h2 := Gross.decal_quad(d3, Vector3(DOOR_W - 0.36, 1.42, 0.051), Vector2(0.2, 0.2), Gross.hand_texture(), Vector3.BACK, false)
+	h2.rotation.z = -0.25
+	var h3 := Gross.decal_quad(d3, Vector3(0.3, 1.05, 0.051), Vector2(0.19, 0.19), Gross.hand_texture(), Vector3.BACK, false)
+	h3.rotation.z = 0.6
+	Gross.paper_strip(d3, Vector3(0.3, 0.13, 0.02), 0.35, seed_base + 7)
+
+
+## Ein Ekel-Knoten, der ab einer Dreckstufe sichtbar wird.
+func _gross_node(stage: int, parent: Node3D) -> Node3D:
+	var g := Node3D.new()
+	g.visible = false
+	parent.add_child(g)
+	_gross.append(g)
+	_gross_stage.append(stage)
+	return g
 
 
 func _build_haze() -> void:
@@ -417,7 +452,7 @@ func _process(delta: float) -> void:
 	var st := dixi.stage()
 	_shown_dirt = move_toward(_shown_dirt, dixi.dirt, delta * 3.0)
 	for g in _plastic:
-		g.set_instance_shader_parameter("dirt", clampf(_shown_dirt / 3.0, 0.0, 1.0))
+		g.set_instance_shader_parameter("dirt", clampf(_shown_dirt / 2.6, 0.0, 1.0))
 	# Tür: beim Putzen offen, beim Rein/Raus kurz auf
 	_door_pulse = maxf(0.0, _door_pulse - delta)
 	var want := 1.0 if (_being_cleaned() and dixi.occupant == null) or _door_pulse > 0.0 else 0.0
@@ -456,8 +491,13 @@ func _process(delta: float) -> void:
 		f.visible = i < n_flies
 		if f.visible:
 			var k := _t * (1.3 + (i % 5) * 0.23) + i * 1.7
-			f.position = Vector3(sin(k) * 0.55 + sin(k * 2.3) * 0.12, 1.2 + sin(k * 1.7 + i) * 0.5 + (i % 3) * 0.2,
-					0.25 + cos(k * 0.9) * 0.35)
+			if st >= 3 and i >= 10:
+				# ein Teil kreist um den Haufen vor der Tür
+				f.position = Vector3(0.5 + sin(k * 1.4) * 0.22, 0.12 + absf(sin(k * 2.1 + i)) * 0.25,
+						0.62 + cos(k * 1.1) * 0.2)
+			else:
+				f.position = Vector3(sin(k) * 0.55 + sin(k * 2.3) * 0.12, 1.2 + sin(k * 1.7 + i) * 0.5 + (i % 3) * 0.2,
+						0.25 + cos(k * 0.9) * 0.35)
 	_haze.emitting = st >= 3
 	_sounds(delta, st, dist)
 
@@ -497,4 +537,4 @@ func _sounds(delta: float, st: int, dist: float) -> void:
 			var pick: String = ["grunt", "fart", "plop", "plop", "pee", "paper", "grunt", "burp"][randi() % 8]
 			Audio.play_at(pick, door, self, -4.0 if pick != "pee" else -9.0, 0.12)
 	for i in _gross.size():
-		_gross[i].visible = st >= mini(i + 1, 3)
+		_gross[i].visible = st >= _gross_stage[i]

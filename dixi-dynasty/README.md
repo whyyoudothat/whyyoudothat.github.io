@@ -3,6 +3,18 @@
 Ein gemütliches Idle-Spiel: vom Dixi-Putzer auf dem Dorffest zum Dixi-Mogul.
 Godot 4.5, GDScript, **3D aus der Ich-Perspektive** (Renderer Forward+).
 
+**Die Geschichte:** Braumeister Hubert Hopfinger bringt das „Durchmarsch-Pils“
+auf den Markt – es geht durch wie nix. Auf einmal muss der ganze Landkreis
+dringend aufs Klo. Du startest mit 3 Dixis auf der Festwiese und baust ein
+Imperium auf: Dorfplatz, Baustelle, Festival, Stadion, Rastplatz an der
+Autobahn und Yachthafen. Am Ende wartet Hopfinger auf seiner Yacht – und die
+Bierkanone. (Spieldauer bis zum Finale: gut 3 Stunden.)
+
+**Die Welt:** eine offene Landschaft von gut 2,5 × 2,5 km mit Hügeln, Bergen,
+Wäldern, Feldern, einem See und einer Autobahn. Alle Orte kann man zu Fuß oder
+mit dem Firmenwagen „Scheiß-Manfred“ erreichen. Überall sind 8 Geheimnisse
+versteckt (Tipp: eine goldene Klobürste steckt irgendwo in einem Stein).
+
 Man läuft frei über das Fest, sieht durch die Augen der Spielfigur, hat das
 Werkzeug in der Hand und sieht beim Runterschauen die eigenen Beine.
 Für Forward+ braucht der PC eine Grafikkarte mit Vulkan (praktisch jede seit ~2016).
@@ -20,6 +32,10 @@ Für Forward+ braucht der PC eine Grafikkarte mit Vulkan (praktisch jede seit ~2
 | Shop | Tab oder B |
 | Kippe | Q oder 1 |
 | Pissen / Kacken | 2 / 3 |
+| Transporter ein-/aussteigen | F (nah am Wagen) |
+| Fahren | W/S Gas/Bremse, A/D lenken, Leertaste hupen |
+| Karte | M |
+| Bierkanone (Finale) | F an der Kanone im Yachthafen |
 | Menü / Pause | Esc / P |
 
 ## Tests (headless)
@@ -41,6 +57,17 @@ echte animierte 3D-Figuren aus Microsoft Rocketbox (MIT-Lizenz, Text in
 `tools/rocketbox_anims.gd`.
 Hände, Werkzeuge und Beine in der Ich-Perspektive sind selbst erzeugte KI-Fotos
 (`assets/sprites/`, Namen und Prompts in `docs/fehlende_assets.md`).
+
+Offene Welt (`scripts/world3d/open/`), alles eigener Code ohne Plugins:
+- `terrain_data.gd` Höhenkarte + Bodenmaske, `open_world.gd` Gelände auf der
+  Grafikkarte (`shaders/terrain.gdshader`), Straßen, Leitplanken, See.
+- `tree_gen.gd` erzeugt Linden, Eichen, Birken und Fichten (Idee nach
+  „ez-tree“ von Daniel Greenheck, MIT-Lizenz), `tree_scatter.gd` verteilt
+  ~66 000 Bäume mit drei Detailstufen (nah, mittel, Bild).
+- `grass_field.gd` Grashalme rund um den Spieler (`shaders/grass.gdshader`).
+- `sites_3d.gd` baut die Orte, `van_3d.gd` den Transporter, `finale.gd` das
+  Finale, `ambient_people.gd` die Leute, `easter_eggs.gd` die Geheimnisse,
+  `fun_events.gd` Klopapierrollen im Wind und den Festlärm.
 
 Mehr dazu: `docs/plan.md`, `docs/balancing.md`, `docs/fehlende_assets.md`.
 

@@ -50,6 +50,12 @@ func setup(p_world: World) -> void:
 	var ambient := AmbientPeople.new()
 	add_child(ambient)
 	ambient.setup(self)
+	var fun := FunEvents.new()
+	add_child(fun)
+	fun.setup(self)
+	var eggs := EasterEggs.new()
+	eggs.world = world
+	add_child(eggs)
 	_fence()
 	_tent()
 	_bunting(Vector3(-3.0, 4.2, 2.6), Vector3(17.5, 4.2, 2.6), 0.9)
@@ -189,7 +195,7 @@ func _ground() -> void:
 
 ## Echte Grasbüschel und Löwenzahn (3D-Scans), nur wo nicht zertrampelt.
 func _grass() -> void:
-	var sets: Array = [["grass_medium_01", 1100, 1.0], ["dandelion_01", 160, 1.0]]
+	var sets: Array = [["grass_medium_01", 420, 0.62], ["dandelion_01", 160, 1.0]]
 	for s: Array in sets:
 		var variants := _mesh_variants(str(s[0]))
 		if variants.is_empty():
@@ -306,7 +312,55 @@ func _tent() -> void:
 	while px <= x1 + 0.01:
 		poles.append([Vector3(px, eave / 2.0, z_front), Vector3(0.08, eave, 0.08)])
 		px += 3.0
-	add_child(MeshKit.node(MeshKit.boxes(poles, pole)))
+	# Alu-Stützen außen an den Wänden und Sprossenfenster in den Seitenplanen
+	var frames: Array = []
+	var panes: Array = []
+	for wx: float in [x0, x1]:
+		var out := signf(wx - (x0 + x1) / 2.0)
+		var zz := z_front
+		while zz >= z_back - 0.01:
+			frames.append([Vector3(wx + out * 0.05, eave / 2.0, zz), Vector3(0.07, eave, 0.09)])
+			zz -= 2.45
+		for k in 3:
+			var wz := lerpf(z_front, z_back, (float(k) + 0.5) / 3.0)
+			panes.append([Vector3(wx + out * 0.02, 1.55, wz), Vector3(0.02, 0.8, 1.5)])
+			frames.append([Vector3(wx + out * 0.035, 1.55, wz), Vector3(0.02, 0.84, 0.04)])
+			frames.append([Vector3(wx + out * 0.035, 1.55, wz), Vector3(0.02, 0.04, 1.54)])
+			frames.append([Vector3(wx + out * 0.035, 1.97, wz), Vector3(0.02, 0.04, 1.54)])
+			frames.append([Vector3(wx + out * 0.035, 1.13, wz), Vector3(0.02, 0.04, 1.54)])
+	var bx := x0
+	while bx <= x1 + 0.01:
+		frames.append([Vector3(bx, eave / 2.0, z_back - 0.05), Vector3(0.09, eave, 0.07)])
+		bx += 3.0
+	add_child(MeshKit.node(MeshKit.boxes(poles + frames, pole)))
+	var pane_mat := MeshKit.mat(Color(0.55, 0.6, 0.62), 0.12)
+	pane_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pane_mat.albedo_color.a = 0.55
+	add_child(MeshKit.node(MeshKit.boxes(panes, pane_mat)))
+	# Spannseile an den Giebeln, Heringe im Boden
+	var rope := MeshKit.mat(Color(0.85, 0.83, 0.78), 0.8)
+	var ropes: Array = []
+	for gx: float in [x0, x1]:
+		var out2 := signf(gx - (x0 + x1) / 2.0)
+		for gz: float in [z_front + 0.6, (z_front + z_back) / 2.0, z_back - 0.6]:
+			var top := Vector3(gx, eave, gz)
+			var peg := Vector3(gx + out2 * 1.6, 0.05, gz)
+			var mid := (top + peg) / 2.0
+			var rope_len := top.distance_to(peg)
+			var r := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.008
+			cyl.bottom_radius = 0.008
+			cyl.height = rope_len
+			cyl.radial_segments = 4
+			cyl.material = rope
+			r.mesh = cyl
+			r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(r)
+			r.position = mid
+			r.basis = Basis(Vector3.UP.cross(top - peg).normalized(), Vector3.UP.angle_to(top - peg))
+			ropes.append([peg + Vector3(0, 0.08, 0), Vector3(0.04, 0.2, 0.04)])
+	add_child(MeshKit.node(MeshKit.boxes(ropes, pole)))
 	# Dach mit weiß-blauen Bahnen
 	var stripes := Image.create_empty(8, 2, false, Image.FORMAT_RGB8)
 	for i in 8:

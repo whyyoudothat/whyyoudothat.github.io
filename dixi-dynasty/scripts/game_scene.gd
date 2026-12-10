@@ -59,6 +59,7 @@ func _process(delta: float) -> void:
 	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	fps.look_enabled = captured and not van.driving and not finale.active
 	hud.visible = not finale.active
+	hud.driving = van.driving
 	if finale.active:
 		world.input_move = Vector2.ZERO
 		world.input_hold = false

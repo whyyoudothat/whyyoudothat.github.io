@@ -134,13 +134,22 @@ func _build() -> void:
 		K.label(_body, "☎ 0800 / KACKE-1", Vector3(side, 1.2, -1.6), 52, Color(0.15, 0.15, 0.15), rot)
 		# Zierstreifen
 		K.box(_body, Vector3(side, 0.82, -0.2), Vector3(0.01, 0.08, 5.6), K.col(Color(0.45, 0.26, 0.1), 0.5), 0.0, false)
-	K.label(_body, "Abstand halten –\nwir haben geladen!", Vector3(0, 1.9, -2.83), 46, Color(0.2, 0.15, 0.1), PI)
+	K.label(_body, "Abstand halten –\nwir haben geladen!", Vector3(0, 1.62, -2.83), 42, Color(0.2, 0.15, 0.1), PI)
 	# Dachträger mit Leiter
 	for x: float in [-0.75, 0.75]:
 		K.box(_body, Vector3(x, 2.7, -0.8), Vector3(0.05, 0.06, 3.6), chrome, 0.0, false)
-	var ladder := K.model(_body, "wooden_ladder", Vector3(0.2, 2.78, 0.9), 0.0, 1.0)
-	if ladder != null:
-		ladder.rotation = Vector3(-PI / 2.0, 0, 0)
+	# Querträger und eine flach liegende Alu-Leiter
+	var alu := K.col(Color(0.72, 0.73, 0.75), 0.35, 0.9)
+	for z: float in [-2.3, -1.2, -0.1, 0.8]:
+		K.box(_body, Vector3(0, 2.74, z), Vector3(1.6, 0.04, 0.06), chrome, 0.0, false)
+	for x: float in [0.0, 0.42]:
+		K.box(_body, Vector3(x, 2.79, -0.9), Vector3(0.05, 0.06, 3.0), alu, 0.0, false)
+	for i in 10:
+		K.box(_body, Vector3(0.21, 2.79, -2.3 + i * 0.31), Vector3(0.42, 0.025, 0.03), alu, 0.0, false)
+	# Heckfenster, Trittstufe
+	for s: float in [-1.0, 1.0]:
+		K.box(_body, Vector3(s * 0.45, 2.22, -2.815), Vector3(0.66, 0.5, 0.02), glass, 0.0, false)
+	K.box(_body, Vector3(0, 0.3, -2.95), Vector3(0.7, 0.05, 0.25), K.col(Color(0.15, 0.15, 0.16), 0.6), 0.0, false)
 	# Plüschwürfel am Innenspiegel (Tuning-Upgrade)
 	_dice = Node3D.new()
 	_dice.position = Vector3(0.0, 2.12, 1.85)

@@ -20,6 +20,7 @@ var yaw: float = 0.0
 var pitch: float = -0.08
 var _bob: float = 0.0
 var _ground_y: float = 0.0
+var _last_dry := Vector2.INF
 var _shake: float = 0.0
 var _fall: float = 0.0
 var _sick: float = 0.0
@@ -165,6 +166,13 @@ func _push_out_of_obstacles() -> void:
 		if d.length() < r:
 			m = c + (d.normalized() if d.length() > 0.001 else Vector2.DOWN) * r
 	p.pos = world.bounds_clamp(m * Space.PX_PER_M)
+	# Nicht in den See laufen: an der letzten trockenen Stelle stehen bleiben
+	if Space.terrain != null and Space.ground(p.pos) < WorldLayout.WATER_Y + 0.15:
+		if _last_dry.is_finite():
+			p.pos = _last_dry
+			p.target_pos = p.pos
+	else:
+		_last_dry = p.pos
 	if p.state == Actor.State.WALKING and p.target_pos.distance_to(p.pos) > 60.0:
 		p.target_pos = p.pos
 
