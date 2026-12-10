@@ -36,7 +36,7 @@ UPG_BEER,Free Beer,Freibier
 UPG_BEER_DESC,"+25% festival visitors. More beer, more business.","+25 % Festbesucher. Mehr Bier, mehr Kundschaft."
 UPG_FRESHENER,Pine Air Freshener,Duftbäumchen
 UPG_FRESHENER_DESC,-15% stench for you and your team. Smells like a forest. A sad forest.,-15 % Gestank für dich und dein Team. Riecht nach Wald. Nach traurigem Wald.
-LOC_VILLAGE_FEST,Village Fair,Dorffest
+LOC_VILLAGE_FEST,Unterpinkelbach,Unterpinkelbach
 GOAL_HEADER,NEXT GOAL,NÄCHSTES ZIEL
 GOAL_FIRST_CLEAN,Clean your first porta-potty,Putze dein erstes Dixi
 HINT_FIRST_CLEAN,"Walk to a dirty porta-potty (WASD), look at it and hold the left mouse button.","Lauf mit WASD zu einem dreckigen Dixi, schau es an und halte die linke Maustaste."
@@ -173,3 +173,118 @@ MENU_NEW_NO,Cancel,Abbrechen
 FPS_HOLD_TO_CLEAN,Hold left mouse button,Linke Maustaste halten
 HUD_KEYS,WASD walk · Mouse look · Tab shop · Q smoke · 2 pee · 3 poop · Esc menu,WASD laufen · Maus umschauen · Tab Shop · Q Kippe · 2 Pissen · 3 Kacken · Esc Menü
 HUD_CLICK_TO_PLAY,Click to play,Klicken zum Weiterspielen
+SITE_FESTWIESE,Village Fair Meadow,Festwiese
+SITE_FESTWIESE_DESC,"Where it all started: three porta-potties, one brush, you.","Hier fing alles an: drei Dixis, eine Bürste, du."
+SITE_DORF,Market Square,Marktplatz Unterpinkelbach
+SITE_DORF_DESC,The fair spills into the village. The fountain was 'misused'. The mayor orders porta-potties.,Die Kirmes zieht ins Dorf. Der Brunnen wurde 'zweckentfremdet'. Der Bürgermeister bestellt Dixis.
+SITE_BAUSTELLE,Bypass Construction Site,Baustelle Umgehungsstraße
+SITE_BAUSTELLE_DESC,Builders drink Durchmarsch Pils at lunch. Progress: slow. Porta-potty demand: huge.,Die Bauarbeiter trinken Durchmarsch-Pils zur Brotzeit. Baufortschritt: langsam. Dixi-Bedarf: riesig.
+SITE_FESTIVAL,Mud Rock Open Air,Matschrock Open Air
+SITE_FESTIVAL_DESC,"40,000 fans, one headliner, rivers of beer. Rows and rows of porta-potties.","40.000 Fans, ein Headliner, Bier in Strömen. Reihen über Reihen voller Dixis."
+SITE_STADION,Stadium,Stadion an der Kläranlage
+SITE_STADION_DESC,Derby day! Half-time lasts 45 minutes because of the queue.,Derby-Tag! Die Halbzeit dauert 45 Minuten – wegen der Klo-Schlange.
+SITE_RASTPLATZ,Highway Rest Stop,Rastplatz Pinkelpause
+SITE_RASTPLATZ_DESC,Durchmarsch Pils is now sold at gas stations. The traffic jam is in front of the toilets.,Durchmarsch-Pils gibt's jetzt an der Tankstelle. Der Stau steht vor den Klos.
+SITE_HAFEN,Marina,Yachthafen
+SITE_HAFEN_DESC,The rich party on yachts. The brewer is here too. Rich people pay big tips.,Die Reichen feiern auf ihren Yachten. Der Braumeister ist auch da. Reiche geben fett Trinkgeld.
+SHOP_TAB_WORLD,World,Welt
+SHOP_DIXI_ORDER,Order a porta-potty,Dixi bestellen
+SHOP_DIXI_ORDER_DESC,"A new porta-potty for this area. More potties, more guests, more money (and more mess).","Ein neues Dixi für dieses Gebiet. Mehr Klos, mehr Gäste, mehr Geld (und mehr Sauerei)."
+SHOP_DIXI_COUNT,%d / %d potties,%d / %d Dixis
+SHOP_SITE_NEXT,Area %d of %d,Gebiet %d von %d
+GOAL_DIXI_ORDER,Order a 4th porta-potty,Bestelle ein 4. Dixi
+HINT_DIXI_ORDER,Shop > World. More porta-potties attract more guests.,Shop > Welt. Mehr Dixis locken mehr Gäste an.
+GOAL_CLEANS_40,Clean %s porta-potties,Putze %s Dixis
+GOAL_SITE_DORF,Unlock the Market Square,Schalte den Marktplatz frei
+HINT_SITE_DORF,Shop > World. The fair moves into the village!,Shop > Welt. Die Kirmes zieht ins Dorf!
+GOAL_DRIVE,Drive your van,Fahr mit deinem Transporter
+HINT_DRIVE,Walk to the 'Scheiß-Manfred' van and press E. Drive to the Market Square.,Lauf zum Transporter 'Scheiß-Manfred' und drück E. Fahr zum Marktplatz.
+GOAL_WORKERS_3,Employ 3 people,Beschäftige 3 Leute
+HINT_WORKERS_3,Shop > Team hires for the area you're standing in.,"Shop > Team stellt für das Gebiet ein, in dem du gerade stehst."
+GOAL_DIXIS_10,Own 10 porta-potties,Besitze 10 Dixis
+HINT_DIXIS_10,Order porta-potties in every area (Shop > World).,Bestell Dixis in jedem Gebiet (Shop > Welt).
+GOAL_PRESSURE,Buy the pressure washer,Kaufe den Hochdruckreiniger
+HINT_PRESSURE,Shop > Gear. Finally some real power!,Shop > Ausrüstung. Endlich richtig Druck!
+GOAL_SITE_BAUSTELLE,Unlock the construction site,Schalte die Baustelle frei
+HINT_SITE_BAUSTELLE,Builders need toilets too. Shop > World.,Bauarbeiter müssen auch mal. Shop > Welt.
+GOAL_EARN_250K,Earn %s in total,Verdiene insgesamt %s
+GOAL_SITE_FESTIVAL,Unlock the Mud Rock Open Air,Schalte das Matschrock Open Air frei
+HINT_SITE_FESTIVAL,The biggest party in the region. Shop > World.,Die größte Party der Gegend. Shop > Welt.
+GOAL_WORKERS_8,Employ 8 people,Beschäftige 8 Leute
+HINT_WORKERS_8,Every area needs its own crew.,Jedes Gebiet braucht seine eigene Truppe.
+GOAL_RESPIRATOR,Buy the respirator,Kaufe die Atemschutzmaske
+HINT_RESPIRATOR,Festival porta-potties are... intense. Shop > Gear.,Festival-Dixis sind ... intensiv. Shop > Ausrüstung.
+GOAL_SITE_STADION,Unlock the stadium,Schalte das Stadion frei
+HINT_SITE_STADION,Derby day! Shop > World.,Derby-Tag! Shop > Welt.
+GOAL_VACUUM,Buy the vacuum truck,Kaufe den Saugwagen
+HINT_VACUUM,Shop > Gear. Sucks everything away.,Shop > Ausrüstung. Saugt einfach alles weg.
+GOAL_DIXIS_35,Own 35 porta-potties,Besitze 35 Dixis
+HINT_DIXIS_35,A real empire needs real numbers.,Ein echtes Imperium braucht echte Zahlen.
+GOAL_EGGS_3,Find 3 secrets,Finde 3 Geheimnisse
+HINT_EGGS_3,"Explore the world. Look for strange things... a golden toilet brush, perhaps?",Erkunde die Welt. Achte auf seltsame Dinge ... eine goldene Klobürste vielleicht?
+GOAL_SITE_RASTPLATZ,Unlock the rest stop,Schalte den Rastplatz frei
+HINT_SITE_RASTPLATZ,"Truckers, tourists, traffic jams. Shop > World.","Trucker, Touristen, Stau. Shop > Welt."
+GOAL_WORKERS_15,Employ 15 people,Beschäftige 15 Leute
+HINT_WORKERS_15,Your empire runs itself... almost.,Dein Imperium läuft von allein ... fast.
+GOAL_SITE_HAFEN,Unlock the marina,Schalte den Yachthafen frei
+HINT_SITE_HAFEN,That's where the brewer hides. Shop > World.,Dort versteckt sich der Braumeister. Shop > Welt.
+GOAL_CANNON,Buy the Beer Cannon,Kaufe die Bierkanone
+HINT_CANNON,Shop > Upgrades. Time for justice.,Shop > Upgrades. Zeit für Gerechtigkeit.
+GOAL_FINALE,Confront the brewer on his yacht,Stell den Braumeister auf seiner Yacht
+HINT_FINALE,Go to the yacht at the marina and press E in front of Hopfinger.,Geh zur Yacht im Hafen und drück E vor Hopfinger.
+GOAL_ALL_DIXIS,Own 70 porta-potties,Besitze 70 Dixis
+HINT_ALL_DIXIS,You won. But a true Dixi King never stops.,Du hast gewonnen. Aber ein echter Dixi-König hört nie auf.
+UPG_FLYER,Durchmarsch Flyers,Durchmarsch-Flyer
+UPG_FLYER_DESC,+30% guests per level. 'Tastes like more!',+30 % Gäste pro Stufe. 'Schmeckt nach mehr!'
+UPG_TPABO,Toilet Paper Subscription,Klopapier-Abo
+UPG_TPABO_DESC,Soft 4-ply paper. Guests tip more.,Weiches 4-lagiges Papier. Gäste geben mehr Trinkgeld.
+UPG_VAN,Van Tuning,Transporter-Tuning
+UPG_VAN_DESC,+25% top speed. Fuzzy dice included.,+25 % Höchstgeschwindigkeit. Plüschwürfel inklusive.
+UPG_GOLDBRUSH,Golden Toilet Brush,Goldene Klobürste
+UPG_GOLDBRUSH_DESC,+30% money per level. Pure luxury.,+30 % Geld pro Stufe. Purer Luxus.
+UPG_BEANBAN,Bean Ban,Bohnen-Verbot
+UPG_BEANBAN_DESC,No more chili at the stalls. -15% stench.,Kein Chili mehr an den Ständen. -15 % Gestank.
+UPG_INFLUENCER,Toilet Influencer,Klo-Influencerin
+UPG_INFLUENCER_DESC,"'OMG, the cleanest porta-potty ever!' More guests, more money.","'OMG, das sauberste Dixi ever!' Mehr Gäste, mehr Geld."
+UPG_CANNON,Beer Cannon,Bierkanone
+UPG_CANNON_DESC,A pressure washer hooked to a keg of Durchmarsch Pils. For the brewer. Only for the brewer.,Ein Hochdruckreiniger am Fass Durchmarsch-Pils. Für den Braumeister. Nur für den Braumeister.
+STORY_HEADER,UNTERPINKELBACH GAZETTE,UNTERPINKELBACHER ANZEIGER
+STORY_OK,Let's go!,Los geht's!
+STORY_INTRO_TITLE,Brewery launches 'Durchmarsch Pils',Brauerei stellt 'Durchmarsch-Pils' vor
+STORY_INTRO_TEXT,Head brewer Hubert Hopfinger: 'It goes right through you!' He wasn't joking. Half the village fair is queuing for the porta-potties – and you are the only cleaner in town. Grab the brush.,Braumeister Hubert Hopfinger: 'Geht durch wie nix!' Er hat nicht gelogen. Das halbe Dorffest steht vor den Dixis an – und du bist der einzige Klo-Putzer im Ort. Schnapp dir die Bürste.
+STORY_RUMOR_TITLE,Doctor warns: 'Drink only within toilet range',Dorfarzt warnt: 'Nur in Klo-Reichweite trinken'
+STORY_RUMOR_TEXT,Durchmarsch Pils works faster than expected. Sales are exploding anyway. The fair wants more porta-potties – order them in the shop (World).,Durchmarsch-Pils wirkt schneller als gedacht. Der Absatz explodiert trotzdem. Das Fest will mehr Dixis – bestell sie im Shop (Welt).
+STORY_DORF_TITLE,Fountain 'misused' – mayor orders porta-potties,Brunnen 'zweckentfremdet' – Bürgermeister bestellt Dixis
+STORY_DORF_TEXT,The fair has spread to the market square. Your van 'Scheiß-Manfred' is parked at the meadow – press E to get in. Hire staff for each area.,Die Kirmes hat sich bis zum Marktplatz ausgebreitet. Dein Transporter 'Scheiß-Manfred' steht an der Festwiese – mit E einsteigen. Stell für jedes Gebiet Leute ein.
+STORY_BAUSTELLE_TITLE,Bypass delayed: 'toilet-related breaks',Umgehungsstraße verzögert sich: 'toilettenbedingte Pausen'
+STORY_BAUSTELLE_TEXT,"The builders switched to Durchmarsch Pils at lunch. The foreman: 'Productivity is down, but morale is up.'","Die Bauarbeiter trinken jetzt Durchmarsch-Pils zur Brotzeit. Der Polier: 'Die Leistung ist im Keller, die Stimmung super.'"
+STORY_FESTIVAL_TITLE,Mud Rock: headliner 'Die Flitzkacke' confirmed,Matschrock: Headliner 'Die Flitzkacke' bestätigt
+STORY_FESTIVAL_TEXT,"40,000 fans, beer by Hopfinger. The organizer: 'We need every porta-potty in the country.' That means you.","40.000 Fans, Bier von Hopfinger. Der Veranstalter: 'Wir brauchen jedes Dixi des Landes.' Also dich."
+STORY_KALLE_TITLE,Rival speaks: 'He cleans too thoroughly!',Konkurrenz meckert: 'Der putzt zu gründlich!'
+STORY_KALLE_TEXT,'Klo-König' Kalle from Oberkackenheim: 'Clean toilets are bad for business.' Rumor has it he gets his beer straight from Hopfinger...,"'Klo-König' Kalle aus Oberkackenheim: 'Saubere Klos sind geschäftsschädigend.' Man munkelt, er bekommt sein Bier direkt von Hopfinger ..."
+STORY_STADION_TITLE,Derby: half-time lasts 45 minutes,Derby: Halbzeit dauert 45 Minuten
+STORY_STADION_TEXT,The stadium only serves Durchmarsch Pils. The referee had to go too. Nobody saw the goal.,Im Stadion gibt's nur noch Durchmarsch-Pils. Der Schiri musste auch mal. Das Tor hat keiner gesehen.
+STORY_RASTPLATZ_TITLE,Record traffic jam – in front of the toilets,Rekordstau – vor den Toiletten
+STORY_RASTPLATZ_TEXT,Durchmarsch Pils is now sold at gas stations. Truckers wait in line. Some have been waiting since Tuesday.,Durchmarsch-Pils gibt's jetzt an Tankstellen. Die Trucker stehen Schlange. Manche seit Dienstag.
+STORY_HAFEN_TITLE,Brewer celebrates billions on his yacht,Braumeister feiert Milliardengewinn auf seiner Yacht
+STORY_HAFEN_TEXT,"Hubert Hopfinger laughs from the deck of the 'MS Durchmarsch': 'Whoever cleans, loses!' Time to show him. Save up for the Beer Cannon.","Hubert Hopfinger lacht vom Deck der 'MS Durchmarsch': 'Wer putzt, verliert!' Zeit, es ihm zu zeigen. Spar auf die Bierkanone."
+STORY_CANNON_TITLE,The Beer Cannon is ready,Die Bierkanone ist bereit
+STORY_CANNON_TEXT,"A pressure washer, a keg of Durchmarsch Pils, and a lot of anger. Hopfinger is on his yacht at the marina. Go and press E.","Ein Hochdruckreiniger, ein Fass Durchmarsch-Pils und eine Menge Wut. Hopfinger ist auf seiner Yacht im Hafen. Geh hin und drück E."
+STORY_FINALE_TITLE,BREWER BURST!,BRAUMEISTER GEPLATZT!
+STORY_FINALE_TEXT,"Hubert Hopfinger turned into 2,000 litres of foam. Durchmarsch Pils is off the market. The porta-potties are still full, though – your empire keeps running. Thanks for playing!",Hubert Hopfinger hat sich in 2.000 Liter Schaum verwandelt. Durchmarsch-Pils ist vom Markt. Die Dixis sind trotzdem voll – dein Imperium läuft weiter. Danke fürs Spielen!
+ACH_SITES_3,Expansion,Expansion
+ACH_SITES_3_DESC,Unlock 3 areas.,Schalte 3 Gebiete frei.
+ACH_SITES_ALL,Porta-Potty Empire,Dixi-Imperium
+ACH_SITES_ALL_DESC,Unlock every area.,Schalte alle Gebiete frei.
+ACH_DIXIS_25,Fleet Manager,Flottenchef
+ACH_DIXIS_25_DESC,Own 25 porta-potties.,Besitze 25 Dixis.
+ACH_EGGS_ALL,Village Detective,Dorf-Detektiv
+ACH_EGGS_ALL_DESC,Find all 8 secrets.,Finde alle 8 Geheimnisse.
+ACH_VAN_10K,Road Warrior,Asphalt-Cowboy
+ACH_VAN_10K_DESC,Drive 10 km in your van.,Fahr 10 km mit dem Transporter.
+ACH_EARN_1M,Millionaire,Millionär
+ACH_EARN_1M_DESC,Earn 1 million in total.,Verdiene insgesamt 1 Million.
+ACH_EARN_1B,Toilet Billionaire,Klo-Milliardär
+ACH_EARN_1B_DESC,Earn 1 billion in total.,Verdiene insgesamt 1 Milliarde.
+ACH_FINALE,Foam Party,Schaumparty
+ACH_FINALE_DESC,Make the brewer burst.,Bring den Braumeister zum Platzen.

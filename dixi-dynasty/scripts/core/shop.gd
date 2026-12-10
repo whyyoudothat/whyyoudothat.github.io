@@ -5,10 +5,11 @@ extends RefCounted
 const CAT_GEAR := "gear"
 const CAT_UPGRADES := "upgrades"
 const CAT_TEAM := "team"
+const CAT_WORLD := "world"
 
 
 static func phase(w: World) -> int:
-	return int(w.location.get("phase", 1))
+	return w.highest_phase()
 
 
 static func items(w: World) -> Array[Dictionary]:
@@ -32,14 +33,34 @@ static func items(w: World) -> Array[Dictionary]:
 		})
 	var hire: Dictionary = w.data.workers["hire"]
 	var count: int = w.state.workers.size()
-	var max_workers: int = int(w.location.get("max_workers", 1))
+	var here: int = w.shop_site()
+	var max_here: int = int(w.sites[here].get("max_workers", 1))
+	var at_here: int = w.workers_at_site(here)
 	out.append({
 		"id": "worker_hire", "category": CAT_TEAM, "icon": "worker",
-		"name": "SHOP_HIRE", "desc": "SHOP_HIRE_DESC",
-		"level": count, "max_level": max_workers,
-		"cost": float(hire["base_cost"]) * pow(float(hire["growth"]), count),
-		"maxed": count >= max_workers, "locked_phase": false, "phase": 1, "needs_worker": false,
+		"name": "SHOP_HIRE", "desc": "SHOP_HIRE_DESC", "site_name": str(w.sites[here]["name"]),
+		"level": at_here, "max_level": max_here,
+		"cost": float(hire["base_cost"]) * pow(float(hire["growth"]), count) * sqrt(w.site_reward_mult(here)),
+		"maxed": at_here >= max_here, "locked_phase": false, "phase": 1, "needs_worker": false,
 	})
+	# Offene Welt: Dixis nachbestellen und neue Gebiete freischalten
+	var n_dixi := w.site_dixi_count(here)
+	out.append({
+		"id": "dixi_order", "category": CAT_WORLD, "icon": "dixi",
+		"name": "SHOP_DIXI_ORDER", "desc": "SHOP_DIXI_ORDER_DESC", "site_name": str(w.sites[here]["name"]),
+		"level": n_dixi, "max_level": w.site_max_dixis(here),
+		"cost": w.dixi_order_cost(here),
+		"maxed": n_dixi >= w.site_max_dixis(here), "locked_phase": false, "phase": 1, "needs_worker": false,
+	})
+	var nxt := w.next_locked_site()
+	if nxt >= 0:
+		out.append({
+			"id": "site_unlock", "category": CAT_WORLD, "icon": "map",
+			"name": str(w.sites[nxt]["name"]), "desc": str(w.sites[nxt]["desc"]),
+			"level": nxt, "max_level": w.sites.size(),
+			"cost": float(w.sites[nxt]["unlock_cost"]),
+			"maxed": false, "locked_phase": false, "phase": int(w.sites[nxt].get("phase", 1)), "needs_worker": false,
+		})
 	var wt := _tier_item(w, "worker_tool", w.data.tools, w.state.worker_tool_tier, "worker_cost", CAT_TEAM, "tool")
 	wt["needs_worker"] = count == 0
 	out.append(wt)
@@ -98,9 +119,13 @@ static func buy(w: World, id: String) -> bool:
 			w.state.worker_mask_tier += 1
 		"worker_hire":
 			w.hire_worker()
+		"dixi_order":
+			w.add_dixi(w.shop_site())
+		"site_unlock":
+			w.unlock_site(w.next_locked_site())
 		_:
 			w.state.upgrades[id] = w.state.upgrade_level(id) + 1
-	if id != "worker_hire":
+	if id not in ["worker_hire", "dixi_order", "site_unlock"]:
 		w.state.add_stat("upgrades_bought")
 	w.refresh_mods()
 	w.purchased.emit(id)

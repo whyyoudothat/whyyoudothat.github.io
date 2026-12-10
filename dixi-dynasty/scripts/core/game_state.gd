@@ -22,6 +22,17 @@ var passive_rate: float = 0.0
 var play_time: float = 0.0
 var player_stench: float = 0.0
 var last_saved_unix: float = 0.0
+## Offene Welt: freigeschaltete Gebiete (IDs) und Anzahl Dixis je Gebiet
+var sites: Array[String] = ["festwiese"]
+var site_dixis: Dictionary = {}
+## Gesehene Story-Ereignisse
+var story_seen: Array[String] = []
+var finale_done: bool = false
+## Transporter: Position (Weltpixel) und Richtung
+var van_pos: Vector2 = Vector2.INF
+var van_yaw: float = 0.0
+## Gefundene Easter Eggs
+var eggs_found: Array[String] = []
 
 
 func stat(key: String) -> float:
@@ -55,6 +66,13 @@ func to_dict() -> Dictionary:
 		"play_time": play_time,
 		"player_stench": player_stench,
 		"last_saved_unix": last_saved_unix,
+		"sites": sites.duplicate(),
+		"site_dixis": site_dixis.duplicate(),
+		"story_seen": story_seen.duplicate(),
+		"finale_done": finale_done,
+		"van_pos": [van_pos.x, van_pos.y] if van_pos.is_finite() else [],
+		"van_yaw": van_yaw,
+		"eggs_found": eggs_found.duplicate(),
 	}
 
 
@@ -76,6 +94,7 @@ static func from_dict(d: Dictionary) -> GameState:
 				"name": str(w.get("name", "Kevin")),
 				"level": int(w.get("level", 1)),
 				"xp": float(w.get("xp", 0.0)),
+				"site": str(w.get("site", "festwiese")),
 			})
 	for v: Variant in d.get("dixi_dirt", []):
 		s.dixi_dirt.append(float(v))
@@ -92,4 +111,25 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.play_time = float(d.get("play_time", 0.0))
 	s.player_stench = float(d.get("player_stench", 0.0))
 	s.last_saved_unix = float(d.get("last_saved_unix", 0.0))
+	var site_list: Variant = d.get("sites", ["festwiese"])
+	if site_list is Array and not (site_list as Array).is_empty():
+		s.sites.clear()
+		for v: Variant in site_list:
+			if not s.sites.has(str(v)):
+				s.sites.append(str(v))
+	if not s.sites.has("festwiese"):
+		s.sites.insert(0, "festwiese")
+	var sd: Variant = d.get("site_dixis", {})
+	if sd is Dictionary:
+		for k: Variant in sd:
+			s.site_dixis[str(k)] = int(sd[k])
+	for v: Variant in d.get("story_seen", []):
+		s.story_seen.append(str(v))
+	s.finale_done = bool(d.get("finale_done", false))
+	var vp: Variant = d.get("van_pos", [])
+	if vp is Array and (vp as Array).size() == 2:
+		s.van_pos = Vector2(float(vp[0]), float(vp[1]))
+	s.van_yaw = float(d.get("van_yaw", 0.0))
+	for v: Variant in d.get("eggs_found", []):
+		s.eggs_found.append(str(v))
 	return s

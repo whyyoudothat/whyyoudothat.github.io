@@ -17,6 +17,9 @@ signal worker_leveled(actor: Actor)
 signal purchased(item_id: String)
 signal goal_completed(index: int, reward: float)
 signal achievement_unlocked(id: String)
+signal site_opened(site: int)
+signal dixi_added(dixi: Dixi)
+signal story_event(id: String)
 @warning_ignore_restore("unused_signal")
 
 const MAX_STEP := 0.1
@@ -43,6 +46,10 @@ var player_reach: float = 6.0
 var pee_cooldown: float = 0.0
 var poop_cooldown: float = 0.0
 var guest_timer: float = 1.0
+## Gebiete der offenen Welt (aus data/locations.json)
+var sites: Array = []
+var site_unlocked: Array[bool] = []
+var site_guest_timer: Array[float] = []
 var _passive_accum: float = 0.0
 var _passive_timer: float = 0.0
 
@@ -58,18 +65,30 @@ func _init(p_data: GameData, p_state: GameState, seed_value: int = 0) -> void:
 	var layout: Dictionary = location["layout"]
 	var b: Array = layout["bounds"]
 	bounds = Rect2(Vector2(b[0], b[1]), Vector2(float(b[2]) - float(b[0]), float(b[3]) - float(b[1])))
+	sites = location.get("sites", [])
+	for i in sites.size():
+		var sid: String = sites[i]["id"]
+		site_unlocked.append(state.sites.has(sid))
+		site_guest_timer.append(1.0 + float(i) * 0.37)
+		if site_unlocked[i] and not state.site_dixis.has(sid):
+			state.site_dixis[sid] = int(sites[i].get("start_dixis", 3))
 	var start_dirt: Array = data.balance.get("start_dirt", [])
-	var positions: Array = layout["dixis"]
-	for i in positions.size():
-		var d := Dixi.new()
-		d.index = i
-		d.pos = Vector2(positions[i][0], positions[i][1])
-		if i < state.dixi_dirt.size():
-			d.dirt = state.dixi_dirt[i]
-			d.progress = state.dixi_progress[i] if i < state.dixi_progress.size() else 0.0
-		elif i < start_dirt.size():
-			d.dirt = float(start_dirt[i])
-		dixis.append(d)
+	var k := 0
+	for si in sites.size():
+		if not site_unlocked[si]:
+			continue
+		for slot in site_dixi_count(si):
+			var d := _make_dixi(si, slot)
+			if k < state.dixi_dirt.size():
+				d.dirt = state.dixi_dirt[k]
+				d.progress = state.dixi_progress[k] if k < state.dixi_progress.size() else 0.0
+			elif si == 0 and slot < start_dirt.size():
+				d.dirt = float(start_dirt[slot])
+			else:
+				d.dirt = rng.randf_range(0.5, 2.2)
+			dixis.append(d)
+			k += 1
+	_reindex()
 	player = Actor.new()
 	var ps: Array = layout["player_start"]
 	player.pos = Vector2(ps[0], ps[1])
@@ -152,6 +171,8 @@ func _player_input(delta: float) -> void:
 		player.clean_hold = data.num("player", "hold_after_click", 0.35)
 	else:
 		player.clean_hold = maxf(0.0, player.clean_hold - delta)
+	if player.driving:
+		return
 	if input_move.length_squared() > 0.01 and not player.is_stunned():
 		player.task = Actor.Task.NONE
 		player.task_dixi = null
@@ -214,7 +235,7 @@ func toilet_cooldown(kind: int) -> float:
 
 
 func player_toilet(kind: int) -> bool:
-	if toilet_cooldown(kind) > 0.0 or player.state == Actor.State.IN_DIXI:
+	if toilet_cooldown(kind) > 0.0 or player.state == Actor.State.IN_DIXI or player.driving:
 		return false
 	var best: Dixi = null
 	var best_dist: float = INF
@@ -331,7 +352,7 @@ func clean_speed_of(a: Actor) -> float:
 
 
 func _complete_clean(a: Actor, d: Dixi, s: int) -> void:
-	var reward: float = float(data.stage(s)["reward"]) * mod("reward_mult")
+	var reward: float = dixi_reward(d, s)
 	d.dirt = 0.0
 	d.progress = 0.0
 	state.add_stat("cleans")
@@ -531,10 +552,12 @@ func spend(amount: float) -> bool:
 	return true
 
 
-func hire_worker() -> Actor:
+func hire_worker(site: int = -1) -> Actor:
+	if site < 0:
+		site = shop_site()
 	var names: Array = data.workers.get("names", ["Kevin"])
 	var n: String = str(names[state.workers.size() % names.size()])
-	state.workers.append({"name": n, "level": 1, "xp": 0.0})
+	state.workers.append({"name": n, "level": 1, "xp": 0.0, "site": str(sites[site]["id"])})
 	state.add_stat("workers_hired")
 	var w := _spawn_worker(state.workers.size() - 1)
 	worker_hired.emit(w)
@@ -548,8 +571,9 @@ func _spawn_worker(i: int) -> Actor:
 	w.display_name = str(state.workers[i].get("name", "Kevin"))
 	w.level = int(state.workers[i].get("level", 1))
 	w.xp = float(state.workers[i].get("xp", 0.0))
-	var spawn: Array = location["layout"]["guest_spawn"]
-	w.pos = Vector2(spawn[0], spawn[1]) + Vector2(60.0 * i, -20.0)
+	w.site = maxi(0, site_index(str(state.workers[i].get("site", "festwiese"))))
+	var spawn: Array = sites[w.site]["guest_spawn"] if not sites.is_empty() else [0, 0]
+	w.pos = Vector2(spawn[0], spawn[1]) + Vector2(60.0 * (i % 4), -20.0)
 	w.target_pos = w.pos
 	workers.append(w)
 	return w
@@ -573,3 +597,172 @@ func dixi_at(p: Vector2) -> Dixi:
 		if d.click_rect().has_point(p):
 			return d
 	return null
+
+
+# --------------------------------------------------------------------------
+# Offene Welt: Gebiete, Dixi-Lieferungen
+# --------------------------------------------------------------------------
+
+func site_index(id: String) -> int:
+	for i in sites.size():
+		if str(sites[i]["id"]) == id:
+			return i
+	return -1
+
+
+func site_center(i: int) -> Vector2:
+	var c: Array = sites[i]["center"]
+	return Vector2(c[0], c[1])
+
+
+func site_dixi_count(i: int) -> int:
+	return int(state.site_dixis.get(str(sites[i]["id"]), 0))
+
+
+func site_max_dixis(i: int) -> int:
+	return (sites[i]["dixis"] as Array).size()
+
+
+## Das Gebiet, in dem der Spieler gerade ist (-1 = unterwegs).
+func current_site() -> int:
+	var best := -1
+	var best_d := INF
+	for i in sites.size():
+		var dist := player.pos.distance_to(site_center(i))
+		if dist < float(sites[i].get("radius", 4000.0)) and dist < best_d:
+			best_d = dist
+			best = i
+	return best
+
+
+## Für den Shop: aktuelles Gebiet, sonst das nächste freigeschaltete.
+func shop_site() -> int:
+	var c := current_site()
+	if c >= 0 and site_unlocked[c]:
+		return c
+	var best := 0
+	var best_d := INF
+	for i in sites.size():
+		if not site_unlocked[i]:
+			continue
+		var dist := player.pos.distance_to(site_center(i))
+		if dist < best_d:
+			best_d = dist
+			best = i
+	return best
+
+
+## Das nächste noch gesperrte Gebiet (-1 = alle offen).
+func next_locked_site() -> int:
+	for i in sites.size():
+		if not site_unlocked[i]:
+			return i
+	return -1
+
+
+func highest_phase() -> int:
+	var p := 1
+	for i in sites.size():
+		if site_unlocked[i]:
+			p = maxi(p, int(sites[i].get("phase", 1)))
+	return p
+
+
+func unlock_site(i: int) -> void:
+	if i < 0 or i >= sites.size() or site_unlocked[i]:
+		return
+	site_unlocked[i] = true
+	var sid: String = sites[i]["id"]
+	if not state.sites.has(sid):
+		state.sites.append(sid)
+	state.site_dixis[sid] = 0
+	for slot in int(sites[i].get("start_dixis", 3)):
+		add_dixi(i)
+	state.add_stat("sites")
+	site_opened.emit(i)
+
+
+func dixi_order_cost(i: int) -> float:
+	var n := site_dixi_count(i) - int(sites[i].get("start_dixis", 3))
+	return float(sites[i].get("dixi_base_cost", 100.0)) * pow(float(sites[i].get("dixi_growth", 1.5)), maxi(n, 0))
+
+
+## Neues Dixi an den nächsten freien Platz des Gebiets stellen.
+func add_dixi(i: int) -> Dixi:
+	var count := site_dixi_count(i)
+	if count >= site_max_dixis(i):
+		return null
+	var d := _make_dixi(i, count)
+	d.dirt = rng.randf_range(0.6, 2.0)
+	dixis.append(d)
+	state.site_dixis[str(sites[i]["id"])] = count + 1
+	_reindex()
+	state.add_stat("dixis_total")
+	dixi_added.emit(d)
+	return d
+
+
+func _make_dixi(si: int, slot: int) -> Dixi:
+	var d := Dixi.new()
+	d.site = si
+	d.slot = slot
+	var p: Array = sites[si]["dixis"][slot]
+	d.pos = Vector2(p[0], p[1])
+	return d
+
+
+## Reihenfolge = Gebiet, dann Platz (so passt die gespeicherte Dreck-Liste immer).
+func _reindex() -> void:
+	dixis.sort_custom(func(a: Dixi, b: Dixi) -> bool:
+		return a.site < b.site or (a.site == b.site and a.slot < b.slot))
+	for i in dixis.size():
+		dixis[i].index = i
+
+
+## Was das Putzen eines Dixis auf dieser Dreckstufe bringt.
+func dixi_reward(d: Dixi, s: int) -> float:
+	return float(data.stage(s)["reward"]) * mod("reward_mult") * site_reward_mult(d.site)
+
+
+func site_reward_mult(i: int) -> float:
+	return float(sites[i].get("reward_mult", 1.0)) if i >= 0 and i < sites.size() else 1.0
+
+
+func dixis_at_site(i: int) -> Array[Dixi]:
+	var out: Array[Dixi] = []
+	for d in dixis:
+		if d.site == i:
+			out.append(d)
+	return out
+
+
+func workers_at_site(i: int) -> int:
+	var n := 0
+	for w in workers:
+		if w.site == i:
+			n += 1
+	return n
+
+
+## Ein Geheimnis gefunden (true = neu).
+func find_egg(id: String) -> bool:
+	if state.eggs_found.has(id):
+		return false
+	state.eggs_found.append(id)
+	state.add_stat("eggs")
+	return true
+
+
+## Das Finale: der Braumeister ist geplatzt.
+func finish_finale() -> void:
+	if state.finale_done:
+		return
+	state.finale_done = true
+	state.add_stat("finale")
+	if not state.story_seen.has("finale"):
+		state.story_seen.append("finale")
+	story_event.emit("finale")
+
+
+func finale_ready() -> bool:
+	return not state.finale_done and state.upgrade_level("beer_cannon") > 0

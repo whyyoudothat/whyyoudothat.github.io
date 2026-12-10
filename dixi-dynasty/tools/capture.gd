@@ -15,6 +15,11 @@ var _fresh := false
 ## Kamera-Vorgabe in der Ich-Perspektive: clean (am Dixi putzen), wide (Überblick), down (auf die Beine schauen)
 var _view := "clean"
 var _tool := -1
+## Dreck aller Dixis erzwingen (0..3), -1 = wie im Spiel
+var _dirt := -1.0
+## Freie Kamera: --cam=x,y,z,zielx,ziely,zielz (Meter)
+var _cam := PackedFloat32Array()
+var _free_cam: Camera3D
 
 
 func _initialize() -> void:
@@ -33,6 +38,11 @@ func _initialize() -> void:
 			_view = arg.get_slice("=", 1)
 		elif arg.begins_with("--tool="):
 			_tool = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--cam="):
+			for v in arg.get_slice("=", 1).split(","):
+				_cam.append(float(v))
+		elif arg.begins_with("--dirt="):
+			_dirt = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--popup="):
 			_popup = arg.get_slice("=", 1)
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -62,6 +72,13 @@ func _process(delta: float) -> bool:
 		_drive(g.get("world"))
 	if _scene == "game" and current_scene != null and current_scene.get("fps") != null:
 		_aim(current_scene.get("fps") as Node3D)
+	if _cam.size() == 6 and current_scene != null and current_scene.get("fps") != null:
+		if _free_cam == null:
+			_free_cam = Camera3D.new()
+			_free_cam.fov = 60.0
+			current_scene.add_child(_free_cam)
+			_free_cam.look_at_from_position(Vector3(_cam[0], _cam[1], _cam[2]), Vector3(_cam[3], _cam[4], _cam[5]))
+		_free_cam.make_current()
 	if not _shots.is_empty() and _t >= _shots[0]:
 		_shots.pop_front()
 		var img := root.get_texture().get_image()
@@ -85,6 +102,9 @@ func _drive(w: World) -> void:
 func _aim(fps: Node3D) -> void:
 	var w: World = fps.get("world")
 	var p := w.player
+	if _dirt >= 0.0:
+		for d in w.dixis:
+			d.dirt = _dirt
 	if _tool >= 0:
 		w.state.tool_tier = mini(_tool, w.data.tools.size() - 1)
 	if _view == "smoke" and w.can_smoke():
@@ -111,6 +131,14 @@ func _aim(fps: Node3D) -> void:
 			p.pos = Vector2(1250, 1150)
 			fps.set("yaw", deg_to_rad(28.0))
 			fps.set("pitch", -0.08)
+		"dirty":
+			p.pos = w.dixis[0].door_pos() + Vector2(40, 230)
+			fps.set("yaw", atan2(0.15, 2.3))
+			fps.set("pitch", 0.12)
+		"people":
+			p.pos = Vector2(300, 700)
+			fps.set("yaw", deg_to_rad(150.0))
+			fps.set("pitch", -0.05)
 		"beer":
 			p.pos = Vector2(120, 980)
 			fps.set("yaw", deg_to_rad(75.0))

@@ -3,6 +3,9 @@ extends RefCounted
 ## Ein Dixi-Klo. dirt: 0 = sauber … 3 = Biohazard.
 
 var index: int = 0
+## Gebiet (Index in World.sites) und Platz-Nummer darin
+var site: int = 0
+var slot: int = 0
 var pos: Vector2 = Vector2.ZERO
 var dirt: float = 0.0
 var progress: float = 0.0

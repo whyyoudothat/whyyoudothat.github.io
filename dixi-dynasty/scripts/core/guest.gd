@@ -14,3 +14,5 @@ var speed: float = 150.0
 var look: int = 0
 var disgusted: bool = false
 var done: bool = false
+## Gebiet, in dem der Gast unterwegs ist
+var site: int = 0

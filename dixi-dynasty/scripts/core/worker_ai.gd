@@ -23,7 +23,7 @@ static func think(w: World, a: Actor, delta: float) -> void:
 		a.target_pos = best.door_pos()
 		a.state = Actor.State.WALKING
 	elif a.task != Actor.Task.WANDER:
-		var spots: Array = w.location["layout"]["idle_spots"]
+		var spots: Array = w.sites[a.site]["idle_spots"]
 		var spot: Array = spots[(a.worker_index + w.rng.randi()) % spots.size()]
 		a.task = Actor.Task.WANDER
 		a.task_dixi = null
@@ -36,6 +36,8 @@ static func _best_dixi(w: World, a: Actor) -> Dixi:
 	var best_score: float = 0.0
 	var speed: float = w.clean_speed_of(a)
 	for d in w.dixis:
+		if d.site != a.site:
+			continue
 		var s: int = d.stage()
 		if s == 0:
 			continue

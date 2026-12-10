@@ -95,20 +95,23 @@ func _environment() -> void:
 func _paint_mask() -> void:
 	var data := PackedFloat32Array()
 	data.resize(MASK_SIZE * MASK_SIZE)
-	var lay: Dictionary = world.location["layout"]
-	var spawn := Vector2(lay["guest_spawn"][0], lay["guest_spawn"][1]) / Space.PX_PER_M
-	for d in world.dixis:
-		var door := d.door_pos() / Space.PX_PER_M
-		_blob(data, door + Vector2(0, 0.3), 1.25, 1.0)
-		_blob(data, door + Vector2(0, 1.3), 1.0, 0.8)
-		var steps := 14
-		for i in steps + 1:
-			var p := spawn.lerp(door + Vector2(0, 0.8), float(i) / steps)
-			_blob(data, p, 0.75 + _rng.randf() * 0.3, 0.75)
-	for key: String in ["waiting_spots", "idle_spots"]:
-		for s: Array in lay[key]:
+	for site: Dictionary in world.sites:
+		var spawn := Vector2(site["guest_spawn"][0], site["guest_spawn"][1]) / Space.PX_PER_M
+		if not MASK_RECT.grow(4.0).has_point(spawn):
+			continue
+		for d in world.dixis:
+			if world.sites[d.site] != site:
+				continue
+			var door := d.door_pos() / Space.PX_PER_M
+			_blob(data, door + Vector2(0, 0.3), 1.25, 1.0)
+			_blob(data, door + Vector2(0, 1.3), 1.0, 0.8)
+			var steps := 14
+			for i in steps + 1:
+				var p := spawn.lerp(door + Vector2(0, 0.8), float(i) / steps)
+				_blob(data, p, 0.75 + _rng.randf() * 0.3, 0.75)
+		for s: Array in site["idle_spots"]:
 			_blob(data, Vector2(s[0], s[1]) / Space.PX_PER_M, 0.9, 0.7)
-	_blob(data, spawn, 1.6, 0.9)
+		_blob(data, spawn, 1.6, 0.9)
 	_mask = Image.create_from_data(MASK_SIZE, MASK_SIZE, false, Image.FORMAT_RF, data.to_byte_array())
 
 

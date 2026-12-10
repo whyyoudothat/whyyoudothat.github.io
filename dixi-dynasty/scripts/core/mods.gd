@@ -24,6 +24,7 @@ static func compute(data: GameData, state: GameState) -> Dictionary:
 		"worker_stench_mult": float(wmask.get("stench_mult", 1.0)),
 		"worker_move_speed": float(wbase.get("move_speed", 200.0)),
 		"worker_slip_chance": float(wbase.get("slip_chance", 0.5)),
+		"van_speed": 1.0,
 	}
 	for up: Dictionary in data.upgrades:
 		var level: int = state.upgrade_level(str(up["id"]))

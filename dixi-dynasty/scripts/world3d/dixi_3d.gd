@@ -25,6 +25,8 @@ var _haze: CPUParticles3D
 var _t: float = 0.0
 var _shown_dirt: float = 0.0
 var _door_stickers: Array[Node3D] = []
+## Ekel-Details je Dreckstufe (Index 1..3): Klopapier, Pfützen, Kacke, Schmiere
+var _gross: Array[Node3D] = []
 
 
 func setup(p_world: World, p_dixi: Dixi) -> void:
@@ -88,32 +90,36 @@ func _build() -> void:
 	roof_mat.roughness = 0.4
 	roof_mat.backlight_enabled = true
 	roof_mat.backlight = Color(0.35, 0.33, 0.28)
-	var rings: Array = [
-		[Loft.rounded_rect(W + 0.1, D + 0.1, 0.1, 0, -D / 2.0), H - 0.02],
-		[Loft.rounded_rect(W + 0.1, D + 0.1, 0.1, 0, -D / 2.0), H + 0.07],
-		[Loft.rounded_rect(W - 0.02, D - 0.02, 0.12, 0, -D / 2.0), H + 0.15],
-		[Loft.rounded_rect(W - 0.3, D - 0.3, 0.14, 0, -D / 2.0), H + 0.24],
-		[Loft.rounded_rect(W - 0.5, D - 0.5, 0.1, 0, -D / 2.0), H + 0.27],
-	]
+	# Krempe: abgerundete, leicht überstehende Platte
+	var brim := Loft.rounded_rect(W + 0.1, D + 0.1, 0.1, 0, -D / 2.0)
 	var sr := Loft.begin()
-	var under: PackedVector2Array = rings[0][0]
-	Loft.cap(sr, under, H - 0.02, false)
-	for i in rings.size() - 1:
-		Loft.band(sr, rings[i][0], rings[i][1], rings[i + 1][0], rings[i + 1][1], center)
-	Loft.cap(sr, rings[rings.size() - 1][0], H + 0.27, true)
+	Loft.cap(sr, brim, H - 0.02, false)
+	Loft.band(sr, brim, H - 0.02, brim, H + 0.06, center)
+	Loft.cap(sr, brim, H + 0.06, true)
 	add_child(MeshKit.node(Loft.commit(sr, roof_mat)))
+	# Kuppel: flache Halbkugel, auf die Kabinengröße gestreckt
+	var dome := SphereMesh.new()
+	dome.radius = 0.5
+	dome.height = 0.5
+	dome.is_hemisphere = true
+	dome.radial_segments = 32
+	dome.rings = 8
+	dome.material = roof_mat
+	var dome_node := MeshKit.node(dome, Vector3(0, H + 0.055, -D / 2.0))
+	dome_node.scale = Vector3(W - 0.02, 0.42, D - 0.02)
+	add_child(dome_node)
 	var pipe := CylinderMesh.new()
 	pipe.top_radius = 0.05
 	pipe.bottom_radius = 0.05
 	pipe.height = 0.32
 	pipe.material = MeshKit.mat(Color(0.2, 0.22, 0.24), 0.6)
-	add_child(MeshKit.node(pipe, Vector3(W / 2.0 - 0.2, H + 0.36, -D + 0.22)))
+	add_child(MeshKit.node(pipe, Vector3(W / 2.0 - 0.22, H + 0.3, -D + 0.24)))
 	var pipe_cap := CylinderMesh.new()
 	pipe_cap.top_radius = 0.02
 	pipe_cap.bottom_radius = 0.09
 	pipe_cap.height = 0.06
 	pipe_cap.material = pipe.material
-	add_child(MeshKit.node(pipe_cap, Vector3(W / 2.0 - 0.2, H + 0.54, -D + 0.22)))
+	add_child(MeshKit.node(pipe_cap, Vector3(W / 2.0 - 0.22, H + 0.48, -D + 0.24)))
 	# Lüftungsschlitze oben an den Seiten
 	var dark := MeshKit.mat(Color(0.05, 0.06, 0.07), 0.9)
 	var vents: Array = []
@@ -127,6 +133,7 @@ func _build() -> void:
 	_build_tag()
 	_build_flies()
 	_build_haze()
+	_build_gross()
 	add_child(MeshKit.blob_shadow(1.0, 0.5))
 
 
@@ -318,6 +325,40 @@ func _build_flies() -> void:
 		_flies.append(f)
 
 
+## Kacke, Klopapier und Pfützen: je dreckiger, desto mehr (eklig, aber witzig).
+func _build_gross() -> void:
+	var seed_base := dixi.index * 31 + 7
+	for i in 3:
+		var g := Node3D.new()
+		g.visible = false
+		add_child(g)
+		_gross.append(g)
+	var floor_y := 0.123
+	# Stufe 1 (benutzt): Klopapier auf dem Boden, kleine Pfütze
+	Gross.paper_strip(_gross[0], Vector3(0.18, floor_y, -0.35), 0.32, seed_base)
+	Gross.decal_quad(_gross[0], Vector3(-0.12, floor_y, -0.42), Vector2(0.45, 0.4), Gross.pee_texture(), Vector3.UP, true)
+	# Stufe 2 (voll): Haufen schaut aus dem Loch, mehr Papier, Schmiere am Sitz
+	Gross.pile(_gross[1], Vector3(0, 0.585, -D + 0.36), 0.3, seed_base + 1)
+	Gross.paper_strip(_gross[1], Vector3(-0.3, floor_y, -0.6), 0.4, seed_base + 2)
+	Gross.paper_strip(_gross[1], Vector3(0.05, 0.6, -D + 0.62), 0.22, seed_base + 3)
+	Gross.decal_quad(_gross[1], Vector3(-W / 2.0 + 0.047, 0.95, -0.62), Vector2(0.35, 0.45), Gross.smear_texture(), Vector3.RIGHT, false)
+	# Stufe 3 (Biohazard): Haufen auf dem Sitz, Wurst am Boden, Schmiere an Wänden und Tür,
+	# Papier und Pfütze vor der Tür
+	Gross.pile(_gross[2], Vector3(0.02, 0.6, -D + 0.33), 1.0, seed_base + 4)
+	var stray := Gross.pile(_gross[2], Vector3(0.2, floor_y, -0.28), 0.15, seed_base + 5)
+	stray.rotation.y = 1.2
+	Gross.decal_quad(_gross[2], Vector3(0.1, 1.25, -D + 0.047), Vector2(0.5, 0.6), Gross.smear_texture(), Vector3.BACK, false)
+	Gross.decal_quad(_gross[2], Vector3(W / 2.0 - 0.047, 1.1, -0.5), Vector2(0.4, 0.55), Gross.smear_texture(), Vector3.LEFT, false)
+	Gross.decal_quad(_gross[2], Vector3(0, 0.012, 0.5), Vector2(0.9, 0.7), Gross.pee_texture(), Vector3.UP, true)
+	Gross.paper_strip(_gross[2], Vector3(-0.25, 0.012, 0.3), 0.5, seed_base + 6)
+	var door_smear := Node3D.new()
+	_door.add_child(door_smear)
+	Gross.decal_quad(door_smear, Vector3(DOOR_W - 0.2, 0.98, 0.05), Vector2(0.32, 0.4), Gross.smear_texture(), Vector3.BACK, false)
+	Gross.paper_strip(door_smear, Vector3(0.3, 0.13, 0.02), 0.35, seed_base + 7)
+	door_smear.visible = false
+	_gross.append(door_smear)
+
+
 func _build_haze() -> void:
 	_haze = CPUParticles3D.new()
 	_haze.amount = 14
@@ -376,7 +417,7 @@ func _process(delta: float) -> void:
 	# Schild und Fortschritt
 	if st > 0:
 		var stage_info: Dictionary = world.data.stage(st)
-		var reward: float = float(stage_info["reward"]) * world.mod("reward_mult")
+		var reward: float = world.dixi_reward(dixi, st)
 		_tag.text = "%s  %s" % [tr(str(stage_info["name"])), Fmt.money(reward)]
 		_tag.modulate = STAGE_COLORS[st]
 	else:
@@ -405,3 +446,5 @@ func _process(delta: float) -> void:
 			f.position = Vector3(sin(k) * 0.55 + sin(k * 2.3) * 0.12, 1.2 + sin(k * 1.7 + i) * 0.5 + (i % 3) * 0.2,
 					0.25 + cos(k * 0.9) * 0.35)
 	_haze.emitting = st >= 3
+	for i in _gross.size():
+		_gross[i].visible = st >= mini(i + 1, 3)

@@ -1,26 +1,257 @@
 {
 	"_comment": "Kosten: base_cost * growth^Stufe. effects pro Stufe: op mul = Faktor hoch Stufe, op add = Wert mal Stufe.",
 	"upgrades": [
-		{"id": "soap", "name": "UPG_SOAP", "desc": "UPG_SOAP_DESC", "icon": "soap", "phase": 1,
-			"base_cost": 50, "growth": 1.6, "max_level": 8,
-			"effects": [{"stat": "reward_mult", "op": "mul", "value": 1.25}]},
-		{"id": "sneakers", "name": "UPG_SNEAKERS", "desc": "UPG_SNEAKERS_DESC", "icon": "sneakers", "phase": 1,
-			"base_cost": 62, "growth": 1.7, "max_level": 5,
-			"effects": [{"stat": "move_speed", "op": "mul", "value": 1.15}]},
-		{"id": "rubber_boots", "name": "UPG_BOOTS", "desc": "UPG_BOOTS_DESC", "icon": "boots", "phase": 1,
-			"base_cost": 112, "growth": 1.0, "max_level": 1,
-			"effects": [{"stat": "slip_chance", "op": "mul", "value": 0.25}]},
-		{"id": "cig_pack", "name": "UPG_CIGPACK", "desc": "UPG_CIGPACK_DESC", "icon": "cigs", "phase": 1,
-			"base_cost": 88, "growth": 2.2, "max_level": 3,
-			"effects": [{"stat": "cig_duration", "op": "add", "value": 10}, {"stat": "cig_cooldown", "op": "mul", "value": 0.8}]},
-		{"id": "tip_jar", "name": "UPG_TIPJAR", "desc": "UPG_TIPJAR_DESC", "icon": "jar", "phase": 1,
-			"base_cost": 175, "growth": 1.8, "max_level": 5,
-			"effects": [{"stat": "tip_per_use", "op": "add", "value": 0.4}]},
-		{"id": "free_beer", "name": "UPG_BEER", "desc": "UPG_BEER_DESC", "icon": "beer", "phase": 1,
-			"base_cost": 225, "growth": 1.9, "max_level": 5,
-			"effects": [{"stat": "guest_rate", "op": "add", "value": 0.25}]},
-		{"id": "air_freshener", "name": "UPG_FRESHENER", "desc": "UPG_FRESHENER_DESC", "icon": "tree", "phase": 1,
-			"base_cost": 375, "growth": 2.0, "max_level": 3,
-			"effects": [{"stat": "stench_mult", "op": "mul", "value": 0.85}, {"stat": "worker_stench_mult", "op": "mul", "value": 0.85}]}
+		{
+			"id": "soap",
+			"name": "UPG_SOAP",
+			"desc": "UPG_SOAP_DESC",
+			"icon": "soap",
+			"phase": 1,
+			"base_cost": 50,
+			"growth": 1.6,
+			"max_level": 8,
+			"effects": [
+				{
+					"stat": "reward_mult",
+					"op": "mul",
+					"value": 1.25
+				}
+			]
+		},
+		{
+			"id": "sneakers",
+			"name": "UPG_SNEAKERS",
+			"desc": "UPG_SNEAKERS_DESC",
+			"icon": "sneakers",
+			"phase": 1,
+			"base_cost": 62,
+			"growth": 1.7,
+			"max_level": 5,
+			"effects": [
+				{
+					"stat": "move_speed",
+					"op": "mul",
+					"value": 1.15
+				}
+			]
+		},
+		{
+			"id": "rubber_boots",
+			"name": "UPG_BOOTS",
+			"desc": "UPG_BOOTS_DESC",
+			"icon": "boots",
+			"phase": 1,
+			"base_cost": 112,
+			"growth": 1.0,
+			"max_level": 1,
+			"effects": [
+				{
+					"stat": "slip_chance",
+					"op": "mul",
+					"value": 0.25
+				}
+			]
+		},
+		{
+			"id": "cig_pack",
+			"name": "UPG_CIGPACK",
+			"desc": "UPG_CIGPACK_DESC",
+			"icon": "cigs",
+			"phase": 1,
+			"base_cost": 88,
+			"growth": 2.2,
+			"max_level": 3,
+			"effects": [
+				{
+					"stat": "cig_duration",
+					"op": "add",
+					"value": 10
+				},
+				{
+					"stat": "cig_cooldown",
+					"op": "mul",
+					"value": 0.8
+				}
+			]
+		},
+		{
+			"id": "tip_jar",
+			"name": "UPG_TIPJAR",
+			"desc": "UPG_TIPJAR_DESC",
+			"icon": "jar",
+			"phase": 1,
+			"base_cost": 175,
+			"growth": 1.8,
+			"max_level": 5,
+			"effects": [
+				{
+					"stat": "tip_per_use",
+					"op": "add",
+					"value": 0.4
+				}
+			]
+		},
+		{
+			"id": "free_beer",
+			"name": "UPG_BEER",
+			"desc": "UPG_BEER_DESC",
+			"icon": "beer",
+			"phase": 1,
+			"base_cost": 225,
+			"growth": 1.9,
+			"max_level": 5,
+			"effects": [
+				{
+					"stat": "guest_rate",
+					"op": "add",
+					"value": 0.25
+				}
+			]
+		},
+		{
+			"id": "air_freshener",
+			"name": "UPG_FRESHENER",
+			"desc": "UPG_FRESHENER_DESC",
+			"icon": "tree",
+			"phase": 1,
+			"base_cost": 375,
+			"growth": 2.0,
+			"max_level": 3,
+			"effects": [
+				{
+					"stat": "stench_mult",
+					"op": "mul",
+					"value": 0.85
+				},
+				{
+					"stat": "worker_stench_mult",
+					"op": "mul",
+					"value": 0.85
+				}
+			]
+		},
+		{
+			"id": "flyer",
+			"name": "UPG_FLYER",
+			"desc": "UPG_FLYER_DESC",
+			"icon": "beer",
+			"phase": 2,
+			"base_cost": 4000,
+			"growth": 2.1,
+			"max_level": 5,
+			"effects": [
+				{
+					"stat": "guest_rate",
+					"op": "add",
+					"value": 0.3
+				}
+			]
+		},
+		{
+			"id": "tp_abo",
+			"name": "UPG_TPABO",
+			"desc": "UPG_TPABO_DESC",
+			"icon": "jar",
+			"phase": 2,
+			"base_cost": 9000,
+			"growth": 2.2,
+			"max_level": 5,
+			"effects": [
+				{
+					"stat": "tip_per_use",
+					"op": "add",
+					"value": 1.0
+				}
+			]
+		},
+		{
+			"id": "van_tuning",
+			"name": "UPG_VAN",
+			"desc": "UPG_VAN_DESC",
+			"icon": "van",
+			"phase": 2,
+			"base_cost": 6000,
+			"growth": 3.0,
+			"max_level": 3,
+			"effects": [
+				{
+					"stat": "van_speed",
+					"op": "mul",
+					"value": 1.25
+				}
+			]
+		},
+		{
+			"id": "golden_brush",
+			"name": "UPG_GOLDBRUSH",
+			"desc": "UPG_GOLDBRUSH_DESC",
+			"icon": "soap",
+			"phase": 3,
+			"base_cost": 250000,
+			"growth": 2.4,
+			"max_level": 5,
+			"effects": [
+				{
+					"stat": "reward_mult",
+					"op": "mul",
+					"value": 1.3
+				}
+			]
+		},
+		{
+			"id": "bean_ban",
+			"name": "UPG_BEANBAN",
+			"desc": "UPG_BEANBAN_DESC",
+			"icon": "tree",
+			"phase": 3,
+			"base_cost": 900000,
+			"growth": 2.5,
+			"max_level": 3,
+			"effects": [
+				{
+					"stat": "stench_mult",
+					"op": "mul",
+					"value": 0.85
+				},
+				{
+					"stat": "worker_stench_mult",
+					"op": "mul",
+					"value": 0.85
+				}
+			]
+		},
+		{
+			"id": "influencer",
+			"name": "UPG_INFLUENCER",
+			"desc": "UPG_INFLUENCER_DESC",
+			"icon": "beer",
+			"phase": 4,
+			"base_cost": 12000000,
+			"growth": 2.3,
+			"max_level": 5,
+			"effects": [
+				{
+					"stat": "guest_rate",
+					"op": "add",
+					"value": 0.4
+				},
+				{
+					"stat": "reward_mult",
+					"op": "mul",
+					"value": 1.2
+				}
+			]
+		},
+		{
+			"id": "beer_cannon",
+			"name": "UPG_CANNON",
+			"desc": "UPG_CANNON_DESC",
+			"icon": "beer",
+			"phase": 4,
+			"base_cost": 900000000,
+			"growth": 1.0,
+			"max_level": 1,
+			"effects": []
+		}
 	]
 }

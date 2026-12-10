@@ -4,8 +4,8 @@ extends PanelContainer
 
 signal menu_pressed
 
-const TABS: Array[String] = [Shop.CAT_GEAR, Shop.CAT_UPGRADES, Shop.CAT_TEAM]
-const TAB_KEYS: Array[String] = ["SHOP_TAB_GEAR", "SHOP_TAB_UPGRADES", "SHOP_TAB_TEAM"]
+const TABS: Array[String] = [Shop.CAT_WORLD, Shop.CAT_GEAR, Shop.CAT_UPGRADES, Shop.CAT_TEAM]
+const TAB_KEYS: Array[String] = ["SHOP_TAB_WORLD", "SHOP_TAB_GEAR", "SHOP_TAB_UPGRADES", "SHOP_TAB_TEAM"]
 
 var world: World
 var _tab: String = Shop.CAT_GEAR
@@ -52,7 +52,7 @@ func setup(p_world: World) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 54)
-		b.add_theme_font_size_override("font_size", 21)
+		b.add_theme_font_size_override("font_size", 18)
 		for fc: String in ["font_color", "font_hover_color", "font_focus_color"]:
 			b.add_theme_color_override(fc, UiTheme.TEXT)
 		for fc: String in ["font_pressed_color", "font_hover_pressed_color"]:

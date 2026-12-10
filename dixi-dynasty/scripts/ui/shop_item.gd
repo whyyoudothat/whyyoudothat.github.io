@@ -103,7 +103,11 @@ func update_item(p_item: Dictionary) -> void:
 func _level_text() -> String:
 	var id: String = item["id"]
 	if id == "worker_hire":
-		return tr("SHOP_WORKERS_COUNT") % [int(item["level"]), int(item["max_level"])]
+		return tr("SHOP_WORKERS_COUNT") % [int(item["level"]), int(item["max_level"])] + "  ·  " + tr(str(item.get("site_name", "")))
+	if id == "dixi_order":
+		return tr("SHOP_DIXI_COUNT") % [int(item["level"]), int(item["max_level"])] + "  ·  " + tr(str(item.get("site_name", "")))
+	if id == "site_unlock":
+		return tr("SHOP_SITE_NEXT") % [int(item["level"]) + 1, int(item["max_level"])]
 	if id in ["tool", "mask", "worker_tool", "worker_mask"]:
 		var tiers: Array = world.data.tools if id.ends_with("tool") else world.data.masks
 		var cur: Dictionary = tiers[int(item["level"])]

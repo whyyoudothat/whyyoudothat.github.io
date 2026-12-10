@@ -36,6 +36,13 @@ func check() -> void:
 		world.earn(reward, false)
 		st.goal_index += 1
 		world.goal_completed.emit(st.goal_index - 1, reward)
+	for ev: Dictionary in world.data.story:
+		var eid: String = ev["id"]
+		if st.story_seen.has(eid) or not _story_due(ev):
+			continue
+		st.story_seen.append(eid)
+		world.story_event.emit(eid)
+		break
 	for ach: Dictionary in world.data.achievements:
 		var id: String = ach["id"]
 		if st.achievements.has(id):
@@ -43,6 +50,20 @@ func check() -> void:
 		if st.stat(str(ach["key"])) >= float(ach["target"]):
 			st.achievements.append(id)
 			world.achievement_unlocked.emit(id)
+
+
+func _story_due(ev: Dictionary) -> bool:
+	var st: GameState = world.state
+	match str(ev["type"]):
+		"time":
+			return st.play_time >= float(ev.get("value", 0.0))
+		"stat":
+			return st.stat(str(ev["key"])) >= float(ev.get("value", 1.0))
+		"site":
+			return st.sites.has(str(ev["key"]))
+		"upgrade":
+			return st.upgrade_level(str(ev["key"])) > 0
+	return false
 
 
 func current_goal() -> Dictionary:
@@ -67,6 +88,19 @@ func progress(g: Dictionary) -> Vector2:
 			return Vector2(st.workers.size(), target)
 		"worker_tool_tier":
 			return Vector2(st.worker_tool_tier, target)
+		"sites":
+			return Vector2(st.sites.size(), target)
+		"dixis":
+			var total := 0
+			for k: String in st.site_dixis:
+				total += int(st.site_dixis[k])
+			return Vector2(total, target)
+		"upgrade":
+			return Vector2(st.upgrade_level(str(g.get("key", ""))), target)
+		"eggs":
+			return Vector2(st.eggs_found.size(), target)
+		"finale":
+			return Vector2(1.0 if st.finale_done else 0.0, target)
 		"phase_complete":
 			var items := Shop.items(world)
 			var done := 0

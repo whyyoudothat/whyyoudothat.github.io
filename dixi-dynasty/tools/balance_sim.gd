@@ -45,8 +45,10 @@ func _run(data: GameData, seed_value: int, verbose: bool) -> Dictionary:
 	world.goal_completed.connect(func(index: int, _reward: float) -> void:
 		var g: Dictionary = data.goals[index]
 		result["events"].append("%7s  ZIEL  %s" % [Fmt.duration(world.time), g["id"]])
-		if g["id"] == "phase_done":
+		if g["id"] == "finale":
 			result["phase_done"] = world.time)
+	world.site_opened.connect(func(i: int) -> void:
+		result["events"].append("%7s  GEBIET %s" % [Fmt.duration(world.time), world.sites[i]["id"]]))
 	var total_steps: int = int(minutes * 60.0 / DT)
 	for i in total_steps:
 		bot.tick(DT)
@@ -93,7 +95,7 @@ func _print_summary(results: Array[Dictionary]) -> void:
 		for v in vals:
 			shown.append("–" if v < 0.0 else Fmt.duration(v))
 		print("  %-14s %s" % [key, ", ".join(shown)])
-	print("  Ziele:  erstes Upgrade ~1 min | erster Mitarbeiter 8–12 min")
+	print("  Ziele:  erstes Upgrade ~1 min | erster Mitarbeiter 8–12 min | Finale (phase_done) 3–4 h")
 
 
 class Bot:
@@ -104,6 +106,8 @@ class Bot:
 	var rng := RandomNumberGenerator.new()
 	var pause: float = 3.0
 	var decide: float = 0.0
+	var home: int = 0
+	var goal_cost: float = INF
 
 	func _init(p_world: World, p_eff: float, seed_value: int) -> void:
 		world = p_world
@@ -124,6 +128,7 @@ class Bot:
 		if p.stench > 55.0 and world.can_smoke():
 			world.player_smoke()
 		_shop()
+		_drive()
 		var busy: bool = p.task == Actor.Task.CLEAN and p.task_dixi != null and p.task_dixi.stage() > 0
 		if busy or p.is_stunned() or p.state == Actor.State.WALKING:
 			return
@@ -140,7 +145,7 @@ class Bot:
 		var best_score: float = -INF
 		for d in world.dixis:
 			var s: int = d.stage()
-			if s == 0:
+			if s == 0 or d.site != home:
 				continue
 			var st: Dictionary = world.data.stage(s)
 			var t: float = world.player.pos.distance_to(d.door_pos()) / world.mod("move_speed") \
@@ -152,17 +157,57 @@ class Bot:
 				best = d
 		return best
 
+	## Mit dem Transporter ins neueste Gebiet fahren (dort gibt es am meisten Geld).
+	func _drive() -> void:
+		if world.finale_ready():
+			world.finish_finale()
+		var newest := 0
+		for i in world.sites.size():
+			if world.site_unlocked[i]:
+				newest = i
+		if newest != home:
+			home = newest
+			world.player_stop_task()
+			world.state.add_stat("van_m", world.player.pos.distance_to(world.site_center(home)) / 100.0)
+			world.player.pos = world.site_center(home)
+			world.player.target_pos = world.player.pos
+			pause = 40.0  # Fahrzeit
+
 	func _shop() -> void:
 		# Wie ein Spieler, der der "Nächstes Ziel"-Anzeige folgt: auf das Ziel sparen.
 		var goal: Dictionary = world.progression.current_goal()
+		var gtype := str(goal.get("type", ""))
 		var goal_item: String = {"tool_tier": "tool", "mask_tier": "mask", "workers": "worker_hire",
-			"worker_tool_tier": "worker_tool"}.get(str(goal.get("type", "")), "")
+			"worker_tool_tier": "worker_tool", "sites": "site_unlock", "dixis": "dixi_order"}.get(gtype, "")
+		if gtype == "upgrade":
+			goal_item = str(goal.get("key", ""))
+		elif gtype == "eggs" and rng.randf() < 0.01:
+			world.find_egg("sim_%d" % world.state.eggs_found.size())  # Erkunden simulieren
 		if goal_item != "":
-			Shop.buy(world, goal_item)
-			return
+			if Shop.buy(world, goal_item):
+				return
+			var it := Shop.find(world, goal_item)
+			if not it.is_empty() and not bool(it["maxed"]) and not bool(it["locked_phase"]):
+				goal_cost = float(it["cost"])
+			else:
+				goal_cost = INF
+		else:
+			goal_cost = INF
+		# Ab und zu in den anderen Gebieten Leute einstellen / Dixis bestellen (wie ein Spieler, der rumfährt).
+		var keep := world.player.pos
+		for si in world.sites.size():
+			if not world.site_unlocked[si]:
+				continue
+			world.player.pos = world.site_center(si)
+			_buy_cheapest()
+		world.player.pos = keep
+
+	func _buy_cheapest() -> void:
 		var cheapest: Dictionary = {}
 		for it in Shop.items(world):
 			if bool(it["maxed"]) or bool(it["locked_phase"]) or bool(it["needs_worker"]):
+				continue
+			if float(it["cost"]) > goal_cost * 0.15:
 				continue
 			if cheapest.is_empty() or float(it["cost"]) < float(cheapest["cost"]):
 				cheapest = it

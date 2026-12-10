@@ -1,20 +1,548 @@
 {
-	"_comment": "Orte. layout-Koordinaten in Weltpixeln: 100 px = 1 m. x = links/rechts, y = Tiefe (größer = näher zum Spieler).",
+	"_comment": "Die offene Welt 'Unterpinkelbach'. Koordinaten in Weltpixeln: 100 px = 1 m. x = Ost/West, y = Nord/Süd (größer = Süden). sites = Gebiete mit Dixi-Plätzen (Tür zeigt nach +y). unlock_cost = Freischalten, dixi_base_cost * dixi_growth^(Anzahl-Start) = nächstes Dixi bestellen.",
 	"locations": [
 		{
-			"id": "village_fest",
+			"id": "unterpinkelbach",
 			"name": "LOC_VILLAGE_FEST",
 			"phase": 1,
-			"max_workers": 1,
+			"max_workers": 20,
 			"guest_rate": 1.0,
 			"layout": {
-				"dixis": [[470, 430], [720, 430], [970, 430]],
-				"guest_spawn": [250, 790],
-				"player_start": [720, 640],
-				"bounds": [-100, 470, 1600, 1450],
-				"idle_spots": [[1200, 600], [1260, 740], [1130, 880]],
-				"waiting_spots": [[590, 560], [840, 560], [1100, 540]]
-			}
+				"player_start": [
+					720,
+					640
+				],
+				"bounds": [
+					-45000,
+					-45000,
+					45000,
+					45000
+				]
+			},
+			"van_start": [
+				-300,
+				1250
+			],
+			"finale": {
+				"cost": 900000000,
+				"site": "hafen",
+				"brewer": [
+					-28000,
+					-30000
+				]
+			},
+			"sites": [
+				{
+					"id": "festwiese",
+					"name": "SITE_FESTWIESE",
+					"desc": "SITE_FESTWIESE_DESC",
+					"center": [
+						700,
+						800
+					],
+					"radius": 2600,
+					"unlock_cost": 0,
+					"phase": 1,
+					"reward_mult": 1,
+					"guest_rate": 1.0,
+					"start_dixis": 3,
+					"max_workers": 1,
+					"dixi_base_cost": 90,
+					"dixi_growth": 1.55,
+					"dixis": [
+						[
+							470,
+							430
+						],
+						[
+							720,
+							430
+						],
+						[
+							970,
+							430
+						],
+						[
+							220,
+							430
+						],
+						[
+							1220,
+							430
+						]
+					],
+					"guest_spawn": [
+						250,
+						790
+					],
+					"idle_spots": [
+						[
+							1200,
+							640
+						],
+						[
+							1260,
+							740
+						],
+						[
+							1130,
+							880
+						]
+					]
+				},
+				{
+					"id": "dorf",
+					"name": "SITE_DORF",
+					"desc": "SITE_DORF_DESC",
+					"center": [
+						-11000,
+						-7000
+					],
+					"radius": 4200,
+					"unlock_cost": 1500,
+					"phase": 2,
+					"reward_mult": 4,
+					"guest_rate": 1.1,
+					"start_dixis": 3,
+					"max_workers": 2,
+					"dixi_base_cost": 450,
+					"dixi_growth": 1.5,
+					"dixis": [
+						[
+							-11875,
+							-7800
+						],
+						[
+							-11625,
+							-7800
+						],
+						[
+							-11375,
+							-7800
+						],
+						[
+							-11125,
+							-7800
+						],
+						[
+							-10875,
+							-7800
+						],
+						[
+							-10625,
+							-7800
+						],
+						[
+							-10375,
+							-7800
+						],
+						[
+							-10125,
+							-7800
+						]
+					],
+					"guest_spawn": [
+						-11000,
+						-6200
+					],
+					"idle_spots": [
+						[
+							-10100,
+							-7000
+						],
+						[
+							-10400,
+							-6600
+						],
+						[
+							-12000,
+							-6800
+						]
+					]
+				},
+				{
+					"id": "baustelle",
+					"name": "SITE_BAUSTELLE",
+					"desc": "SITE_BAUSTELLE_DESC",
+					"center": [
+						15000,
+						-11000
+					],
+					"radius": 4500,
+					"unlock_cost": 15000,
+					"phase": 2,
+					"reward_mult": 15,
+					"guest_rate": 1.15,
+					"start_dixis": 3,
+					"max_workers": 2,
+					"dixi_base_cost": 4500,
+					"dixi_growth": 1.5,
+					"dixis": [
+						[
+							14125,
+							-11800
+						],
+						[
+							14375,
+							-11800
+						],
+						[
+							14625,
+							-11800
+						],
+						[
+							14875,
+							-11800
+						],
+						[
+							15125,
+							-11800
+						],
+						[
+							15375,
+							-11800
+						]
+					],
+					"guest_spawn": [
+						15000,
+						-10000
+					],
+					"idle_spots": [
+						[
+							16000,
+							-11000
+						],
+						[
+							15600,
+							-10400
+						]
+					]
+				},
+				{
+					"id": "festival",
+					"name": "SITE_FESTIVAL",
+					"desc": "SITE_FESTIVAL_DESC",
+					"center": [
+						19000,
+						15000
+					],
+					"radius": 7000,
+					"unlock_cost": 150000,
+					"phase": 3,
+					"reward_mult": 60,
+					"guest_rate": 1.4,
+					"start_dixis": 4,
+					"max_workers": 4,
+					"dixi_base_cost": 45000,
+					"dixi_growth": 1.42,
+					"dixis": [
+						[
+							17000,
+							13200
+						],
+						[
+							17250,
+							13200
+						],
+						[
+							17500,
+							13200
+						],
+						[
+							17750,
+							13200
+						],
+						[
+							18000,
+							13200
+						],
+						[
+							18250,
+							13200
+						],
+						[
+							18500,
+							13200
+						],
+						[
+							18750,
+							13200
+						],
+						[
+							19500,
+							13200
+						],
+						[
+							19750,
+							13200
+						],
+						[
+							20000,
+							13200
+						],
+						[
+							20250,
+							13200
+						],
+						[
+							20500,
+							13200
+						],
+						[
+							20750,
+							13200
+						],
+						[
+							21000,
+							13200
+						],
+						[
+							21250,
+							13200
+						]
+					],
+					"guest_spawn": [
+						19000,
+						14600
+					],
+					"idle_spots": [
+						[
+							18000,
+							14000
+						],
+						[
+							20500,
+							14000
+						],
+						[
+							19200,
+							13800
+						]
+					]
+				},
+				{
+					"id": "stadion",
+					"name": "SITE_STADION",
+					"desc": "SITE_STADION_DESC",
+					"center": [
+						-19000,
+						17500
+					],
+					"radius": 7000,
+					"unlock_cost": 1500000,
+					"phase": 3,
+					"reward_mult": 250,
+					"guest_rate": 1.5,
+					"start_dixis": 4,
+					"max_workers": 4,
+					"dixi_base_cost": 450000,
+					"dixi_growth": 1.42,
+					"dixis": [
+						[
+							-20625,
+							12800
+						],
+						[
+							-20375,
+							12800
+						],
+						[
+							-20125,
+							12800
+						],
+						[
+							-19875,
+							12800
+						],
+						[
+							-19625,
+							12800
+						],
+						[
+							-19375,
+							12800
+						],
+						[
+							-19125,
+							12800
+						],
+						[
+							-18875,
+							12800
+						],
+						[
+							-18625,
+							12800
+						],
+						[
+							-18375,
+							12800
+						],
+						[
+							-18125,
+							12800
+						],
+						[
+							-17875,
+							12800
+						]
+					],
+					"guest_spawn": [
+						-19000,
+						14200
+					],
+					"idle_spots": [
+						[
+							-17800,
+							13600
+						],
+						[
+							-20000,
+							13600
+						]
+					]
+				},
+				{
+					"id": "rastplatz",
+					"name": "SITE_RASTPLATZ",
+					"desc": "SITE_RASTPLATZ_DESC",
+					"center": [
+						32000,
+						-26000
+					],
+					"radius": 4500,
+					"unlock_cost": 10000000,
+					"phase": 4,
+					"reward_mult": 1000,
+					"guest_rate": 1.3,
+					"start_dixis": 3,
+					"max_workers": 3,
+					"dixi_base_cost": 3000000,
+					"dixi_growth": 1.45,
+					"dixis": [
+						[
+							31125,
+							-26800
+						],
+						[
+							31375,
+							-26800
+						],
+						[
+							31625,
+							-26800
+						],
+						[
+							31875,
+							-26800
+						],
+						[
+							32125,
+							-26800
+						],
+						[
+							32375,
+							-26800
+						],
+						[
+							32625,
+							-26800
+						],
+						[
+							32875,
+							-26800
+						]
+					],
+					"guest_spawn": [
+						32000,
+						-25400
+					],
+					"idle_spots": [
+						[
+							33000,
+							-26200
+						],
+						[
+							32600,
+							-25800
+						]
+					]
+				},
+				{
+					"id": "hafen",
+					"name": "SITE_HAFEN",
+					"desc": "SITE_HAFEN_DESC",
+					"center": [
+						-28000,
+						-28500
+					],
+					"radius": 5500,
+					"unlock_cost": 80000000,
+					"phase": 4,
+					"reward_mult": 4000,
+					"guest_rate": 1.4,
+					"start_dixis": 4,
+					"max_workers": 4,
+					"dixi_base_cost": 24000000,
+					"dixi_growth": 1.45,
+					"dixis": [
+						[
+							-29125,
+							-28200
+						],
+						[
+							-28875,
+							-28200
+						],
+						[
+							-28625,
+							-28200
+						],
+						[
+							-28375,
+							-28200
+						],
+						[
+							-28125,
+							-28200
+						],
+						[
+							-27875,
+							-28200
+						],
+						[
+							-27625,
+							-28200
+						],
+						[
+							-27375,
+							-28200
+						],
+						[
+							-27125,
+							-28200
+						],
+						[
+							-26875,
+							-28200
+						]
+					],
+					"guest_spawn": [
+						-28000,
+						-27000
+					],
+					"idle_spots": [
+						[
+							-26800,
+							-27600
+						],
+						[
+							-27200,
+							-27200
+						]
+					]
+				}
+			]
 		}
 	]
 }

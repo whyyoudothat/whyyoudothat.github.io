@@ -1,0 +1,77 @@
+{
+	"_comment": "Story-Meldungen ('Unterpinkelbacher Anzeiger'). type: time (Spielsekunden), stat (key >= value), site (Gebiet frei), upgrade (gekauft).",
+	"events": [
+		{
+			"id": "intro",
+			"type": "time",
+			"value": 1.5,
+			"title": "STORY_INTRO_TITLE",
+			"text": "STORY_INTRO_TEXT"
+		},
+		{
+			"id": "rumor",
+			"type": "stat",
+			"key": "cleans",
+			"value": 12,
+			"title": "STORY_RUMOR_TITLE",
+			"text": "STORY_RUMOR_TEXT"
+		},
+		{
+			"id": "dorf",
+			"type": "site",
+			"key": "dorf",
+			"title": "STORY_DORF_TITLE",
+			"text": "STORY_DORF_TEXT"
+		},
+		{
+			"id": "baustelle",
+			"type": "site",
+			"key": "baustelle",
+			"title": "STORY_BAUSTELLE_TITLE",
+			"text": "STORY_BAUSTELLE_TEXT"
+		},
+		{
+			"id": "festival",
+			"type": "site",
+			"key": "festival",
+			"title": "STORY_FESTIVAL_TITLE",
+			"text": "STORY_FESTIVAL_TEXT"
+		},
+		{
+			"id": "kalle",
+			"type": "stat",
+			"key": "cleans",
+			"value": 900,
+			"title": "STORY_KALLE_TITLE",
+			"text": "STORY_KALLE_TEXT"
+		},
+		{
+			"id": "stadion",
+			"type": "site",
+			"key": "stadion",
+			"title": "STORY_STADION_TITLE",
+			"text": "STORY_STADION_TEXT"
+		},
+		{
+			"id": "rastplatz",
+			"type": "site",
+			"key": "rastplatz",
+			"title": "STORY_RASTPLATZ_TITLE",
+			"text": "STORY_RASTPLATZ_TEXT"
+		},
+		{
+			"id": "hafen",
+			"type": "site",
+			"key": "hafen",
+			"title": "STORY_HAFEN_TITLE",
+			"text": "STORY_HAFEN_TEXT"
+		},
+		{
+			"id": "cannon",
+			"type": "upgrade",
+			"key": "beer_cannon",
+			"title": "STORY_CANNON_TITLE",
+			"text": "STORY_CANNON_TEXT"
+		}
+	]
+}

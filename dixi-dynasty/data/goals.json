@@ -1,16 +1,245 @@
 {
-	"_comment": "Reihenfolge der 'Nächstes Ziel'-Anzeige. type: stat (key), tool_tier, mask_tier, workers, worker_tool_tier, phase_complete.",
+	"_comment": "Reihenfolge der 'Nächstes Ziel'-Anzeige (Story-Faden). type: stat (key), tool_tier, mask_tier, workers, worker_tool_tier, sites, dixis, upgrade (key), eggs, finale.",
 	"goals": [
-		{"id": "first_clean", "text": "GOAL_FIRST_CLEAN", "hint": "HINT_FIRST_CLEAN", "type": "stat", "key": "cleans", "target": 1, "reward": 0},
-		{"id": "first_upgrade", "text": "GOAL_FIRST_UPGRADE", "hint": "HINT_FIRST_UPGRADE", "type": "stat", "key": "upgrades_bought", "target": 1, "reward": 0},
-		{"id": "smoke", "text": "GOAL_SMOKE", "hint": "HINT_SMOKE", "type": "stat", "key": "cigs", "target": 1, "reward": 2},
-		{"id": "scrubber", "text": "GOAL_SCRUBBER", "hint": "HINT_SCRUBBER", "type": "tool_tier", "target": 1, "reward": 0},
-		{"id": "bio", "text": "GOAL_BIO", "hint": "HINT_BIO", "type": "stat", "key": "cleans_bio", "target": 1, "reward": 5},
-		{"id": "mask", "text": "GOAL_MASK", "hint": "HINT_MASK", "type": "mask_tier", "target": 1, "reward": 0},
-		{"id": "cleans_40", "text": "GOAL_CLEANS", "hint": "HINT_CLEANS", "type": "stat", "key": "cleans", "target": 40, "reward": 25},
-		{"id": "hire", "text": "GOAL_HIRE", "hint": "HINT_HIRE", "type": "workers", "target": 1, "reward": 0},
-		{"id": "worker_tool", "text": "GOAL_WORKER_TOOL", "hint": "HINT_WORKER_TOOL", "type": "worker_tool_tier", "target": 1, "reward": 0},
-		{"id": "earn_5000", "text": "GOAL_EARN", "hint": "HINT_EARN", "type": "stat", "key": "earned", "target": 5000, "reward": 0},
-		{"id": "phase_done", "text": "GOAL_PHASE_DONE", "hint": "HINT_PHASE_DONE", "type": "phase_complete", "target": 1, "reward": 0}
+		{
+			"id": "first_clean",
+			"text": "GOAL_FIRST_CLEAN",
+			"hint": "HINT_FIRST_CLEAN",
+			"type": "stat",
+			"target": 1,
+			"reward": 0,
+			"key": "cleans"
+		},
+		{
+			"id": "first_upgrade",
+			"text": "GOAL_FIRST_UPGRADE",
+			"hint": "HINT_FIRST_UPGRADE",
+			"type": "stat",
+			"target": 1,
+			"reward": 0,
+			"key": "upgrades_bought"
+		},
+		{
+			"id": "smoke",
+			"text": "GOAL_SMOKE",
+			"hint": "HINT_SMOKE",
+			"type": "stat",
+			"target": 1,
+			"reward": 2,
+			"key": "cigs"
+		},
+		{
+			"id": "scrubber",
+			"text": "GOAL_SCRUBBER",
+			"hint": "HINT_SCRUBBER",
+			"type": "tool_tier",
+			"target": 1,
+			"reward": 0
+		},
+		{
+			"id": "bio",
+			"text": "GOAL_BIO",
+			"hint": "HINT_BIO",
+			"type": "stat",
+			"target": 1,
+			"reward": 5,
+			"key": "cleans_bio"
+		},
+		{
+			"id": "dixi_order",
+			"text": "GOAL_DIXI_ORDER",
+			"hint": "HINT_DIXI_ORDER",
+			"type": "dixis",
+			"target": 4,
+			"reward": 0
+		},
+		{
+			"id": "mask",
+			"text": "GOAL_MASK",
+			"hint": "HINT_MASK",
+			"type": "mask_tier",
+			"target": 1,
+			"reward": 0
+		},
+		{
+			"id": "hire",
+			"text": "GOAL_HIRE",
+			"hint": "HINT_HIRE",
+			"type": "workers",
+			"target": 1,
+			"reward": 0
+		},
+		{
+			"id": "cleans_40",
+			"text": "GOAL_CLEANS",
+			"hint": "HINT_CLEANS",
+			"type": "stat",
+			"target": 40,
+			"reward": 25,
+			"key": "cleans"
+		},
+		{
+			"id": "site_dorf",
+			"text": "GOAL_SITE_DORF",
+			"hint": "HINT_SITE_DORF",
+			"type": "sites",
+			"target": 2,
+			"reward": 0
+		},
+		{
+			"id": "drive",
+			"text": "GOAL_DRIVE",
+			"hint": "HINT_DRIVE",
+			"type": "stat",
+			"target": 300,
+			"reward": 50,
+			"key": "van_m"
+		},
+		{
+			"id": "workers_3",
+			"text": "GOAL_WORKERS_3",
+			"hint": "HINT_WORKERS_3",
+			"type": "workers",
+			"target": 3,
+			"reward": 0
+		},
+		{
+			"id": "dixis_10",
+			"text": "GOAL_DIXIS_10",
+			"hint": "HINT_DIXIS_10",
+			"type": "dixis",
+			"target": 10,
+			"reward": 0
+		},
+		{
+			"id": "pressure",
+			"text": "GOAL_PRESSURE",
+			"hint": "HINT_PRESSURE",
+			"type": "tool_tier",
+			"target": 2,
+			"reward": 0
+		},
+		{
+			"id": "site_baustelle",
+			"text": "GOAL_SITE_BAUSTELLE",
+			"hint": "HINT_SITE_BAUSTELLE",
+			"type": "sites",
+			"target": 3,
+			"reward": 0
+		},
+		{
+			"id": "earn_250k",
+			"text": "GOAL_EARN",
+			"hint": "HINT_EARN",
+			"type": "stat",
+			"target": 250000,
+			"reward": 0,
+			"key": "earned"
+		},
+		{
+			"id": "site_festival",
+			"text": "GOAL_SITE_FESTIVAL",
+			"hint": "HINT_SITE_FESTIVAL",
+			"type": "sites",
+			"target": 4,
+			"reward": 0
+		},
+		{
+			"id": "workers_8",
+			"text": "GOAL_WORKERS_8",
+			"hint": "HINT_WORKERS_8",
+			"type": "workers",
+			"target": 8,
+			"reward": 0
+		},
+		{
+			"id": "respirator",
+			"text": "GOAL_RESPIRATOR",
+			"hint": "HINT_RESPIRATOR",
+			"type": "mask_tier",
+			"target": 2,
+			"reward": 0
+		},
+		{
+			"id": "site_stadion",
+			"text": "GOAL_SITE_STADION",
+			"hint": "HINT_SITE_STADION",
+			"type": "sites",
+			"target": 5,
+			"reward": 0
+		},
+		{
+			"id": "vacuum",
+			"text": "GOAL_VACUUM",
+			"hint": "HINT_VACUUM",
+			"type": "tool_tier",
+			"target": 3,
+			"reward": 0
+		},
+		{
+			"id": "dixis_35",
+			"text": "GOAL_DIXIS_35",
+			"hint": "HINT_DIXIS_35",
+			"type": "dixis",
+			"target": 35,
+			"reward": 0
+		},
+		{
+			"id": "eggs_3",
+			"text": "GOAL_EGGS_3",
+			"hint": "HINT_EGGS_3",
+			"type": "eggs",
+			"target": 3,
+			"reward": 0
+		},
+		{
+			"id": "site_rastplatz",
+			"text": "GOAL_SITE_RASTPLATZ",
+			"hint": "HINT_SITE_RASTPLATZ",
+			"type": "sites",
+			"target": 6,
+			"reward": 0
+		},
+		{
+			"id": "workers_15",
+			"text": "GOAL_WORKERS_15",
+			"hint": "HINT_WORKERS_15",
+			"type": "workers",
+			"target": 15,
+			"reward": 0
+		},
+		{
+			"id": "site_hafen",
+			"text": "GOAL_SITE_HAFEN",
+			"hint": "HINT_SITE_HAFEN",
+			"type": "sites",
+			"target": 7,
+			"reward": 0
+		},
+		{
+			"id": "cannon",
+			"text": "GOAL_CANNON",
+			"hint": "HINT_CANNON",
+			"type": "upgrade",
+			"target": 1,
+			"reward": 0,
+			"key": "beer_cannon"
+		},
+		{
+			"id": "finale",
+			"text": "GOAL_FINALE",
+			"hint": "HINT_FINALE",
+			"type": "finale",
+			"target": 1,
+			"reward": 0
+		},
+		{
+			"id": "all_dixis",
+			"text": "GOAL_ALL_DIXIS",
+			"hint": "HINT_ALL_DIXIS",
+			"type": "dixis",
+			"target": 70,
+			"reward": 0
+		}
 	]
 }

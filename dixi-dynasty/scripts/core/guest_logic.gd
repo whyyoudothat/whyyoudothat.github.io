@@ -4,12 +4,20 @@ extends RefCounted
 
 
 static func tick(w: World, delta: float) -> void:
-	w.guest_timer -= delta
-	if w.guest_timer <= 0.0:
-		var interval: float = w.data.num("guests", "interval", 2.0) / maxf(0.1, w.mod("guest_rate"))
-		w.guest_timer = interval * w.rng.randf_range(0.7, 1.3)
-		if w.guests.size() < int(w.data.num("guests", "max_alive", 8.0)):
-			_spawn(w)
+	# Jedes freigeschaltete Gebiet schickt eigene Besucher; mehr Dixis = mehr Andrang.
+	for si in w.sites.size():
+		if not w.site_unlocked[si]:
+			continue
+		w.site_guest_timer[si] -= delta
+		if w.site_guest_timer[si] > 0.0:
+			continue
+		var n := maxi(1, w.site_dixi_count(si))
+		var rate := maxf(0.1, w.mod("guest_rate")) * float(w.sites[si].get("guest_rate", 1.0)) * float(n) / 3.0
+		var interval: float = w.data.num("guests", "interval", 2.0) / rate
+		w.site_guest_timer[si] = interval * w.rng.randf_range(0.7, 1.3)
+		var cap := mini(int(w.data.num("guests", "max_alive", 12.0)) + (n - 3) * 3, 48)
+		if _alive_at(w, si) < cap:
+			_spawn(w, si)
 	for i in range(w.guests.size() - 1, -1, -1):
 		var g: Guest = w.guests[i]
 		_update(w, g, delta)
@@ -17,16 +25,26 @@ static func tick(w: World, delta: float) -> void:
 			w.guests.remove_at(i)
 
 
-static func _spawn_point(w: World) -> Vector2:
-	var s: Array = w.location["layout"]["guest_spawn"]
+static func _spawn_point(w: World, site: int) -> Vector2:
+	var s: Array = w.sites[site]["guest_spawn"]
 	return Vector2(s[0], s[1])
 
 
-static func _pick_dixi(w: World) -> Dixi:
+static func _alive_at(w: World, site: int) -> int:
+	var n := 0
+	for g in w.guests:
+		if g.site == site:
+			n += 1
+	return n
+
+
+static func _pick_dixi(w: World, site: int) -> Dixi:
 	var total: float = 0.0
 	var options: Array[Dixi] = []
 	var weights: Array[float] = []
 	for d in w.dixis:
+		if d.site != site:
+			continue
 		var queue: int = _queue_size(w, d)
 		if queue >= 2:
 			continue
@@ -54,12 +72,13 @@ static func _queue_size(w: World, d: Dixi) -> int:
 	return n
 
 
-static func _spawn(w: World) -> void:
-	var d := _pick_dixi(w)
+static func _spawn(w: World, site: int) -> void:
+	var d := _pick_dixi(w, site)
 	if d == null:
 		return
 	var g := Guest.new()
-	g.pos = _spawn_point(w) + Vector2(w.rng.randf_range(-30, 30), w.rng.randf_range(-10, 10))
+	g.site = site
+	g.pos = _spawn_point(w, site) + Vector2(w.rng.randf_range(-120, 120), w.rng.randf_range(-20, 60))
 	g.dixi = d
 	var queue: int = _queue_size(w, d)
 	g.target = d.door_pos() + Vector2(w.rng.randf_range(-10, 10) + queue * 22.0, 6.0 + queue * 46.0)
@@ -80,7 +99,7 @@ static func _walk(g: Guest, delta: float) -> bool:
 
 static func _leave(w: World, g: Guest) -> void:
 	g.state = Guest.State.LEAVING
-	g.target = _spawn_point(w) + Vector2(w.rng.randf_range(-40, 40), w.rng.randf_range(-10, 20))
+	g.target = _spawn_point(w, g.site) + Vector2(w.rng.randf_range(-140, 140), w.rng.randf_range(-10, 80))
 
 
 static func _blocked(w: World, d: Dixi) -> bool:
@@ -131,7 +150,7 @@ static func _finish(w: World, g: Guest) -> void:
 	d.occupant = null
 	g.disgusted = d.stage() >= 3
 	d.dirt = minf(w.data.num("dirt", "max", 3.0), d.dirt + w.data.num("dirt", "per_use", 0.5))
-	var tip: float = w.mod("tip_per_use")
+	var tip: float = w.mod("tip_per_use") * w.site_reward_mult(d.site)
 	w.earn(tip, true)
 	if w.rng.randf() < w.data.num("slip", "puddle_chance_per_use", 0.15):
 		w.spawn_puddle_near(d.door_pos())

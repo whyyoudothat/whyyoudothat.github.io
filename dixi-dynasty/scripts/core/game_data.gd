@@ -11,6 +11,7 @@ var workers: Dictionary = {}
 var locations: Array = []
 var goals: Array = []
 var achievements: Array = []
+var story: Array = []
 
 
 static func load_from(dir: String = "res://data") -> GameData:
@@ -23,6 +24,7 @@ static func load_from(dir: String = "res://data") -> GameData:
 	d.locations = _load(dir + "/locations.json").get("locations", [])
 	d.goals = _load(dir + "/goals.json").get("goals", [])
 	d.achievements = _load(dir + "/achievements.json").get("achievements", [])
+	d.story = _load(dir + "/story.json").get("events", [])
 	for up: Dictionary in d.upgrades:
 		d.upgrades_by_id[up["id"]] = up
 	return d

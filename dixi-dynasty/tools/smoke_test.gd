@@ -175,7 +175,7 @@ func _test_shop(data: GameData) -> void:
 	print("Shop …")
 	var s := GameState.new()
 	var w := World.new(data, s, 99)
-	s.money = 1e9
+	s.money = 1e13
 	var guard := 0
 	while guard < 200:
 		guard += 1
@@ -188,7 +188,9 @@ func _test_shop(data: GameData) -> void:
 	_check(w.progression.is_phase_complete(), "Phase 1 nicht komplett kaufbar")
 	_check(w.mod("clean_speed") > 1.5, "Werkzeug wirkt nicht")
 	_check(w.mod("stench_mult") < 1.0, "Maske wirkt nicht")
-	_check(w.workers.size() == int(data.location(0)["max_workers"]), "Mitarbeiter nicht eingestellt")
+	_check(w.workers.size() >= int(w.sites[0]["max_workers"]), "Mitarbeiter nicht eingestellt")
+	_check(w.sites.size() > 1 and w.site_unlocked[1], "Gebiet nicht freischaltbar")
+	_check(w.dixis.size() > 3, "Dixi-Bestellung wirkt nicht")
 	var before := s.money
 	_check(not Shop.buy(w, "tool") or s.money < before, "Gesperrtes Werkzeug kaufbar")
 	w.dispose()

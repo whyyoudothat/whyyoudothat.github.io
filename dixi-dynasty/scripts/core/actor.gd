@@ -30,6 +30,10 @@ var clean_hold: float = 0.0
 var level: int = 1
 var xp: float = 0.0
 var think: float = 0.0
+## Mitarbeiter: Heimat-Gebiet (Index in World.sites)
+var site: int = 0
+## Spieler sitzt im Transporter
+var driving: bool = false
 
 
 func is_stunned() -> bool:

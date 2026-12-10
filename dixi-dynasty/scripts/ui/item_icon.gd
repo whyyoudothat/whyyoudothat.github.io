@@ -75,6 +75,22 @@ func _draw() -> void:
 			Paint.shape(self, dome, Color("ffd23c"))
 			draw_circle(c + Vector2(-6, 6), 3, Paint.INK)
 			draw_circle(c + Vector2(6, 6), 3, Paint.INK)
+		"dixi":
+			Paint.rrect(self, Rect2(22, 18, 28, 40), 4, Color("2f6fc4"))
+			Paint.rrect(self, Rect2(19, 12, 34, 9), 5, Color("eef0ea"))
+			Paint.rrect(self, Rect2(27, 26, 18, 28), 2, Color("3f82d8"))
+			draw_rect(Rect2(40, 38, 3, 6), Color("2ecc71"))
+		"map":
+			Paint.shape(self, PackedVector2Array([Vector2(12, 18), Vector2(28, 12), Vector2(44, 18), Vector2(60, 12), Vector2(60, 54), Vector2(44, 60), Vector2(28, 54), Vector2(12, 60)]), Color("e9d8a6"))
+			draw_line(Vector2(28, 12), Vector2(28, 54), Color(0, 0, 0, 0.25), 2.0)
+			draw_line(Vector2(44, 18), Vector2(44, 60), Color(0, 0, 0, 0.25), 2.0)
+			Paint.circle(self, Vector2(38, 34), 7, Color("e74c3c"), 2.5)
+		"van":
+			Paint.rrect(self, Rect2(10, 24, 52, 24), 6, Color("f2f2ee"))
+			Paint.rrect(self, Rect2(44, 26, 14, 10), 2, Color("9ad0ff"))
+			Paint.circle(self, Vector2(22, 50), 7, Paint.INK)
+			Paint.circle(self, Vector2(50, 50), 7, Paint.INK)
+			Paint.circle(self, Vector2(26, 35), 6, Color("7b4a1e"))
 		"tool":
 			_draw_tool(icon.get_slice(":", 1))
 		"mask":

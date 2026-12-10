@@ -133,7 +133,8 @@ func _process(delta: float) -> void:
 	_money_label.text = Fmt.money(_shown_money)
 	var rate := world.state.passive_rate
 	_rate_label.text = tr("HUD_PASSIVE") % Fmt.money(rate) if rate > 0.01 else tr("HUD_NO_PASSIVE")
-	_location_label.text = tr(str(world.location["name"]))
+	var site := world.current_site()
+	_location_label.text = tr(str(world.sites[site]["name"])) if site >= 0 else tr(str(world.location["name"]))
 	_update_hint()
 
 

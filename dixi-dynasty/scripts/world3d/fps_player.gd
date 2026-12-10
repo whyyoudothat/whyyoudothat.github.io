@@ -140,7 +140,7 @@ func _target_text() -> String:
 	if st == 0:
 		return tr("STAGE_CLEAN")
 	var info: Dictionary = world.data.stage(st)
-	var reward: float = float(info["reward"]) * world.mod("reward_mult")
+	var reward: float = world.dixi_reward(d, st)
 	var line := "%s  ·  %s" % [tr(str(info["name"])), Fmt.money(reward)]
 	if world.player.state != Actor.State.WORKING:
 		line += "\n" + tr("FPS_HOLD_TO_CLEAN")
