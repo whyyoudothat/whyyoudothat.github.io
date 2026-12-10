@@ -6,6 +6,7 @@ extends Node3D
 var env: FestivalEnv
 var _rolls: Array[Dictionary] = []
 var _next_roll: float = 8.0
+var _next_bird: float = 3.0
 var _rng := RandomNumberGenerator.new()
 var _paper: StandardMaterial3D
 var _core: StandardMaterial3D
@@ -34,6 +35,7 @@ func setup(p_env: FestivalEnv) -> void:
 
 
 func _process(delta: float) -> void:
+	_birds(delta)
 	_next_roll -= delta
 	if _next_roll <= 0.0:
 		_next_roll = _rng.randf_range(25.0, 60.0)
@@ -62,6 +64,26 @@ func _process(delta: float) -> void:
 		if t > float(r["life"]):
 			n.queue_free()
 			_rolls.erase(r)
+
+
+## Vögel zwitschern draußen in der Landschaft (nicht mitten im Festlärm).
+func _birds(delta: float) -> void:
+	_next_bird -= delta
+	if _next_bird > 0.0:
+		return
+	_next_bird = _rng.randf_range(3.0, 10.0)
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var c := cam.global_position
+	for loud: Vector3 in [Vector3(7, 0, 0), Vector3(191, 0, 170), Vector3(-190, 0, 192)]:
+		if Vector2(c.x - loud.x, c.z - loud.z).length() < 45.0:
+			return
+	var a := _rng.randf() * TAU
+	var at := c + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(12.0, 30.0)
+	at.y = env.ow.height_at(at.x, at.z) + _rng.randf_range(4.0, 9.0)
+	var id: String = ["bird", "bird2", "bird3"][_rng.randi() % 3]
+	Audio.play_at(id, at, self, -12.0, 0.15, 14.0, 90.0)
 
 
 func _blocked(q: Vector2) -> bool:

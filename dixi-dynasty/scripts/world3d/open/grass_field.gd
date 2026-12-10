@@ -13,6 +13,7 @@ var blockers: Array = []  ## [Vector2 Mitte, Radius] – wird von außen gefüll
 var rects: Array = []  ## [Rect2] – grasfreie Flächen (Böden, Plätze)
 var _tiles: Dictionary = {}
 var _mesh: ArrayMesh
+var _reed: ArrayMesh
 var _mat: ShaderMaterial
 
 
@@ -24,6 +25,9 @@ func setup(p_ow: OpenWorld) -> void:
 	_mat.set_shader_parameter("radius", RADIUS)
 	_mesh = _clump_mesh(14, 0.3, 7)
 	_mesh.surface_set_material(0, _mat)
+	# Schilf am Ufer der Weiher und des Sees: hohe, schmale Halme
+	_reed = _clump_mesh(10, 1.25, 21)
+	_reed.surface_set_material(0, _mat)
 
 
 func _process(_delta: float) -> void:
@@ -106,19 +110,38 @@ func _make_tile(k: Vector2i) -> Node3D:
 			var s := rng.randf_range(0.7, 1.2) * (0.7 + 0.3 * dens)
 			var b3 := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.75, 1.25), s))
 			list.append(Transform3D(b3, Vector3(p.x, y - 0.02, p.y)))
-	if list.is_empty():
+	# Schilfgürtel: knapp unter und über dem Wasserspiegel
+	var reeds: Array[Transform3D] = []
+	var rsteps := int(TILE / 0.55)
+	for iy in rsteps:
+		for ix in rsteps:
+			var p := origin + Vector2((ix + rng.randf()) * 0.55, (iy + rng.randf()) * 0.55)
+			var y := ow.height_at(p.x, p.y)
+			var dw := y - WorldLayout.WATER_Y
+			if dw < -0.45 or dw > 0.3 or rng.randf() > 0.75:
+				continue
+			var s := rng.randf_range(0.75, 1.25)
+			var b3 := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
+			reeds.append(Transform3D(b3, Vector3(p.x, y - 0.02, p.y)))
+	if list.is_empty() and reeds.is_empty():
 		return null
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = _mesh
-	mm.instance_count = list.size()
-	for i in list.size():
-		mm.set_instance_transform(i, list[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
-	return mmi
+	var holder := Node3D.new()
+	add_child(holder)
+	for pair: Array in [[list, _mesh], [reeds, _reed]]:
+		var xs: Array[Transform3D] = pair[0]
+		if xs.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = pair[1]
+		mm.instance_count = xs.size()
+		for i in xs.size():
+			mm.set_instance_transform(i, xs[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(mmi)
+	return holder
 
 
 ## Ein Büschel Grashalme: gebogene, spitz zulaufende Streifen.

@@ -24,7 +24,8 @@ func setup(p_env: FestivalEnv) -> void:
 		{"rect": Rect2(-262, -292, 60, 14), "count": 5, "mode": "walk"},
 		{"rect": Rect2(288, -266, 26, 26), "count": 4, "mode": "walk"},
 		{"rect": Rect2(-160, 128, 60, 16), "count": 4, "mode": "walk"},
-		{"rect": Rect2(-215, 214, 50, 6), "count": 18, "mode": "stands", "look": Sites3D.STADIUM_C},
+		{"rect": Rect2(-215, 214, 50, 6), "count": 26, "mode": "stands", "side": 1.0, "look": Sites3D.STADIUM_C},
+		{"rect": Rect2(-215, 158, 50, 8), "count": 20, "mode": "stands", "side": -1.0, "look": Sites3D.STADIUM_C},
 	]
 	for a in areas:
 		a["people"] = []
@@ -71,9 +72,12 @@ func _spawn(a: Dictionary) -> Dictionary:
 		# Sitzreihen der Südtribüne: Stufen steigen nach Süden an
 		var k := _rng.randi_range(1, 9)
 		var c: Vector3 = Sites3D.STADIUM_C
+		var side: float = a.get("side", 1.0)
 		var x := _rng.randf_range(-22.0, 22.0)
+		if side < 0.0 and absf(x) < 6.5:
+			x = signf(x + 0.01) * _rng.randf_range(6.5, 22.0)  # Spielertunnel freilassen
 		var inner := Sites3D.STAND_RZ * pow(1.0 - pow(absf(x) / Sites3D.STAND_RX, 4.0), 0.25)
-		var z := c.z + inner + (k + 0.5) * Sites3D.STAND_STEP_R * 40.0
+		var z := c.z + side * (inner + (k + 0.5) * Sites3D.STAND_STEP_R * 40.0)
 		h.position = Vector3(c.x + x, 0.6 + k * 0.62, z)
 	else:
 		h.position = Vector3(start.x, _ground(start), start.y)

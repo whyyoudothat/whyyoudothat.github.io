@@ -105,7 +105,7 @@ docs/          plan, balancing, fehlende_assets
 | Einstellungen | Musik, Effekte, Vollbild, Sprache (EN/DE) |
 | Technik | Speichern mit Backup, Offline-Einnahmen, Balance-Simulation, automatische Tests |
 
-## Offene Welt „Unterpinkelbach" (gebaut)
+## Offene Welt „Unterpinkelbach“ (gebaut)
 - **Story „Durchmarsch-Pils"** (`data/story.json`): Meldungen als Titelseite
   des „Unterpinkelbacher Anzeigers" (`scripts/ui/story_paper.gd`). Kein
   Level-System: man kauft Gebiete und Dixis im Shop (Reiter „Welt").
@@ -116,18 +116,28 @@ docs/          plan, balancing, fehlende_assets
 - **Finale:** Bierkanone kaufen → im Hafen an der Kanone F drücken →
   Zeitlupe: Braumeister Hopfinger trinkt sein eigenes Pils, bläht sich auf und
   platzt zu Bierschaum. Danach läuft das Spiel weiter. Laut Simulation nach
-  gut 3 Stunden erreichbar.
+  gut 3 Stunden erreichbar. Kanone: Edelstahlfass mit Messingrohr auf
+  Fahrgestell; Bierstrahl als Schlauch-Mesh mit Fließ-Shader; Schaum aus
+  weichen Partikeln; Kamera über die Kanone, dann vom Bug der Yacht.
 - **Gelände:** Höhenkarte 2,5 × 2,5 km (4-m-Raster) + Bodenmaske (1-m-Raster)
   werden beim Start berechnet (`terrain_data.gd`, ca. 2 s). Die Grafikkarte
   verschiebt flache Gitter nach der Höhenkarte (`terrain.gdshader`). Böden:
   Gras (2 Fotos gemischt), Waldboden, Äcker (gepflügt, junges Getreide,
-  Weizen, Raps), Schotter, Matsch, Uferstreifen.
+  Weizen, Raps), Schotter, Matsch, Uferstreifen. Wo das Gelände unter dem
+  Wasserspiegel liegt, stehen Weiher (eine große Wasserfläche, das Gelände
+  verdeckt sie sonst); an den Ufern wächst Schilf.
 - **Bäume:** eigener Generator (Linde, Eiche, Birke, Fichte), ~66 000 Bäume,
   nah echtes 3D, mittel vereinfacht, weit weg als Bild (Impostor).
 - **Gras:** echte Halme in 12-m-Kacheln um den Spieler, wiegen im Wind.
 - **Straßen:** Asphalt mit Markierungen, Autobahn mit Leitplanken und Verkehr.
 - **Transporter „Scheiß-Manfred":** fährt auf dem Gelände, prallt ab, zählt
   gefahrene Meter (Erfolg „Asphalt-Cowboy"), Tuning-Upgrade, Plüschwürfel.
+- **Yacht und Boote:** Rumpf aus Querschnitten (`Sites3D._hull`) mit
+  Wasserlinie, Zierstreifen, Spiegelheck, Holzdeck, Bordwand und Reling.
+- **Ekel-Stufen am Dixi** (`dixi_3d.gd`, `gross.gd`): ab „Voll“ ein brauner
+  Handabdruck an der Tür, bei „Biohazard“ Haufen vor der Tür, Schuhspuren,
+  Handabdrücke, Schmiere außen, braune Laufspuren im Kunststoff-Shader,
+  Klopapier-Schleppe und Fliegen um den Haufen.
 - **Geheimnisse** (`easter_eggs.gd`): Gummiente im Brunnen, Gartenzwerg,
   Excalibürste, das erste Dixi von 1972, Flaschenpost, Stadion-Megafon,
   Hafenkatze, Backstage-Pass. Gefunden = nah rangehen.
@@ -135,7 +145,8 @@ docs/          plan, balancing, fehlende_assets
   Hafen und Rastplatz (`ambient_people.gd`), Klopapierrollen im Wind.
 - **Geräusche** (alle selbst erzeugt, `sfx_library.gd`): Tür knallt, Riegel,
   Stöhnen, Plumps, Pinkeln, Klopapier, Rülpser, Spülpumpe, Fliegensummen
-  (als 3D-Klang an den Dixis), Festlärm, Motor, Hupe, Bierschaum.
+  (als 3D-Klang an den Dixis), Festlärm, Motor, Hupe, Bierschaum,
+  Kirchenglocke (schlägt alle paar Minuten dreimal).
 
 ## Ideen für später
 - Echte Geräusch-Aufnahmen (CC0, z. B. aus FSD50K) statt Synthesizer.

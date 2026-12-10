@@ -744,6 +744,12 @@ func _stadion() -> void:
 	K.box(root, c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 1.0), Vector3(12, 4, 0.5), K.col(Color(0.05, 0.05, 0.06), 0.5))
 	var score := K.label(root, "SV UNTERPINKELBACH  3 : 0  FC OBERKACKENHEIM", c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 0.93), 72, Color(1.0, 0.75, 0.2), 0.0)
 	score.shaded = false
+	# Rückseite der Anzeigetafel: Werbung (sieht man vom Parkplatz aus)
+	var back_z := _stand_pt(-PI / 2.0, r_out).z - 1.27
+	var ad := K.label(root, "DURCHMARSCH-PILS\nOffizieller Bierpartner – geht durch wie nix", c + Vector3(0, top + 4.0, back_z), 64, Color(0.98, 0.85, 0.3), PI)
+	ad.shaded = false
+	for sx: float in [-4.5, 4.5]:
+		K.box(root, c + Vector3(sx, (top + 2.2) * 0.5, back_z - 0.2), Vector3(0.25, top + 2.2, 0.25), K.col(Color(0.3, 0.3, 0.32), 0.5, 0.7))
 	# Eingang
 	_arch(root, c + Vector3(0, 0, tunnel_z - 15.5), 0.0, "STADION AN DER KLÄRANLAGE", K.col(Color(0.8, 0.8, 0.82), 0.3, 0.8))
 	# Kollision: Ring um das Stadion (Tunnel offen) + Tunnelwände
@@ -797,12 +803,17 @@ func _rastplatz() -> void:
 	K.house(root, Vector3(296, 0, -275), 0.0, Vector3(16, 3.4, 8), wall, K.tex("grey_roof_tiles", 0.5), _rng, false, "Rasthof Pinkelpause · WC 1 €")
 	_obst_rect(Vector2(296, -275), Vector2(8.3, 4.3))
 	# Lkw
+	var fleet: Array = [[Color(0.8, 0.1, 0.1), "SPEDITION KLOTZ & SÖHNE"], [Color(0.95, 0.95, 0.95), ""],
+			[Color(0.15, 0.3, 0.6), "KÜHLTRANSPORTE EISIG"], [Color(0.75, 0.55, 0.12), "DURCHMARSCH-PILS · Geht durch wie nix"]]
 	for i in 4:
-		_truck(root, Vector3(297 + i * 7.0, 0, -258), PI, [Color(0.8, 0.1, 0.1), Color(0.95, 0.95, 0.95), Color(0.15, 0.3, 0.6), Color(0.2, 0.45, 0.2)][i])
+		_truck(root, Vector3(297 + i * 7.0, 0, -258), PI, fleet[i][0], fleet[i][1])
 	# geparkte Autos
+	var car_cols: Array = [Color(0.55, 0.57, 0.6), Color(0.1, 0.12, 0.2), Color(0.85, 0.85, 0.83), Color(0.45, 0.08, 0.08)]
 	for i in 4:
-		K.model(root, "covered_car", Vector3(294 + i * 8.0, 0, -240), 0.0)
-		_obst_rect(Vector2(294 + i * 8.0, -240), Vector2(1.0, 2.3))
+		var pc := _car(root, car_cols[i], i == 2)
+		pc.position = Vector3(294 + i * 8.0, 0.0, -240)
+		pc.rotation.y = PI if i % 2 == 0 else 0.0
+		_obst_rect(Vector2(294 + i * 8.0, -240), Vector2(1.0, 2.4))
 	# Picknick
 	for p: Vector3 in [Vector3(285, 0, -270), Vector3(289, 0, -282), Vector3(283, 0, -258)]:
 		K.model(root, "wooden_picnic_table", p, _rng.randf_range(0, 90))
@@ -822,44 +833,128 @@ func _rastplatz() -> void:
 			_traffic.append([car, lane, _rng.randf() * (_traffic_path.size() - 2), (7.0 if absf(lane) > 5.0 else 9.5) * _rng.randf_range(0.85, 1.15)])
 
 
-func _truck(root: Node3D, at: Vector3, rot: float, c: Color) -> void:
+## Europäischer Sattelzug: Frontlenker-Fahrerhaus, Planenauflieger mit Aufschrift.
+func _truck(root: Node3D, at: Vector3, rot: float, c: Color, text: String = "") -> void:
 	var t := Node3D.new()
 	t.position = at
 	t.rotation.y = rot
 	root.add_child(t)
-	K.box(t, Vector3(0, 2.1, -1.5), Vector3(2.5, 3.0, 12.0), K.col(Color(0.9, 0.9, 0.9), 0.5))
-	K.box(t, Vector3(0, 1.8, 5.6), Vector3(2.45, 2.6, 2.2), K.col(c, 0.35, 0.3))
-	K.box(t, Vector3(0, 2.3, 6.71), Vector3(2.2, 1.0, 0.02), K.glass())
-	for z: float in [5.6, -4.0, -5.3, -6.6]:
-		for x: float in [-1.1, 1.1]:
-			var w := K.cyl(t, Vector3(x, 0.5, z), 0.5, 0.35, K.col(Color(0.07, 0.07, 0.07), 0.8), 14)
+	var cab := K.col(c, 0.3, 0.35)
+	var dark := K.col(Color(0.08, 0.08, 0.09), 0.7)
+	var chrome := K.col(Color(0.82, 0.83, 0.85), 0.2, 1.0)
+	var tyre := K.col(Color(0.06, 0.06, 0.06), 0.85)
+	var rim := K.col(Color(0.7, 0.7, 0.72), 0.35, 0.8)
+	# Fahrerhaus
+	K.box(t, Vector3(0, 2.05, 5.75), Vector3(2.45, 2.5, 2.2), cab)
+	K.box(t, Vector3(0, 0.95, 6.45), Vector3(2.45, 0.6, 0.85), cab)
+	var spoiler := K.box(t, Vector3(0, 3.55, 5.5), Vector3(2.4, 0.5, 1.6), cab)
+	spoiler.rotation.x = -0.25
+	K.box(t, Vector3(0, 2.55, 6.86), Vector3(2.2, 1.0, 0.03), K.glass(), 0.0, false)
+	for s2: float in [-1.0, 1.0]:
+		K.box(t, Vector3(s2 * 1.236, 2.6, 6.2), Vector3(0.02, 0.8, 0.9), K.glass(), 0.0, false)
+		K.box(t, Vector3(s2 * 1.45, 2.55, 6.6), Vector3(0.06, 0.45, 0.2), dark, 0.0, false)
+		K.box(t, Vector3(s2 * 1.32, 2.55, 6.62), Vector3(0.25, 0.04, 0.04), dark, 0.0, false)
+		var hl := K.box(t, Vector3(s2 * 0.9, 0.85, 6.89), Vector3(0.4, 0.18, 0.04), K.col(Color(0.95, 0.95, 0.9), 0.1, 0.5), 0.0, false)
+		hl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Kühlergrill mit Querstreben, Stoßfänger, Sonnenblende
+	K.box(t, Vector3(0, 1.55, 6.865), Vector3(1.5, 0.75, 0.03), dark, 0.0, false)
+	for i in 5:
+		K.box(t, Vector3(0, 1.25 + i * 0.15, 6.885), Vector3(1.45, 0.03, 0.02), chrome, 0.0, false)
+	K.box(t, Vector3(0, 0.55, 6.8), Vector3(2.5, 0.35, 0.25), K.col(Color(0.2, 0.2, 0.22), 0.6))
+	K.box(t, Vector3(0, 3.12, 6.95), Vector3(2.3, 0.08, 0.3), cab, 0.0, false)
+	# Rahmen, Tank, Kotflügel
+	K.box(t, Vector3(0, 0.75, 1.0), Vector3(1.0, 0.3, 11.0), dark)
+	var tank := K.cyl(t, Vector3(-1.0, 0.85, 3.6), 0.32, 1.2, chrome, 16)
+	tank.rotation.x = PI / 2.0
+	# Auflieger mit Plane, Seitenschutz und Hecktüren
+	var curtain := K.col(Color(0.92, 0.92, 0.9) if text == "" else c, 0.7)
+	var ink := Color(0.97, 0.97, 0.95) if c.get_luminance() < 0.45 else Color(0.08, 0.08, 0.1)
+	K.box(t, Vector3(0, 2.55, -1.6), Vector3(2.55, 2.8, 13.0), curtain)
+	K.box(t, Vector3(0, 1.08, -1.6), Vector3(2.5, 0.2, 13.0), dark)
+	for s2: float in [-1.0, 1.0]:
+		K.box(t, Vector3(s2 * 1.2, 0.72, -0.6), Vector3(0.04, 0.45, 7.0), K.col(Color(0.75, 0.75, 0.77), 0.5, 0.4), 0.0, false)
+		for zi in range(-7, 5, 2):
+			K.box(t, Vector3(s2 * 1.285, 2.55, float(zi) - 0.1), Vector3(0.02, 2.75, 0.06), K.col(Color(0.55, 0.55, 0.57), 0.5, 0.5), 0.0, false)
+		if text != "":
+			var l := K.label(t, text, Vector3(s2 * 1.29, 2.7, -1.6), 140, ink, s2 * PI / 2.0)
+			l.outline_size = 0
+	K.box(t, Vector3(0, 2.55, -8.11), Vector3(0.03, 2.7, 0.02), dark, 0.0, false)
+	for s2: float in [-1.0, 1.0]:
+		K.box(t, Vector3(s2 * 1.0, 1.25, -8.12), Vector3(0.35, 0.14, 0.03), K.col(Color(0.7, 0.05, 0.03), 0.3), 0.0, false)
+		K.box(t, Vector3(s2 * 1.0, 0.55, -7.9), Vector3(0.5, 0.5, 0.02), dark, 0.0, false)
+	# Räder: Zugmaschine (2 Achsen), Auflieger (3 Achsen, Zwillingsreifen außen)
+	for z: float in [5.6, 1.9, -4.9, -6.2, -7.5]:
+		for s2: float in [-1.0, 1.0]:
+			var w := K.cyl(t, Vector3(s2 * 1.02, 0.52, z), 0.52, 0.42, tyre, 18)
 			w.rotation.z = PI / 2.0
-	_obst_rect(Vector2(at.x, at.z - 0.5), Vector2(1.3, 7.3))
+			var hub := K.cyl(t, Vector3(s2 * 1.235, 0.52, z), 0.3, 0.02, rim, 14)
+			hub.rotation.z = PI / 2.0
+	_obst_rect(Vector2(at.x, at.z - 0.5), Vector2(1.3, 7.6))
 
 
+## Ein Auto: Karosserie mit Motorhaube, schräger Glas-Kabine, Dach, Rädern, Licht.
 func _car(root: Node3D, c: Color, van: bool) -> Node3D:
 	var n := Node3D.new()
 	root.add_child(n)
-	var car_paint := K.col(c, 0.3, 0.4)
-	var seg_len := 5.4 if van else 4.4
-	K.box(n, Vector3(0, 0.62, 0), Vector3(1.8, 0.7, seg_len), car_paint)
-	K.box(n, Vector3(0, 1.2, -0.2 if not van else 0.2), Vector3(1.6, 0.55 if not van else 1.0, seg_len * (0.5 if not van else 0.85)), car_paint)
-	K.box(n, Vector3(0, 1.22, -0.2 if not van else 0.2), Vector3(1.62, 0.42 if not van else 0.6, seg_len * (0.46 if not van else 0.6)), K.glass())
+	var car_paint := K.col(c, 0.28, 0.45)
+	var dark := K.col(Color(0.08, 0.08, 0.09), 0.6)
+	var seg_len := 5.0 if van else 4.4
+	K.box(n, Vector3(0, 0.6, 0), Vector3(1.8, 0.62, seg_len), car_paint)
+	K.box(n, Vector3(0, 0.36, 0), Vector3(1.82, 0.2, seg_len + 0.06), dark)
+	var cab_len := seg_len * (0.82 if van else 0.48)
+	var cab_z := 0.25 if van else -0.15
+	var cab_h := 0.95 if van else 0.58
+	var top_len := cab_len * (0.9 if van else 0.62)
+	_prism(n, Vector3(0, 0.91, cab_z), Vector2(1.66, cab_len), top_len, cab_h, K.glass())
+	_prism(n, Vector3(0, 0.91 + cab_h - 0.06, cab_z - (0.0 if van else 0.05)), Vector2(1.6, top_len), top_len * 0.96, 0.07, car_paint)
+	K.box(n, Vector3(0, 0.9 + cab_h * 0.5, cab_z), Vector3(1.62, cab_h * 0.9, 0.06), car_paint, 0.0, false)
+	for s2: float in [-1.0, 1.0]:
+		K.box(n, Vector3(s2 * 0.95, 1.0, cab_z + cab_len * 0.42), Vector3(0.12, 0.08, 0.16), car_paint, 0.0, false)
 	for z: float in [seg_len * 0.32, -seg_len * 0.32]:
-		for x: float in [-0.85, 0.85]:
-			var w := K.cyl(n, Vector3(x, 0.33, z), 0.33, 0.22, K.col(Color(0.06, 0.06, 0.06), 0.8), 12)
+		for x: float in [-0.82, 0.82]:
+			var w := K.cyl(n, Vector3(x, 0.33, z), 0.33, 0.22, K.col(Color(0.06, 0.06, 0.06), 0.8), 14)
 			w.rotation.z = PI / 2.0
+			var hub := K.cyl(n, Vector3(x * 1.14, 0.33, z), 0.2, 0.02, K.col(Color(0.7, 0.7, 0.72), 0.3, 0.9), 12)
+			hub.rotation.z = PI / 2.0
 	for x: float in [-0.6, 0.6]:
-		var hl := K.box(n, Vector3(x, 0.72, seg_len / 2.0), Vector3(0.35, 0.12, 0.04), K.col(Color(1, 1, 0.9), 0.2), 0.0, false)
+		var hl := K.box(n, Vector3(x, 0.74, seg_len / 2.0), Vector3(0.38, 0.13, 0.04), K.col(Color(1, 1, 0.9), 0.2), 0.0, false)
 		var em := StandardMaterial3D.new()
 		em.albedo_color = Color(1, 1, 0.92)
 		em.emission_enabled = true
 		em.emission = Color(1, 0.95, 0.8)
 		em.emission_energy_multiplier = 2.0
 		hl.material_override = em
-		var tl := K.box(n, Vector3(x, 0.75, -seg_len / 2.0), Vector3(0.35, 0.12, 0.04), K.col(Color(0.6, 0.02, 0.02), 0.3), 0.0, false)
+		var tl := K.box(n, Vector3(x, 0.77, -seg_len / 2.0), Vector3(0.36, 0.12, 0.04), K.col(Color(0.6, 0.02, 0.02), 0.3), 0.0, false)
 		tl.material_override = K.col(Color(0.7, 0.05, 0.03), 0.3)
+	K.box(n, Vector3(0, 0.62, seg_len / 2.0 + 0.01), Vector3(0.7, 0.16, 0.02), dark, 0.0, false)
 	return n
+
+
+## Prisma (Kabinenform): unten size.x × size.y, oben gleich breit, aber nur top_len lang.
+func _prism(parent: Node3D, base: Vector3, size: Vector2, top_len: float, h: float, mat: Material) -> void:
+	var hw := size.x / 2.0
+	var bl := size.y / 2.0
+	var tl := top_len / 2.0
+	var tw := hw * 0.94
+	var v: Array[Vector3] = [Vector3(-hw, 0, -bl), Vector3(hw, 0, -bl), Vector3(hw, 0, bl), Vector3(-hw, 0, bl),
+			Vector3(-tw, h, -tl), Vector3(tw, h, -tl), Vector3(tw, h, tl), Vector3(-tw, h, tl)]
+	var faces: Array = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var center := Vector3(0, h * 0.4, 0)
+	for f: Array in faces:
+		var pts: Array = [v[f[0]], v[f[1]], v[f[2]], v[f[3]]]
+		var mid: Vector3 = ((pts[0] as Vector3) + (pts[2] as Vector3)) * 0.5
+		var out := (mid - center).normalized()
+		var fn := ((pts[1] as Vector3) - (pts[0] as Vector3)).cross((pts[3] as Vector3) - (pts[0] as Vector3)).normalized()
+		if fn.dot(out) < 0.0:
+			fn = -fn
+		_quad(st, pts, [fn, fn, fn, fn], fn)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.position = base
+	parent.add_child(mi)
 
 
 # --------------------------------------------------------------------------
@@ -896,6 +991,27 @@ func _hafen() -> void:
 		st_mi.position = Vector3(_rng.randf_range(-340, -222), 0.047, _rng.randf_range(-296, -264))
 		st_mi.scale = Vector3(1.0, 1.0, _rng.randf_range(0.5, 1.0))
 		root.add_child(st_mi)
+	# Hafenpromenade: Laternen, Bänke mit Blick aufs Wasser, Fischbrötchen-Bude
+	var lx := -336.0
+	while lx < -220.0:
+		# rund um die Bierkanone (x ≈ -269) bleibt der Kai frei
+		if absf(lx - -269.0) > 6.0:
+			K.model(root, "street_lamp_02", Vector3(lx, 0.04, -294.5), 0.0)
+			_obst(Vector2(lx, -294.5), 0.3)
+		if absf(lx + 6.0 - -269.0) > 6.0:
+			K.model(root, "painted_wooden_bench", Vector3(lx + 6.0, 0.04, -294.2), 180.0)
+		lx += 16.0
+	var kiosk := Vector3(-262, 0.04, -270)
+	K.box(root, kiosk + Vector3(0, 1.3, 0), Vector3(4.2, 2.6, 2.6), K.tex("wood_planks_grey", 0.5, Color(0.55, 0.7, 0.8)))
+	var roof := K.box(root, kiosk + Vector3(0, 2.75, -0.2), Vector3(4.8, 0.12, 3.4), K.col(Color(0.75, 0.15, 0.12), 0.6))
+	roof.rotation.x = -0.12
+	K.box(root, kiosk + Vector3(0, 1.5, -1.31), Vector3(3.0, 1.0, 0.04), K.col(Color(0.1, 0.1, 0.1), 0.3), 0.0, false)
+	K.box(root, kiosk + Vector3(0, 1.0, -1.45), Vector3(3.4, 0.08, 0.35), K.col(Color(0.85, 0.85, 0.85), 0.3, 0.8))
+	K.label(root, "FISCHBRÖTCHEN\nBismarck · Matjes · Krabbe", kiosk + Vector3(0, 2.3, -1.33), 64, Color(0.95, 0.95, 0.9), PI)
+	_obst_rect(Vector2(kiosk.x, kiosk.z), Vector2(2.3, 1.5))
+	K.model(root, "outdoor_table_chair_set_01", kiosk + Vector3(-4.5, 0, -3.5), 20.0)
+	K.model(root, "outdoor_table_chair_set_01", kiosk + Vector3(4.0, 0, -4.0), -15.0)
+	K.model(root, "standing_chalkboard_01", kiosk + Vector3(2.6, 0, -2.2), 200.0)
 	for c: Array in [["wooden_crate_01", Vector3(-300, 0.04, -264), 15.0], ["wooden_crate_01", Vector3(-299, 0.04, -265.4), 40.0],
 			["wooden_crate_01", Vector3(-299.4, 0.66, -264.6), 70.0], ["plastic_crate_01", Vector3(-240, 0.04, -264), 10.0],
 			["plastic_crate_01", Vector3(-241, 0.04, -264.5), 80.0], ["wooden_barrels_01", Vector3(-226, 0.04, -268), 0.0],
@@ -1183,9 +1299,14 @@ func _yacht(root: Node3D, at: Vector3) -> Node3D:
 	K.label(y, "Wer putzt, verliert!", Vector3(-5, 4.65, 2.33), 70, Color(0.6, 0.1, 0.1))
 	# Der Braumeister steht vorn auf dem Vordeck, gut sichtbar vom Kai
 	brewer_spot = at + Vector3(7.5, float(deck_at.call(7.5)), 0.9)
-	# Gangway zum Kai
-	var plank := K.box(y, Vector3(-2, 2.6, 5.0), Vector3(1.0, 0.08, 4.0), K.tex("wood_planks_grey", 0.5))
-	plank.rotation.x = 0.25
+	# liegt vor Anker (keine Gangway: Hopfinger will niemanden an Bord lassen);
+	# Ankerkette am Bug und Beiboot am Heck
+	_rod(y, Vector3(13.5, float(deck_at.call(13.5)) - 0.6, 0.0), Vector3(17.0, WorldLayout.WATER_Y - at.y - 0.2, 0.0), 0.04,
+			K.col(Color(0.25, 0.22, 0.2), 0.6, 0.8))
+	var tender := Node3D.new()
+	tender.position = Vector3(-18.5, 0.25, 0.8)
+	y.add_child(tender)
+	_hull(tender, 3.2, 0.75, 0.35, -0.45, 0.12, -0.25, Color(0.9, 0.9, 0.88), Color(0.07, 0.18, 0.42), 0.0)
 	_obst_rect(Vector2(at.x, at.z), Vector2(15.5, 3.8))
 	return y
 

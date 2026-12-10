@@ -14,7 +14,7 @@ static func build_all() -> Dictionary:
 		"deny": _deny, "pop": _pop, "gag": _gag, "tick": _tick, "sparkle": _sparkle,
 		"welcome": _welcome, "whoosh": _whoosh, "horn": _horn, "thud": _thud,
 		"latch": _latch, "slam": _slam, "plop": _plop, "grunt": _grunt, "flush": _flush,
-		"splash": _splash, "foam": _foam, "stretch": _stretch, "paper": _paper, "burp": _burp, "bell": _bell,
+		"splash": _splash, "foam": _foam, "stretch": _stretch, "paper": _paper, "burp": _burp, "bell": _bell, "bird": _bird, "bird2": _bird, "bird3": _bird,
 	}
 	for id: String in defs:
 		var fn: Callable = defs[id]
@@ -176,6 +176,20 @@ static func _bell() -> PackedFloat32Array:
 	Synth.mix(b, Synth.noise(0.04, 0.25, 0.7, 0.3))
 	for i in n:
 		b[i] *= 0.55 * minf(1.0, float(n - i) / (0.05 * Synth.RATE))
+	return b
+
+
+## Vogelgezwitscher: ein paar schnelle, hohe Pfeiftöne mit Triller.
+static func _bird() -> PackedFloat32Array:
+	var b := Synth.silence(0.05)
+	var at := 0.0
+	var notes := randi_range(3, 6)
+	for i in notes:
+		var f0 := randf_range(2600.0, 3600.0)
+		var f1 := f0 * randf_range(1.15, 1.5) if i % 2 == 0 else f0 * randf_range(0.7, 0.9)
+		var dur := randf_range(0.05, 0.11)
+		Synth.mix(b, Synth.tone(f0, f1, dur, W.SINE, 0.22, 0.008, 38.0, 0.03), at)
+		at += dur + randf_range(0.03, 0.09)
 	return b
 
 
