@@ -555,11 +555,12 @@ func _festival() -> void:
 	screen_mat.shader = load("res://shaders/stage_screen.gdshader")
 	var scr := K.box(root, st + Vector3(0, 7.5, 5.7), Vector3(12, 6, 0.1), screen_mat, 0.0, false)
 	scr.rotation.y = 0.0
-	var band := K.label(root, "DIE KLOBRÜDER", st + Vector3(0, 8.6, 5.6), 260, Color(1.0, 0.97, 0.9), PI)
+	var band := K.label(root, "DIE KLOBRÜDER", st + Vector3(0, 8.4, 5.6), 300, Color(1.0, 1.0, 1.0), PI, 40)
 	band.shaded = false
-	band.outline_size = 0
-	var tour := K.label(root, "„Abgeschlossen“-Tour 2026 · heute live", st + Vector3(0, 6.6, 5.6), 110, Color(1.0, 0.95, 0.85), PI)
+	band.outline_modulate = Color(0.05, 0.02, 0.1, 0.95)
+	var tour := K.label(root, "„Abgeschlossen“-Tour · heute live", st + Vector3(0, 6.3, 5.6), 170, Color(1.0, 1.0, 1.0), PI, 28)
 	tour.shaded = false
+	tour.outline_modulate = Color(0.05, 0.02, 0.1, 0.95)
 	var cone := K.col(Color(0.09, 0.09, 0.1), 0.95)
 	var grille := K.col(Color(0.16, 0.16, 0.17), 0.5, 0.6)
 	for x: float in [-12.5, 12.5]:
@@ -593,10 +594,24 @@ func _festival() -> void:
 	for i in 12:
 		K.box(root, Vector3(181 + i * 1.8, 0.6, 177.5), Vector3(1.7, 1.2, 0.08), truss)
 	_obst_rect(Vector2(191, 177.5), Vector2(11, 0.3))
-	# Lichttürme / Mischpult
-	K.box(root, Vector3(191, 1.5, 165), Vector3(4, 3, 3), K.col(Color(0.15, 0.15, 0.15), 0.6))
-	K.box(root, Vector3(191, 3.1, 165), Vector3(4.6, 0.2, 3.6), black)
-	_obst_rect(Vector2(191, 165), Vector2(2.3, 1.8))
+	# FOH-Zelt mit Mischpult (offen, mit Absperrgitter drumherum)
+	var foh := Vector3(191, 0, 165)
+	for x: float in [-2.0, 2.0]:
+		for z: float in [-1.5, 1.5]:
+			_rod(root, foh + Vector3(x, 0, z), foh + Vector3(x, 2.6, z), 0.035, truss)
+	var canopy := K.box(root, foh + Vector3(0, 2.68, 0), Vector3(4.4, 0.12, 3.4), black)
+	canopy.rotation.x = 0.04
+	K.box(root, foh + Vector3(0, 0.15, 0), Vector3(4.0, 0.3, 3.0), black)
+	var desk := K.box(root, foh + Vector3(0, 0.95, 0.4), Vector3(2.4, 0.08, 0.9), K.col(Color(0.12, 0.12, 0.13), 0.4, 0.5))
+	desk.rotation.x = 0.18
+	K.box(root, foh + Vector3(0, 0.6, 0.45), Vector3(2.3, 0.6, 0.7), black)
+	var faders := K.box(root, foh + Vector3(0, 1.0, 0.4), Vector3(2.2, 0.02, 0.75), K.col(Color(0.35, 0.36, 0.4), 0.3, 0.8))
+	faders.rotation.x = 0.18
+	var fx := K.box(root, foh + Vector3(-1.5, 1.05, 0.1), Vector3(0.5, 0.55, 0.4), black)
+	fx.rotation.y = 0.3
+	for i in 9:
+		K.box(root, foh + Vector3(-2.2 + i * 0.55, 0.55, -1.9), Vector3(0.5, 1.1, 0.06), truss)
+	_obst_rect(Vector2(foh.x, foh.z), Vector2(2.3, 2.0))
 	# Bierwagen links und rechts
 	for p: Vector3 in [Vector3(162, 0, 162), Vector3(220, 0, 162)]:
 		_beer_truck(root, p, PI / 2.0 if p.x < 190.0 else -PI / 2.0)

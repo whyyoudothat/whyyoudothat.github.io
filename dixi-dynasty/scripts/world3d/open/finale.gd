@@ -64,12 +64,10 @@ func _build_brewer() -> void:
 		h.set_meta("human", true)
 	else:
 		K.cyl(_brewer_body, Vector3(0, 0.9, 0), 0.3, 1.8, K.col(Color(0.3, 0.25, 0.2), 0.7))
-	# Brauer-Hut und Schürze
+	# Brauer-Hut
 	var felt := K.col(Color(0.2, 0.16, 0.1), 0.85)
 	K.cyl(_brewer_body, Vector3(0, 1.83, 0.02), 0.2, 0.03, felt, 16)
 	K.cyl(_brewer_body, Vector3(0, 1.9, 0.02), 0.12, 0.14, felt, 16, 0.1)
-	var apron := K.box(_brewer_body, Vector3(0, 0.95, 0.17), Vector3(0.42, 0.72, 0.02), K.col(Color(0.12, 0.22, 0.4), 0.7), 0.0, false)
-	apron.rotation.x = -0.05
 	_label = Label3D.new()
 	_label.font_size = 52
 	_label.pixel_size = 0.004
@@ -203,6 +201,10 @@ func start(from_cam: Camera3D) -> void:
 	_burst_done = false
 	_label.visible = false
 	_cam_from = from_cam.global_transform
+	# Weit weg gestartet (z. B. Kamera noch nicht nachgezogen): nicht quer über
+	# die Karte fliegen, sondern von schräg oben über dem Hafen einschweben
+	if _cam_from.origin.distance_to(_target) > 80.0:
+		_cam_from = Transform3D(Basis(), _target + Vector3(18, 9, 14)).looking_at(_target, Vector3.UP)
 	camera.global_transform = _cam_from
 	camera.current = true
 	_bars = CanvasLayer.new()
