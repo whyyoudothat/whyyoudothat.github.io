@@ -29,6 +29,7 @@ static func build_loops() -> Dictionary:
 		"engine": Synth.to_stream(_engine(), true),
 		"flies": Synth.to_stream(_flies(), true),
 		"crowd": Synth.to_stream(_crowd(), true),
+		"concert": Synth.to_stream(_concert(), true),
 	}
 
 
@@ -310,6 +311,50 @@ static func _flies() -> PackedFloat32Array:
 
 
 ## Festlärm: Stimmengewirr (gefiltertes Rauschen mit Silben-Rhythmus).
+## Konzert von der Matschrock-Bühne: Bassdrum, Snare, Bass und verzerrte Gitarre,
+## dumpf gefiltert – so klingt eine Band über die Wiese hinweg. Zwei Takte, 126 bpm.
+static func _concert() -> PackedFloat32Array:
+	var beat := 60.0 / 126.0
+	var n := int(beat * 8.0 * Synth.RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(n)
+	# Grundtöne je halber Takt (MIDI): E, E, G, D
+	var roots: Array[float] = [40.0, 40.0, 43.0, 38.0]
+	var ph_b := 0.0
+	var ph_g1 := 0.0
+	var ph_g2 := 0.0
+	var lp := 0.0
+	var lp2 := 0.0
+	var hp := 0.0
+	for i in n:
+		var t := float(i) / Synth.RATE
+		var bt := fmod(t, beat)
+		var beat_i := int(t / beat)
+		var half := int(floorf(float(beat_i) / 2.0)) % 4
+		var eighth := fmod(t, beat * 0.5)
+		var root := roots[half]
+		# Bassdrum auf jedem Schlag (Tonhöhe fällt von ~110 auf 50 Hz)
+		var kick := sin(TAU * (50.0 * bt + 2.0 * (1.0 - exp(-bt * 30.0)))) * exp(-bt * 8.0)
+		# Snare auf 2 und 4
+		var snare := 0.0
+		if beat_i % 2 == 1:
+			snare = ((randf() * 2.0 - 1.0) * 0.8 + sin(TAU * 190.0 * bt) * 0.5) * exp(-bt * 13.0)
+		# Bass: Achtel auf dem Grundton
+		ph_b = fmod(ph_b + Synth.note_hz(root - 12.0) / Synth.RATE, 1.0)
+		var bass := (ph_b * 2.0 - 1.0) * (0.35 + 0.65 * exp(-eighth * 7.0))
+		# Gitarre: Powerchord (Grundton + Quinte), verzerrt, gedämpftes Achtel-Schrubben
+		ph_g1 = fmod(ph_g1 + Synth.note_hz(root) / Synth.RATE, 1.0)
+		ph_g2 = fmod(ph_g2 + Synth.note_hz(root + 7.0) / Synth.RATE, 1.0)
+		var gtr := tanh(((ph_g1 * 2.0 - 1.0) + (ph_g2 * 2.0 - 1.0)) * 3.0) * (0.3 + 0.7 * exp(-eighth * 6.0))
+		var s := kick * 0.95 + snare * 0.35 + bass * 0.4 + gtr * 0.22
+		# Tiefpass (Entfernung) + leichter Hochpass gegen Wummern
+		lp += (s - lp) * 0.16
+		lp2 += (lp - lp2) * 0.22
+		hp += (lp2 - hp) * 0.004
+		buf[i] = (lp2 - hp) * 0.62
+	return buf
+
+
 static func _crowd() -> PackedFloat32Array:
 	var n := Synth.RATE * 4
 	var buf := PackedFloat32Array()

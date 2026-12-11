@@ -212,9 +212,35 @@ func _church(root: Node3D, at: Vector3) -> void:
 
 func _fountain(root: Node3D, at: Vector3) -> void:
 	var stone := K.tex("rough_concrete", 0.6, Color(0.78, 0.74, 0.68))
-	var ring := K.cyl(root, at + Vector3(0, 0.4, 0), 2.6, 0.8, stone, 8)
-	ring.rotation.y = PI / 8.0
-	var water := K.cyl(root, at + Vector3(0, 0.62, 0), 2.35, 0.04, K.col(Color(0.08, 0.16, 0.16), 0.05, 0.3), 16)
+	# Achteckiges Becken als hohler Steinrand (innen Wasser statt Vollstein)
+	var rim := SurfaceTool.new()
+	rim.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ro := 2.6
+	var ri := 2.25
+	var hgt := 0.8
+	for k in 8:
+		var a0 := TAU * k / 8.0
+		var a1 := TAU * (k + 1) / 8.0
+		var d0 := Vector3(cos(a0), 0, sin(a0))
+		var d1 := Vector3(cos(a1), 0, sin(a1))
+		var nout := (d0 + d1).normalized()
+		_quad(rim, [d0 * ro, d1 * ro, d1 * ro + Vector3(0, hgt, 0), d0 * ro + Vector3(0, hgt, 0)], [nout, nout, nout, nout], nout)
+		_quad(rim, [d0 * ri, d1 * ri, d1 * ri + Vector3(0, hgt, 0), d0 * ri + Vector3(0, hgt, 0)], [-nout, -nout, -nout, -nout], -nout)
+		var up := Vector3.UP
+		_quad(rim, [d0 * ri + up * hgt, d1 * ri + up * hgt, d1 * ro + up * hgt, d0 * ro + up * hgt], [up, up, up, up], up)
+	var rmi := MeshInstance3D.new()
+	rmi.mesh = rim.commit()
+	rmi.material_override = stone
+	rmi.position = at
+	root.add_child(rmi)
+	K.cyl(root, at + Vector3(0, 0.03, 0), ri, 0.06, K.tex("rough_concrete", 0.6, Color(0.42, 0.44, 0.38)), 8)
+	var wmat := StandardMaterial3D.new()
+	wmat.albedo_color = Color(0.1, 0.2, 0.2, 0.72)
+	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wmat.roughness = 0.03
+	wmat.metallic = 0.25
+	wmat.metallic_specular = 0.8
+	var water := K.cyl(root, at + Vector3(0, 0.6, 0), ri, 0.01, wmat, 8)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	K.cyl(root, at + Vector3(0, 1.3, 0), 0.35, 1.8, stone, 8)
 	K.cyl(root, at + Vector3(0, 2.25, 0), 0.9, 0.2, stone, 8, 1.1)
@@ -505,10 +531,23 @@ func _festival() -> void:
 	var st := Vector3(191, 0, 186)
 	# Bühne: Podest, Traversen, Dach, Boxen, Leinwand
 	K.box(root, st + Vector3(0, 0.8, 0), Vector3(20, 1.6, 12), black)
+	# Dreigurt-Traversen (Gitter) statt Vollbalken: Stützen und Rahmen unterm Dach
+	var tsurf := SurfaceTool.new()
+	tsurf.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for x: float in [-10.0, 10.0]:
 		for z: float in [-6.0, 6.0]:
-			K.box(root, st + Vector3(x, 6.5, z), Vector3(0.4, 13, 0.4), truss)
-	K.box(root, st + Vector3(0, 13.1, 0), Vector3(21, 0.4, 12.6), truss)
+			_truss(tsurf, st + Vector3(x, 0.0, z), st + Vector3(x, 13.3, z))
+	for z: float in [-6.0, 6.0]:
+		_truss(tsurf, st + Vector3(-10.4, 13.1, z), st + Vector3(10.4, 13.1, z))
+	for x: float in [-10.0, 10.0]:
+		_truss(tsurf, st + Vector3(x, 13.1, -6.4), st + Vector3(x, 13.1, 6.4))
+	var tmi := MeshInstance3D.new()
+	tmi.mesh = tsurf.commit()
+	tmi.material_override = truss
+	root.add_child(tmi)
+	# Bühnenboden aus dunklen Platten, Vorderkante mit Molton
+	K.box(root, st + Vector3(0, 1.61, 0), Vector3(19.8, 0.02, 11.8), K.tex("wood_planks_grey", 0.2, Color(0.25, 0.24, 0.23)))
+	_band(root, st)
 	var roof := K.box(root, st + Vector3(0, 13.6, 0), Vector3(22, 0.3, 13.5), black)
 	roof.rotation.x = -0.04
 	K.box(root, st + Vector3(0, 7.0, 5.9), Vector3(19.5, 10.8, 0.2), black)
@@ -516,9 +555,25 @@ func _festival() -> void:
 	screen_mat.shader = load("res://shaders/stage_screen.gdshader")
 	var scr := K.box(root, st + Vector3(0, 7.5, 5.7), Vector3(12, 6, 0.1), screen_mat, 0.0, false)
 	scr.rotation.y = 0.0
+	var band := K.label(root, "DIE KLOBRÜDER", st + Vector3(0, 8.6, 5.6), 260, Color(1.0, 0.97, 0.9), PI)
+	band.shaded = false
+	band.outline_size = 0
+	var tour := K.label(root, "„Abgeschlossen“-Tour 2026 · heute live", st + Vector3(0, 6.6, 5.6), 110, Color(1.0, 0.95, 0.85), PI)
+	tour.shaded = false
+	var cone := K.col(Color(0.09, 0.09, 0.1), 0.95)
+	var grille := K.col(Color(0.16, 0.16, 0.17), 0.5, 0.6)
 	for x: float in [-12.5, 12.5]:
 		for i in 3:
-			K.box(root, st + Vector3(x, 1.2 + i * 1.25, -4.0), Vector3(1.6, 1.2, 1.4), black)
+			var cy := 1.2 + i * 1.25
+			K.box(root, st + Vector3(x, cy, -4.0), Vector3(1.6, 1.2, 1.4), black)
+			# Lautsprecher-Membranen und Gitter vorne
+			for sx: float in [-0.38, 0.38]:
+				var m := K.cyl(root, st + Vector3(x + sx, cy - 0.08, -4.71), 0.3, 0.02, cone, 20, 0.12)
+				m.rotation.x = PI / 2.0
+				var d := K.cyl(root, st + Vector3(x + sx, cy - 0.08, -4.735), 0.05, 0.03, grille, 12)
+				d.rotation.x = PI / 2.0
+			var horn := K.box(root, st + Vector3(x, cy + 0.42, -4.71), Vector3(0.9, 0.18, 0.02), grille)
+			horn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var banner := K.box(root, st + Vector3(0, 12.2, -6.3), Vector3(18, 1.4, 0.1), K.col(Color(0.55, 0.12, 0.08), 0.7))
 	banner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var l := K.label(root, "MATSCHROCK OPEN AIR", st + Vector3(0, 12.2, -6.37), 220, Color(0.98, 0.92, 0.75), PI)
@@ -571,6 +626,153 @@ func _festival() -> void:
 		_obst(Vector2(p.x, p.z), 1.3)
 	# Eingang
 	_arch(root, Vector3(170, 0, 146), PI / 2.0, "MATSCHROCK", truss)
+
+
+## Dreigurt-Traverse von a nach b in einen SurfaceTool (Gurte + Zickzack-Diagonalen).
+func _truss(st: SurfaceTool, a: Vector3, b: Vector3) -> void:
+	var d := b - a
+	var len_ab := d.length()
+	var dir := d / len_ab
+	var u := dir.cross(Vector3.UP if absf(dir.y) < 0.9 else Vector3.RIGHT).normalized()
+	var v := dir.cross(u).normalized()
+	var r := 0.17
+	var corner: Array[Vector3] = []
+	for k in 3:
+		var ang := TAU * k / 3.0
+		corner.append(u * cos(ang) * r + v * sin(ang) * r)
+	for k in 3:
+		_tube(st, a + corner[k], b + corner[k], 0.024)
+	var steps := maxi(1, int(len_ab / 0.5))
+	for j in steps:
+		var p0 := a + d * (float(j) / steps)
+		var p1 := a + d * (float(j + 1) / steps)
+		for k in 3:
+			var c0: Vector3 = corner[k]
+			var c1: Vector3 = corner[(k + 1) % 3]
+			if j % 2 == 0:
+				_tube(st, p0 + c0, p1 + c1, 0.012)
+			else:
+				_tube(st, p0 + c1, p1 + c0, 0.012)
+
+
+## Sechseckiges Rohr von a nach b in einen SurfaceTool.
+func _tube(st: SurfaceTool, a: Vector3, b: Vector3, r: float) -> void:
+	var d := (b - a).normalized()
+	var u := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
+	var v := d.cross(u).normalized()
+	for k in 6:
+		var a0 := TAU * k / 6.0
+		var a1 := TAU * (k + 1) / 6.0
+		var n0 := u * cos(a0) + v * sin(a0)
+		var n1 := u * cos(a1) + v * sin(a1)
+		_quad(st, [a + n0 * r, a + n1 * r, b + n1 * r, b + n0 * r], [n0, n1, n1, n0], (n0 + n1).normalized())
+
+
+## Die Band auf der Matschrock-Bühne: Schlagzeug auf Podest, Verstärker, Gitarren
+## auf Ständern, Mikrofon. Sänger heizt ein, Schlagzeuger sitzt, die anderen trinken.
+func _band(root: Node3D, st: Vector3) -> void:
+	var y0 := st.y + 1.62
+	var black := K.col(Color(0.04, 0.04, 0.045), 0.6)
+	var chrome := K.col(Color(0.8, 0.8, 0.82), 0.2, 1.0)
+	var brass := K.col(Color(0.78, 0.62, 0.3), 0.3, 1.0)
+	var shell := K.col(Color(0.45, 0.05, 0.06), 0.25, 0.3)
+	var head := K.col(Color(0.92, 0.9, 0.84), 0.6)
+	# Schlagzeug-Podest
+	var riser := st + Vector3(0, 0, 2.8)
+	K.box(root, Vector3(riser.x, y0 + 0.2, riser.z), Vector3(3.4, 0.4, 2.6), black)
+	var dy := y0 + 0.4
+	# Bassdrum (liegt, Fell zum Publikum)
+	var kick := K.cyl(root, Vector3(riser.x, dy + 0.28, riser.z - 0.5), 0.28, 0.42, shell, 24)
+	kick.rotation.x = PI / 2.0
+	var kf := K.cyl(root, Vector3(riser.x, dy + 0.28, riser.z - 0.715), 0.27, 0.01, head, 24)
+	kf.rotation.x = PI / 2.0
+	var logo := K.label(root, "KB", Vector3(riser.x, dy + 0.28, riser.z - 0.725), 60, Color(0.4, 0.05, 0.05), PI)
+	logo.outline_size = 0
+	# Toms, Snare, Standtom
+	for t: Array in [[Vector3(-0.2, 0.68, -0.45), 0.14, 0.18, 0.25], [Vector3(0.2, 0.68, -0.45), 0.15, 0.2, -0.25],
+			[Vector3(-0.45, 0.55, -0.2), 0.18, 0.14, 0.0], [Vector3(0.55, 0.3, -0.15), 0.2, 0.4, 0.0]]:
+		var off: Vector3 = t[0]
+		var dr := K.cyl(root, Vector3(riser.x, dy, riser.z) + off, float(t[1]), float(t[2]), shell, 20)
+		dr.rotation.z = float(t[3])
+		dr.rotation.x = -0.25 if off.y > 0.6 else 0.0
+		K.cyl(root, Vector3(riser.x, dy, riser.z) + off + Vector3(0, float(t[2]) * 0.5 + 0.004, 0), float(t[1]) * 0.98, 0.006, head, 20).rotation = dr.rotation
+	# Becken auf Ständern
+	for c: Array in [[Vector3(-0.8, 1.05, -0.45), 0.22], [Vector3(0.75, 1.15, -0.5), 0.25], [Vector3(-0.75, 0.9, 0.05), 0.17]]:
+		var cp: Vector3 = Vector3(riser.x, dy, riser.z) + (c[0] as Vector3)
+		_rod(root, Vector3(cp.x, dy, cp.z), cp, 0.012, chrome)
+		var cym := K.cyl(root, cp, float(c[1]), 0.008, brass, 24, float(c[1]) * 0.12)
+		cym.rotation.x = 0.12
+	# Hocker
+	K.cyl(root, Vector3(riser.x, dy + 0.25, riser.z + 0.25), 0.03, 0.5, chrome, 8)
+	K.cyl(root, Vector3(riser.x, dy + 0.52, riser.z + 0.25), 0.18, 0.08, black, 16)
+	# Verstärker (Kopf + Box) links und rechts, mit Stoffbespannung
+	var cloth := K.col(Color(0.12, 0.11, 0.1), 0.95)
+	for sx: float in [-1.0, 1.0]:
+		var ap := st + Vector3(sx * 4.2, 0, 1.6)
+		K.box(root, Vector3(ap.x, y0 + 0.4, ap.z), Vector3(0.78, 0.8, 0.38), black)
+		K.box(root, Vector3(ap.x, y0 + 0.4, ap.z - 0.195), Vector3(0.68, 0.7, 0.01), cloth)
+		K.box(root, Vector3(ap.x, y0 + 0.92, ap.z), Vector3(0.78, 0.24, 0.3), black)
+		var knobs := K.box(root, Vector3(ap.x, y0 + 0.95, ap.z - 0.155), Vector3(0.66, 0.06, 0.01), brass)
+		knobs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Gitarre auf Ständer daneben
+		_guitar(root, Vector3(ap.x - sx * 0.9, y0, ap.z - 0.3), Color(0.55, 0.12, 0.05) if sx < 0.0 else Color(0.08, 0.08, 0.08), chrome)
+	# Mikrofonständer vorne
+	var mic := st + Vector3(0, 0, -3.6)
+	_rod(root, Vector3(mic.x, y0, mic.z), Vector3(mic.x, y0 + 1.5, mic.z), 0.012, black)
+	_rod(root, Vector3(mic.x, y0 + 1.5, mic.z), Vector3(mic.x, y0 + 1.6, mic.z - 0.18), 0.01, black)
+	K.cyl(root, Vector3(mic.x, y0 + 1.62, mic.z - 0.2), 0.025, 0.06, chrome, 10)
+	K.cyl(root, Vector3(mic.x, y0 + 0.01, mic.z), 0.16, 0.02, black, 16)
+	# Monitorboxen (Keile) an der Bühnenkante
+	for x: float in [-1.4, 1.4]:
+		var wedge := K.box(root, st + Vector3(x, 0, -4.9) + Vector3(0, y0 + 0.2, 0), Vector3(0.7, 0.36, 0.45), black)
+		wedge.rotation.x = 0.45
+	# Kabel quer über die Bühne
+	_rod(root, Vector3(mic.x, y0 + 0.01, mic.z), Vector3(st.x - 4.0, y0 + 0.01, st.z + 1.4), 0.008, black)
+	if not Human3D.has_people():
+		return
+	var pool: Array[String] = []
+	for n in Human3D.available():
+		if not n.begins_with("Construction"):
+			pool.append(n)
+	if pool.is_empty():
+		return
+	var cast: Array = [["cheer_01", Vector3(0, 0, -3.15), PI, 3], ["sit_table_idle_relaxed_01", Vector3(0, 0.42, 3.05), PI, 7],
+		["drink_drinking", Vector3(-3.3, 0, 0.4), PI - 0.5, 11], ["idle_look_around_01", Vector3(3.4, 0, 0.6), PI + 0.4, 17]]
+	for c: Array in cast:
+		var h := Human3D.new()
+		root.add_child(h)
+		h.setup(pool[int(c[3]) % pool.size()])
+		h.position = Vector3(st.x, y0, st.z) + (c[1] as Vector3)
+		h.rotation.y = float(c[2])
+		h.play(str(c[0]), _rng.randf_range(0.95, 1.1), _rng.randf() * 5.0)
+
+
+## E-Gitarre auf einem A-Ständer.
+func _guitar(root: Node3D, at: Vector3, body_col: Color, metal: Material) -> void:
+	var g := Node3D.new()
+	g.position = at
+	g.rotation.x = -0.25
+	root.add_child(g)
+	var body := K.col(body_col, 0.15, 0.2)
+	for b: Array in [[0.0, 0.2, 0.17], [0.22, 0.14, 0.13]]:
+		var s := SphereMesh.new()
+		s.radius = float(b[2])
+		s.height = float(b[2]) * 2.0
+		s.radial_segments = 20
+		s.rings = 8
+		var mi := MeshInstance3D.new()
+		mi.mesh = s
+		mi.material_override = body
+		mi.position = Vector3(0, 0.25 + float(b[0]), 0)
+		mi.scale = Vector3(1.0, float(b[1]) / float(b[2]) * 1.1, 0.13)
+		g.add_child(mi)
+	K.box(g, Vector3(0, 0.75, 0.0), Vector3(0.05, 0.6, 0.025), K.col(Color(0.45, 0.3, 0.15), 0.5))
+	K.box(g, Vector3(0, 1.1, -0.01), Vector3(0.08, 0.16, 0.02), K.col(Color(0.1, 0.1, 0.1), 0.4))
+	K.box(g, Vector3(0, 0.36, -0.03), Vector3(0.1, 0.04, 0.01), metal)
+	# Ständer
+	_rod(root, at + Vector3(-0.18, 0, -0.15), at + Vector3(0, 0.55, 0.1), 0.01, metal)
+	_rod(root, at + Vector3(0.18, 0, -0.15), at + Vector3(0, 0.55, 0.1), 0.01, metal)
+	_rod(root, at + Vector3(0, 0, 0.25), at + Vector3(0, 0.55, 0.1), 0.01, metal)
 
 
 func _beer_truck(root: Node3D, at: Vector3, rot: float) -> void:

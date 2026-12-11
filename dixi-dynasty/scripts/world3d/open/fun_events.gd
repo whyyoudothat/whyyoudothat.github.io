@@ -32,6 +32,16 @@ func setup(p_env: FestivalEnv) -> void:
 		p.position = spot[0]
 		add_child(p)
 		p.play(_rng.randf() * 3.0)
+	# Die Band spielt (hört man schon von Weitem dumpf über die Wiese)
+	var band := AudioStreamPlayer3D.new()
+	band.stream = Audio.loop_stream("concert")
+	band.bus = &"SFX"
+	band.unit_size = 22.0
+	band.volume_db = -7.0
+	band.max_distance = 280.0
+	band.position = Vector3(191, 6, 180)
+	add_child(band)
+	band.play()
 
 
 func _process(delta: float) -> void:
