@@ -219,8 +219,8 @@ func _fountain(root: Node3D, at: Vector3) -> void:
 	var ri := 2.25
 	var hgt := 0.8
 	for k in 8:
-		var a0 := TAU * k / 8.0
-		var a1 := TAU * (k + 1) / 8.0
+		var a0 := TAU * k / 8.0 + PI / 8.0
+		var a1 := TAU * (k + 1) / 8.0 + PI / 8.0
 		var d0 := Vector3(cos(a0), 0, sin(a0))
 		var d1 := Vector3(cos(a1), 0, sin(a1))
 		var nout := (d0 + d1).normalized()
@@ -233,7 +233,7 @@ func _fountain(root: Node3D, at: Vector3) -> void:
 	rmi.material_override = stone
 	rmi.position = at
 	root.add_child(rmi)
-	K.cyl(root, at + Vector3(0, 0.03, 0), ri, 0.06, K.tex("rough_concrete", 0.6, Color(0.42, 0.44, 0.38)), 8)
+	K.cyl(root, at + Vector3(0, 0.03, 0), ri, 0.06, K.tex("rough_concrete", 0.6, Color(0.42, 0.44, 0.38)), 8).rotation.y = PI / 8.0
 	var wmat := StandardMaterial3D.new()
 	wmat.albedo_color = Color(0.1, 0.2, 0.2, 0.72)
 	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -241,6 +241,7 @@ func _fountain(root: Node3D, at: Vector3) -> void:
 	wmat.metallic = 0.25
 	wmat.metallic_specular = 0.8
 	var water := K.cyl(root, at + Vector3(0, 0.6, 0), ri, 0.01, wmat, 8)
+	water.rotation.y = PI / 8.0
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	K.cyl(root, at + Vector3(0, 1.3, 0), 0.35, 1.8, stone, 8)
 	K.cyl(root, at + Vector3(0, 2.25, 0), 0.9, 0.2, stone, 8, 1.1)
@@ -264,7 +265,7 @@ func _fountain(root: Node3D, at: Vector3) -> void:
 	dm.material = wm
 	jet.mesh = dm
 	root.add_child(jet)
-	K.label(root, "Bitte nicht\nreinpinkeln!", at + Vector3(0, 1.0, 2.62), 48, Color(0.15, 0.15, 0.15), 0.0)
+	K.label(root, "Bitte nicht\nreinpinkeln!", at + Vector3(0, 0.45, 2.42), 48, Color(0.15, 0.15, 0.15), 0.0)
 	var duck := K.model(root, "rubber_duck_toy", at + Vector3(1.2, 0.64, 0.6), 40.0, 3.0)
 	if duck != null:
 		_egg(duck, "duck", at + Vector3(1.2, 0.8, 0.6))
@@ -959,7 +960,7 @@ func _stadion() -> void:
 		K.box(root, g + Vector3(s * 1.0, 1.22, 0), Vector3(0.05, 2.4, 7.4), K.col(Color(0.95, 0.95, 0.95, 1.0), 0.8)).transparency = 0.7
 	# Anzeigetafel
 	K.box(root, c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 1.0), Vector3(12, 4, 0.5), K.col(Color(0.05, 0.05, 0.06), 0.5))
-	var score := K.label(root, "SV UNTERPINKELBACH  3 : 0  FC OBERKACKENHEIM", c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 0.93), 72, Color(1.0, 0.75, 0.2), 0.0)
+	var score := K.label(root, "SV UNTERPINKELBACH  3 : 0  FC OBERKACKENHEIM", c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 0.73), 72, Color(1.0, 0.75, 0.2), 0.0)
 	score.shaded = false
 	# Rückseite der Anzeigetafel: Werbung (sieht man vom Parkplatz aus)
 	var back_z := _stand_pt(-PI / 2.0, r_out).z - 1.27
