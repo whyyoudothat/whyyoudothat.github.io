@@ -146,7 +146,15 @@ docs/          plan, balancing, fehlende_assets
 - **Geräusche** (alle selbst erzeugt, `sfx_library.gd`): Tür knallt, Riegel,
   Stöhnen, Plumps, Pinkeln, Klopapier, Rülpser, Spülpumpe, Fliegensummen
   (als 3D-Klang an den Dixis), Festlärm, Motor, Hupe, Bierschaum,
-  Kirchenglocke (schlägt alle paar Minuten dreimal).
+  Kirchenglocke (schlägt alle paar Minuten dreimal), Vogelgezwitscher,
+  Konzert der „Klobrüder“ auf der Matschrock-Bühne (hört man dumpf über die
+  Wiese), Ballschüsse und Torhupe im Stadion.
+- **Matschrock-Bühne:** Dreigurt-Gittertraversen, Band mit Schlagzeug auf
+  Podest, Verstärkern, Gitarren auf Ständern, Mikro und Monitorboxen,
+  Bandname auf der LED-Wand.
+- **Stadion:** Altherren-Kick mit echtem Ball (der Nächste läuft hin und spielt
+  ab, manchmal Torschuss – bei Tor jubeln alle).
+- **Menschen** starten sofort mit einer Ruhe-Animation (vorher kurz T-Pose).
 
 ## Ideen für später
 - Echte Geräusch-Aufnahmen (CC0, z. B. aus FSD50K) statt Synthesizer.
