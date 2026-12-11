@@ -131,6 +131,8 @@ func _random_point(a: Dictionary, from: Vector2 = Vector2.INF) -> Vector2:
 
 
 func _free(q: Vector2) -> bool:
+	if _ground(q) < WorldLayout.WATER_Y + 0.15:
+		return false  # nicht durch Teiche laufen
 	for o: Array in env.obstacles_near(q):
 		if q.distance_to(o[0]) < float(o[1]) + 0.8:
 			return false

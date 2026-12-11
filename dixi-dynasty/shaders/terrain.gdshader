@@ -13,6 +13,8 @@ uniform float hole = 0.0;
 
 uniform sampler2D mask : filter_linear, repeat_disable;
 uniform float mask_extent = 512.0;
+// Wasserspiegel (WorldLayout.WATER_Y): darunter Teich, am Rand nasses Ufer
+uniform float water_y = -0.9;
 
 uniform sampler2D grass_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grass_a_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -122,6 +124,7 @@ void fragment() {
 	float dist0 = length(p);
 	field_w *= smoothstep(70.0, 110.0, dist0) * (1.0 - smoothstep(420.0, 520.0, max(abs(p.x), abs(p.y))));
 	field_w *= 1.0 - smoothstep(0.05, 0.35, m.a);
+	field_w *= smoothstep(water_y + 0.6, water_y + 1.6, wpos.y);  // keine Äcker bis ins Wasser
 	if (field_w > 0.001) {
 		float furrow = 0.5 + 0.5 * sin(fp.x * 6.2832 / 0.75);
 		vec3 s = tri(soil, p, 0.25, blend);
@@ -148,6 +151,15 @@ void fragment() {
 	float fw = smoothstep(0.1, 0.6, m.a + (n3 - 0.5) * 0.3);
 	vec3 fl = tri(forest, p, 0.3, blend) * 0.9;
 	grass = mix(grass, fl, fw);
+
+	// --- Ufer: dunkler, nasser Matsch am Teichrand
+	float bank = 1.0 - smoothstep(water_y + 0.05, water_y + 0.75, wpos.y + (n3 - 0.5) * 0.35);
+	if (bank > 0.001) {
+		vec3 wet = tri(mud, p, 0.3, blend) * 0.7;
+		grass = mix(grass, wet, bank * 0.85);
+		nrm = mix(nrm, texture(mud_n, p * 0.3).rgb, bank * 0.6);
+		rough = mix(rough, 0.4, bank * 0.6);
+	}
 	nrm = mix(nrm, texture(forest_n, p * 0.3).rgb, fw);
 
 	// --- Kies/Schotter (Bankette, Feldwege, Baustelle)

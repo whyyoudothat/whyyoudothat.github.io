@@ -1574,7 +1574,7 @@ func _secrets() -> void:
 	add_child(root)
 	var gold := K.col(Color(1.0, 0.78, 0.3), 0.18, 1.0)
 	# Excalibürste: die goldene Klobürste steckt im Stein, oben am Aussichtspunkt
-	var at := _ground(Vector2(-243, 21))
+	var at := _ground(_dry(Vector2(-243, 21)))
 	var rock := K.model(root, "rock_moss_set_01", at + Vector3(0, -0.2, 0), 30.0, 2.2)
 	if rock == null:
 		K.cyl(root, at + Vector3(0, 0.4, 0), 0.9, 0.8, K.tex("rocky_terrain", 0.6), 7, 0.5)
@@ -1613,7 +1613,7 @@ func _secrets() -> void:
 	_egg(brush, "brush", at + Vector3(0, 1.0, 0))
 	_obst(Vector2(at.x, at.z), 1.1)
 	# Das allererste Dixi der Welt, vergessen im Wald (1972, immer noch besetzt)
-	at = _ground(Vector2(233, 24))
+	at = _ground(_dry(Vector2(233, 24)))
 	var old := Node3D.new()
 	old.position = at
 	old.rotation.y = -2.2
@@ -1646,7 +1646,7 @@ func _secrets() -> void:
 	_egg(old, "old_dixi", at + Vector3(0, 1.0, 0))
 	_obst(Vector2(at.x, at.z), 0.9)
 	# Flaschenpost am See (Anglerplatz)
-	at = _ground(Vector2(-374, -258))
+	at = _ground(_dry(Vector2(-374, -258)))
 	K.model(root, "painted_wooden_bench", at + Vector3(2.2, 0, 0), 180.0)
 	K.sign_board(root, at + Vector3(-1.8, 0, 0.5), 0.4, "Angeln verboten!\n(Hier wird reingepinkelt)", Vector2(1.8, 0.7), Color(0.95, 0.95, 0.92), Color(0.6, 0.05, 0.05), 46)
 	var bottle := Node3D.new()
@@ -1678,6 +1678,20 @@ func _secrets() -> void:
 
 func _ground(p: Vector2) -> Vector3:
 	return Vector3(p.x, env.ow.height_at(p.x, p.y), p.y)
+
+
+## Nächster trockener Punkt (nicht im Teich): sucht in Ringen um p.
+func _dry(p: Vector2) -> Vector2:
+	var min_y := WorldLayout.WATER_Y + 0.9
+	if env.ow.height_at(p.x, p.y) > min_y:
+		return p
+	for ring in range(1, 16):
+		var rad := float(ring) * 4.0
+		for k in 12:
+			var q := p + Vector2.from_angle(TAU * k / 12.0) * rad
+			if env.ow.height_at(q.x, q.y) > min_y:
+				return q
+	return p
 
 
 ## Sichtweite nach Größe: Kleinkram verschwindet früh, Gebäude bleiben lange sichtbar.
