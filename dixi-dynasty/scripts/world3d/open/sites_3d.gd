@@ -960,7 +960,7 @@ func _stadion() -> void:
 		K.box(root, g + Vector3(s * 1.0, 1.22, 0), Vector3(0.05, 2.4, 7.4), K.col(Color(0.95, 0.95, 0.95, 1.0), 0.8)).transparency = 0.7
 	# Anzeigetafel
 	K.box(root, c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 1.0), Vector3(12, 4, 0.5), K.col(Color(0.05, 0.05, 0.06), 0.5))
-	var score := K.label(root, "SV UNTERPINKELBACH  3 : 0  FC OBERKACKENHEIM", c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 0.73), 72, Color(1.0, 0.75, 0.2), 0.0)
+	var score := K.label(root, "SV UNTERPINKELBACH\n3 : 0\nFC OBERKACKENHEIM", c + Vector3(0, top + 4.0, _stand_pt(-PI / 2.0, r_out).z - 0.73), 165, Color(1.0, 0.75, 0.2), 0.0)
 	score.shaded = false
 	# Rückseite der Anzeigetafel: Werbung (sieht man vom Parkplatz aus)
 	var back_z := _stand_pt(-PI / 2.0, r_out).z - 1.27
