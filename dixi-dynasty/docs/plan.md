@@ -147,7 +147,7 @@ docs/          plan, balancing, fehlende_assets
   Stöhnen, Plumps, Pinkeln, Klopapier, Rülpser, Spülpumpe, Fliegensummen
   (als 3D-Klang an den Dixis), Festlärm, Motor, Hupe, Bierschaum,
   Kirchenglocke (schlägt alle paar Minuten dreimal), Vogelgezwitscher,
-  Konzert der „Klobrüder“ auf der Matschrock-Bühne (hört man dumpf über die
+  Konzert von „Die Flitzkacke“ auf der Matschrock-Bühne (hört man dumpf über die
   Wiese), Ballschüsse und Torhupe im Stadion.
 - **Matschrock-Bühne:** Dreigurt-Gittertraversen, Band mit Schlagzeug auf
   Podest, Verstärkern, Gitarren auf Ständern, Mikro und Monitorboxen,

@@ -556,7 +556,7 @@ func _festival() -> void:
 	screen_mat.shader = load("res://shaders/stage_screen.gdshader")
 	var scr := K.box(root, st + Vector3(0, 7.5, 5.7), Vector3(12, 6, 0.1), screen_mat, 0.0, false)
 	scr.rotation.y = 0.0
-	var band := K.label(root, "DIE KLOBRÜDER", st + Vector3(0, 8.4, 5.6), 300, Color(1.0, 1.0, 1.0), PI, 40)
+	var band := K.label(root, "DIE FLITZKACKE", st + Vector3(0, 8.4, 5.6), 300, Color(1.0, 1.0, 1.0), PI, 40)
 	band.shaded = false
 	band.outline_modulate = Color(0.05, 0.02, 0.1, 0.95)
 	var tour := K.label(root, "„Abgeschlossen“-Tour · heute live", st + Vector3(0, 6.3, 5.6), 170, Color(1.0, 1.0, 1.0), PI, 28)
