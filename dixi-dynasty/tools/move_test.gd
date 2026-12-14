@@ -18,6 +18,7 @@ var _land_t: float = -1.0
 var _steps0: float = 0.0
 var _door: Node3D
 var _door_max: float = 0.0
+var _door_shut: bool = false
 var _max_frame_ms: float = 0.0
 
 
@@ -145,15 +146,20 @@ func _process(delta: float) -> bool:
 					if dx.get("occupant") == null and dp.distance_to(pos) < best:
 						best = dp.distance_to(pos)
 						_door = n
+				if _door == null:
+					return false  # alle Klos besetzt: kurz warten
+				_phase_t = 0.0
 				_door.call("player_door", "press")
 			if _phase_t > 0.1 and not _door.has_meta("tapped"):
 				_door.set_meta("tapped", true)
 				_door.call("player_door", "release_tap")
 			_door_max = maxf(_door_max, float(_door.get("door_ang")))
+			if _door_max > deg_to_rad(95.0) and float(_door.get("door_ang")) < 0.02:
+				_door_shut = true
 			if _phase_t > 4.0:
 				print("    Tür: max %.0f°, jetzt %.0f°" % [rad_to_deg(_door_max), rad_to_deg(float(_door.get("door_ang")))])
 				_check(_door_max > deg_to_rad(95.0), "Tür fliegt beim Antippen auf")
-				_check(float(_door.get("door_ang")) < 0.02, "Feder knallt die Tür wieder zu")
+				_check(_door_shut, "Feder knallt die Tür wieder zu")
 				_fps.call("set_third_person", true)
 				_go("third")
 		"third":

@@ -53,6 +53,9 @@ func setup(p_world: World) -> void:
 	var fun := FunEvents.new()
 	add_child(fun)
 	fun.setup(self)
+	var amb := Ambience.new()
+	add_child(amb)
+	amb.setup(self)
 	var eggs := EasterEggs.new()
 	eggs.world = world
 	add_child(eggs)

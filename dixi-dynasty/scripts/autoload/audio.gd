@@ -102,15 +102,49 @@ func has_sound(id: String) -> bool:
 	return _sfx.has(id) or _variants.has(id)
 
 
+## Echte Schritt-Aufnahmen (fs_<material>_walk/run/land_N) für diese Böden.
+## Alles andere (Kies, Matsch, Sand, Plastik, Gummi, Wasser) bleibt selbst erzeugt.
+const REAL_STEP := {
+	"grass": "grass", "soil": "dirt", "forest": "dirt", "asphalt": "concrete",
+	"stone": "concrete", "wood": "wood", "metal": "metal",
+}
+## Leiser Zusatz-Klang auf echten Aufnahmen (Laub knistert im Wald, Erde schmatzt).
+const STEP_LAYER := {"forest": ["step_forest", -9.0], "soil": ["step_soil", -12.0]}
+
+
 ## Schritt auf einem Boden (siehe Surface). Leise Tonhöhen-Streuung, nie zweimal gleich.
-func step(kind: String, volume_db: float = 0.0, delay: float = 0.0) -> void:
-	var id := "step_" + kind
-	if not _variants.has(id):
-		id = "step_grass"
-	if delay > 0.0:
-		get_tree().create_timer(delay).timeout.connect(func() -> void: play(pick(id), 0.07, volume_db))
+## run: Sprint-Schritte (härter, kürzer), wenn es dafür echte Aufnahmen gibt.
+func step(kind: String, volume_db: float = 0.0, delay: float = 0.0, run: bool = false) -> void:
+	var ids: Array = [[_step_id(kind, "run" if run else "walk"), volume_db]]
+	if REAL_STEP.has(kind) and STEP_LAYER.has(kind):
+		var layer: Array = STEP_LAYER[kind]
+		ids.append([layer[0], volume_db + float(layer[1])])
+	for entry: Array in ids:
+		var id: String = entry[0]
+		var vol: float = entry[1]
+		if delay > 0.0:
+			get_tree().create_timer(delay).timeout.connect(func() -> void: play(pick(id), 0.07, vol))
+		else:
+			play(pick(id), 0.07, vol)
+
+
+## Landen nach einem Sprung: echte Lande-Aufnahme, sonst zwei schnelle Schritte.
+func land(kind: String, volume_db: float = 0.0) -> void:
+	var id := _step_id(kind, "land")
+	if id.begins_with("fs_"):
+		play(pick(id), 0.05, volume_db)
 	else:
-		play(pick(id), 0.07, volume_db)
+		step(kind, volume_db)
+		step(kind, volume_db - 6.0, 0.06)
+
+
+func _step_id(kind: String, how: String) -> String:
+	if REAL_STEP.has(kind):
+		var id := "fs_%s_%s" % [REAL_STEP[kind], how]
+		if _variants.has(id):
+			return id
+	var synth := "step_" + kind
+	return synth if _variants.has(synth) else "step_grass"
 
 
 func play(id: String, pitch_var: float = 0.06, volume_db: float = 0.0, pitch: float = 1.0) -> void:

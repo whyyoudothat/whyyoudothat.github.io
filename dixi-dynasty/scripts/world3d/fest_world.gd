@@ -249,7 +249,9 @@ func _cam_pos() -> Vector3:
 
 func _sync_guests(delta: float) -> void:
 	var use_3d := Human3D.has_people()
-	var pool: Array[String] = _guest_avatars() if use_3d else []
+	var pool: Array[String] = []
+	if use_3d:
+		pool = _guest_avatars()
 	var n := Art.count("guest")
 	var cam := _cam_pos()
 	var made := 0

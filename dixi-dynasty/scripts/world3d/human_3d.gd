@@ -41,6 +41,7 @@ static func has_people() -> bool:
 
 func setup(p_avatar: String) -> void:
 	avatar = p_avatar
+	add_to_group(&"human")
 	female = avatar.begins_with("Female") or avatar.contains("_Female")
 	var ps: PackedScene = _scene_cache.get(avatar)
 	if ps == null:

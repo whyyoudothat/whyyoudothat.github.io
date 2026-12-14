@@ -145,6 +145,7 @@ func set_third_person(on: bool) -> void:
 		_body = Human3D.new()
 		world3d.add_child(_body)
 		_body.setup(_player_avatar())
+		_body.remove_from_group(&"human")
 	if _body != null:
 		_body.visible = on
 
@@ -426,8 +427,8 @@ func _jump() -> void:
 	_air_time = 0.0
 	_vy = sqrt(2.0 * GRAVITY * JUMP_HEIGHT) * lerpf(1.0, 0.8, _crouch)
 	_dip_v -= 0.35
-	Audio.step(_surface, -4.0)
-	Audio.play("jump_cloth", 0.08, -8.0)
+	Audio.step(_surface, -4.0, 0.0, _sprint > 0.5)
+	Audio.play("cloth", 0.08, -10.0)
 
 
 func _land(impact: float) -> void:
@@ -437,8 +438,7 @@ func _land(impact: float) -> void:
 	_dip_v -= clampf(impact * 0.32, 0.25, 2.6)
 	if _air_time > 0.12 or impact > 2.5:
 		_surface = Surface.kind_at(world.player.pos / Space.PX_PER_M)
-		Audio.step(_surface, lerpf(-2.0, 4.0, hard))
-		Audio.step(_surface, lerpf(-8.0, 0.0, hard), 0.06)
+		Audio.land(_surface, lerpf(-4.0, 3.0, hard))
 		if hard > 0.15:
 			Audio.play("land_thump", 0.06, lerpf(-14.0, -2.0, hard))
 		if hard > 0.7:
@@ -498,7 +498,7 @@ func _steps(delta: float) -> void:
 
 func _footstep(intensity: float) -> void:
 	var vol := lerpf(-9.0, 0.0, clampf((intensity - 0.4) / 1.2, 0.0, 1.0)) - _crouch * 7.0
-	Audio.step(_surface, vol)
+	Audio.step(_surface, vol, 0.0, _sprint > 0.5 and intensity > 1.25)
 
 
 # --------------------------------------------------------------------------
