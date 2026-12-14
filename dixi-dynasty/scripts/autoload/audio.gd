@@ -1,8 +1,11 @@
 extends Node
 ## Spielt Soundeffekte (Pool von Playern) und die Hintergrundmusik.
 
-const POOL_SIZE := 16
+const POOL_SIZE := 24
 const MIN_REPEAT_MS := 45
+## Fertige Klang-Dateien (Foley aus tools/make_foley.gd oder echte Aufnahmen).
+## loop_<id>.wav wird zur Schleife <id>, <id>_0 … <id>_5 sind Varianten von <id>.
+const SOUND_DIR := "res://assets/sounds/"
 
 var _sfx: Dictionary = {}
 var _loops: Dictionary = {}
@@ -12,12 +15,15 @@ var _last_played: Dictionary = {}
 var _music: AudioStreamPlayer
 var _thread: Thread
 var _music_stream: AudioStreamWAV
+var _variants: Dictionary = {}  ## id -> Anzahl Varianten
+var _last_variant: Dictionary = {}
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_sfx = SfxLibrary.build_all()
 	_loops = SfxLibrary.build_loops()
+	_load_files()
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
 		p.bus = &"SFX"
@@ -46,8 +52,71 @@ func _on_music_ready(music: AudioStreamWAV) -> void:
 	_music.play()
 
 
+func _load_files() -> void:
+	if not DirAccess.dir_exists_absolute(SOUND_DIR):
+		return
+	var seen := {}
+	for f in DirAccess.get_files_at(SOUND_DIR):
+		var file := f.trim_suffix(".import").trim_suffix(".remap")
+		if not (file.ends_with(".wav") or file.ends_with(".ogg")) or seen.has(file):
+			continue
+		seen[file] = true
+		var res := load(SOUND_DIR + file) as AudioStream
+		if res == null:
+			continue
+		var id := file.get_basename()
+		if id.begins_with("loop_"):
+			id = id.substr(5)
+			if res is AudioStreamWAV:
+				var w := res as AudioStreamWAV
+				w.loop_mode = AudioStreamWAV.LOOP_FORWARD
+				w.loop_begin = 0
+				w.loop_end = int(w.get_length() * w.mix_rate)
+			elif res is AudioStreamOggVorbis:
+				(res as AudioStreamOggVorbis).loop = true
+			_loops[id] = res
+		else:
+			_sfx[id] = res
+	# Varianten zählen: step_grass_0 … step_grass_5 -> "step_grass": 6
+	for id: String in _sfx:
+		var cut := id.rfind("_")
+		if cut > 0 and id.substr(cut + 1).is_valid_int():
+			var base := id.substr(0, cut)
+			_variants[base] = maxi(int(_variants.get(base, 0)), int(id.substr(cut + 1)) + 1)
+
+
+## Name einer Variante: "door_bang" -> "door_bang_2" (nie zweimal hintereinander dieselbe).
+func pick(id: String) -> String:
+	var n: int = _variants.get(id, 0)
+	if n <= 0:
+		return id
+	var last: int = _last_variant.get(id, -1)
+	var k := randi() % n
+	if n > 1 and k == last:
+		k = (k + 1 + randi() % (n - 1)) % n
+	_last_variant[id] = k
+	return "%s_%d" % [id, k]
+
+
+func has_sound(id: String) -> bool:
+	return _sfx.has(id) or _variants.has(id)
+
+
+## Schritt auf einem Boden (siehe Surface). Leise Tonhöhen-Streuung, nie zweimal gleich.
+func step(kind: String, volume_db: float = 0.0, delay: float = 0.0) -> void:
+	var id := "step_" + kind
+	if not _variants.has(id):
+		id = "step_grass"
+	if delay > 0.0:
+		get_tree().create_timer(delay).timeout.connect(func() -> void: play(pick(id), 0.07, volume_db))
+	else:
+		play(pick(id), 0.07, volume_db)
+
+
 func play(id: String, pitch_var: float = 0.06, volume_db: float = 0.0, pitch: float = 1.0) -> void:
-	var stream: AudioStreamWAV = _sfx.get(id)
+	if not _sfx.has(id) and _variants.has(id):
+		id = pick(id)
+	var stream: AudioStream = _sfx.get(id)
 	if stream == null:
 		push_warning("Audio: unknown sfx '%s'" % id)
 		return
@@ -64,17 +133,19 @@ func play(id: String, pitch_var: float = 0.06, volume_db: float = 0.0, pitch: fl
 
 
 ## Rohes Klang-Objekt (für 3D-Player an Dixis, Transporter …).
-func sfx_stream(id: String) -> AudioStreamWAV:
+func sfx_stream(id: String) -> AudioStream:
 	return _sfx.get(id)
 
 
-func loop_stream(id: String) -> AudioStreamWAV:
+func loop_stream(id: String) -> AudioStream:
 	return _loops.get(id)
 
 
 ## Einmaliger Klang an einer Stelle in der 3D-Welt.
 func play_at(id: String, at: Vector3, parent: Node, volume_db: float = 0.0, pitch_var: float = 0.08, unit_size: float = 4.0, max_dist: float = 60.0) -> void:
-	var s: AudioStreamWAV = _sfx.get(id)
+	if not _sfx.has(id) and _variants.has(id):
+		id = pick(id)
+	var s: AudioStream = _sfx.get(id)
 	if s == null or parent == null or not parent.is_inside_tree():
 		return
 	var p := AudioStreamPlayer3D.new()

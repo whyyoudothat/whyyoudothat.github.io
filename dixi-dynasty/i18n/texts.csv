@@ -171,7 +171,7 @@ Dein alter Spielstand wird als Sicherung behalten."
 MENU_NEW_YES,Start over,Neu anfangen
 MENU_NEW_NO,Cancel,Abbrechen
 FPS_HOLD_TO_CLEAN,Hold left mouse button,Linke Maustaste halten
-HUD_KEYS,WASD walk · Mouse look · Tab shop · Q smoke · 2 pee · 3 poop · F van · M map · Esc menu,WASD laufen · Maus umschauen · Tab Shop · Q Kippe · 2 Pissen · 3 Kacken · F Transporter · M Karte · Esc Menü
+HUD_KEYS,WASD walk · Shift sprint · Space jump · Ctrl crouch · V camera · Tab shop · Q smoke · 2 pee · 3 poop · F door/van · M map · Esc menu,WASD laufen · Shift sprinten · Leertaste springen · Strg ducken · V Kamera · Tab Shop · Q Kippe · 2 Pissen · 3 Kacken · F Tür/Transporter · M Karte · Esc Menü
 HUD_CLICK_TO_PLAY,Click to play,Klicken zum Weiterspielen
 SITE_FESTWIESE,Village Fair Meadow,Festwiese
 SITE_FESTWIESE_DESC,"Where it all started: three porta-potties, one brush, you.","Hier fing alles an: drei Dixis, eine Bürste, du."
@@ -316,3 +316,4 @@ FINALE_LINE_4,*FLOOOMP* – 2000 litres of foam. The marina smells of hops.,*FLA
 MAP_TITLE,Map of Unterpinkelbach (M to close),Karte von Unterpinkelbach (M schließt)
 MAP_VAN,Van,Transporter
 MAP_EGGS,Secrets found: %d / %d,Geheimnisse gefunden: %d / %d
+FPS_DOOR_HINT,F door (hold = slowly),F Tür (halten = langsam)

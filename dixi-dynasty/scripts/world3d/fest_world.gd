@@ -15,6 +15,14 @@ var _puddles: Dictionary = {}
 var _puddle_shader: Shader
 var _noise: NoiseTexture2D
 var _t: float = 0.0
+## Wo der Strahl des Spielers auftrifft (Hochdruckreiniger/Sauger)
+var spray_hit := Vector3.ZERO
+## Treffpunkt des letzten erfolgreichen dixi_on_ray
+var last_ray_hit := Vector3.ZERO
+var _spray_motor: AudioStreamPlayer3D
+var _spray_hiss: AudioStreamPlayer3D
+var _spray_level: float = 0.0
+var _spray_tool: String = ""
 
 
 func setup(p_world: World) -> void:
@@ -75,7 +83,50 @@ func dixi_on_ray(from: Vector3, dir: Vector3, max_dist: float) -> Dixi3D:
 			if d < best_d:
 				best_d = d
 				best = n
+				last_ray_hit = hit as Vector3
 	return best
+
+
+## Klang von Hochdruckreiniger (Motor + Zischen am Aufprall) bzw. Saugschlauch.
+## Läuft weich an und aus, damit nichts knackt.
+func set_spraying(on: bool, tool_id: String) -> void:
+	if _spray_motor == null:
+		_spray_motor = AudioStreamPlayer3D.new()
+		_spray_motor.bus = &"SFX"
+		_spray_motor.unit_size = 3.0
+		_spray_motor.max_distance = 40.0
+		add_child(_spray_motor)
+		_spray_hiss = AudioStreamPlayer3D.new()
+		_spray_hiss.bus = &"SFX"
+		_spray_hiss.unit_size = 3.5
+		_spray_hiss.max_distance = 40.0
+		add_child(_spray_hiss)
+	var dt := get_process_delta_time()
+	if on and tool_id != _spray_tool:
+		_spray_tool = tool_id
+		var vac := tool_id == "vacuum_truck"
+		_spray_motor.stream = Audio.loop_stream("vacuum" if vac else "washer_motor")
+		_spray_hiss.stream = Audio.loop_stream("vacuum" if vac else "washer_spray")
+	_spray_level = move_toward(_spray_level, 1.0 if on else 0.0, dt * (6.0 if on else 4.0))
+	if _spray_level <= 0.001:
+		if _spray_motor.playing:
+			_spray_motor.stop()
+			_spray_hiss.stop()
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam != null:
+		# Gerät steht neben dem Spieler auf dem Boden
+		_spray_motor.global_position = cam.global_position + Vector3(0, -1.2, 0) + cam.global_transform.basis.x * 0.8
+	_spray_hiss.global_position = spray_hit
+	if not _spray_motor.playing:
+		_spray_motor.play(randf())
+		_spray_hiss.play(randf())
+	# Anlaufen/Auslaufen hört man an der Tonhöhe
+	var lvl := ease(_spray_level, 0.6)
+	_spray_motor.pitch_scale = lerpf(0.7, 1.0, lvl)
+	_spray_motor.volume_db = linear_to_db(maxf(lvl, 0.001)) - (2.0 if _spray_tool == "vacuum_truck" else 4.0)
+	_spray_hiss.volume_db = linear_to_db(maxf(lvl, 0.001)) + (-6.0 if _spray_tool == "vacuum_truck" else 0.0)
+	_spray_hiss.pitch_scale = lerpf(0.85, 1.0, lvl)
 
 
 func _process(delta: float) -> void:
@@ -425,6 +476,16 @@ func burst(at: Vector3, kind: String, dir: Vector3 = Vector3.UP) -> void:
 			p.scale_amount_min = 0.5
 			p.scale_amount_max = 1.6
 			p.color = Color(0.92, 0.96, 1.0, 0.2)
+		"spatter":
+			# Wassertropfen, die vom Plastik zurückspritzen und herunterfallen
+			q.size = Vector2(0.025, 0.025)
+			p.amount = 14
+			p.lifetime = 0.55
+			p.spread = 55.0
+			p.initial_velocity_min = 1.2
+			p.initial_velocity_max = 3.2
+			p.gravity = Vector3(0, -9.8, 0)
+			p.color = Color(0.85, 0.92, 1.0, 0.55)
 		"puke":
 			q.size = Vector2(0.07, 0.07)
 			p.amount = 60
@@ -509,7 +570,6 @@ func _on_smoked(a: Actor) -> void:
 
 
 func _on_entered(a: Actor, d: Dixi, kind: int) -> void:
-	Audio.play("door", 0.05)
 	dixi_nodes[d.index].open_briefly()
 	if kind == Actor.Task.PEE:
 		Audio.play("pee", 0.03, -2.0)
@@ -522,7 +582,6 @@ func _on_entered(a: Actor, d: Dixi, kind: int) -> void:
 
 
 func _on_left(a: Actor, d: Dixi, kind: int) -> void:
-	Audio.play("door", 0.05)
 	dixi_nodes[d.index].open_briefly()
 	var key := "FX_PEE_DONE" if kind == Actor.Task.PEE else "FX_POOP_DONE"
 	float_text(_dixi_top(d) + Vector3(0, 0.3, 0), tr(key), Color("fff4e0"), 52)

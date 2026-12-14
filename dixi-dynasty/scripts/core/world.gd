@@ -40,6 +40,9 @@ var time: float = 0.0
 ## Eingaben vom Spieler (von der Spielszene oder dem Bot gesetzt).
 var input_hold: bool = false
 var input_move: Vector2 = Vector2.ZERO
+## Ich-Perspektive: Tempo-Faktor des Spielers (Sprinten). input_move darf kürzer als 1 sein
+## (weiches Anlaufen/Abbremsen); der Bot und Klick-Wege nutzen beides nicht.
+var player_speed_mul: float = 1.0
 ## Wie nah (in Weltpixeln, 100 px = 1 m) der Spieler an der Tür sein muss.
 ## Klick-Steuerung läuft bis direkt vor die Tür; in der Ich-Perspektive reicht Armlänge.
 var player_reach: float = 6.0
@@ -177,7 +180,8 @@ func _player_input(delta: float) -> void:
 		player.task = Actor.Task.NONE
 		player.task_dixi = null
 		player.state = Actor.State.WALKING
-		var step: float = mod("move_speed") * delta * 1.01
+		var mag := minf(input_move.length(), 1.0)
+		var step: float = mod("move_speed") * player_speed_mul * delta * 1.01 * mag
 		player.target_pos = bounds_clamp(player.pos + input_move.normalized() * step)
 
 
@@ -291,6 +295,8 @@ func _tick_actor(a: Actor, delta: float) -> void:
 
 func _move(a: Actor, delta: float) -> void:
 	var speed: float = mod("worker_move_speed") if a.is_worker else mod("move_speed")
+	if a == player:
+		speed *= player_speed_mul
 	var to: Vector2 = a.target_pos - a.pos
 	var dist: float = to.length()
 	var step: float = speed * delta

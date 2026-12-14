@@ -56,7 +56,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or Game.has_meta("test_look")
 	fps.look_enabled = captured and not van.driving and not finale.active
 	hud.visible = not finale.active
 	hud.driving = van.driving
@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 		world.tick(delta)
 	else:
 		var held := (captured and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) or Input.is_action_pressed("clean")
-		fps.feed_input(held)
+		fps.feed_input(held, delta)
 		world.tick(delta)
 		fps.after_tick(delta)
 	_view_layer.visible = not van.driving and not finale.active
@@ -112,7 +112,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif van.driving:
 		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			van.look((event as InputEventMouseMotion).relative)
-		elif event.is_action_pressed("clean"):
+		elif event.is_action_pressed("clean") or event.is_action_pressed("jump"):
 			van.horn()
 	elif event.is_action_pressed("smoke"):
 		_action("smoke")
@@ -134,6 +134,8 @@ func _use() -> void:
 		fps.yaw = van.exit()
 		fps.pitch = -0.1
 		fps.camera.current = true
+	elif fps.try_door_press():
+		pass
 	elif van.can_enter(world.player.pos / Space.PX_PER_M) and world.player.state != Actor.State.IN_DIXI:
 		world.player_stop_task()
 		van.enter()

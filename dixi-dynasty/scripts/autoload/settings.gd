@@ -8,6 +8,13 @@ var music_volume: float = 0.55
 var sfx_volume: float = 0.8
 var fullscreen: bool = false
 var language: String = ""
+## Steuerung und Kamera
+var mouse_sensitivity: float = 1.0
+var invert_y: bool = false
+var head_bob: float = 1.0
+var fov_scale: float = 1.0
+## Figur für die Ansicht von hinten (Rocketbox-Name)
+var player_avatar: String = ""
 
 
 func _ready() -> void:
@@ -33,6 +40,11 @@ func load_settings() -> void:
 		sfx_volume = clampf(float(cfg.get_value("audio", "sfx", sfx_volume)), 0.0, 1.0)
 		fullscreen = bool(cfg.get_value("display", "fullscreen", fullscreen))
 		language = str(cfg.get_value("general", "language", ""))
+		mouse_sensitivity = clampf(float(cfg.get_value("controls", "mouse_sensitivity", mouse_sensitivity)), 0.2, 3.0)
+		invert_y = bool(cfg.get_value("controls", "invert_y", invert_y))
+		head_bob = clampf(float(cfg.get_value("controls", "head_bob", head_bob)), 0.0, 1.5)
+		fov_scale = clampf(float(cfg.get_value("controls", "fov_scale", fov_scale)), 0.85, 1.25)
+		player_avatar = str(cfg.get_value("general", "player_avatar", ""))
 	if not LANGUAGES.has(language):
 		language = "de" if OS.get_locale_language() == "de" else "en"
 
@@ -43,6 +55,11 @@ func save_settings() -> void:
 	cfg.set_value("audio", "sfx", sfx_volume)
 	cfg.set_value("display", "fullscreen", fullscreen)
 	cfg.set_value("general", "language", language)
+	cfg.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
+	cfg.set_value("controls", "invert_y", invert_y)
+	cfg.set_value("controls", "head_bob", head_bob)
+	cfg.set_value("controls", "fov_scale", fov_scale)
+	cfg.set_value("general", "player_avatar", player_avatar)
 	cfg.save(PATH)
 
 

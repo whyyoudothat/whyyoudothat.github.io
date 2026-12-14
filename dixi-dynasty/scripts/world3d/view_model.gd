@@ -67,13 +67,16 @@ func update_view(delta: float, s: Dictionary) -> void:
 	var bob: float = s["bob"]
 	var inside: bool = s["inside"]
 	var fallen: float = s["fallen"]
+	# Ansicht von hinten: keine Hände/Beine im Bild, nur Fadenkreuz und Info
+	var third: bool = s.get("third", false)
+	var dip: float = s.get("dip", 0.0)
 	# Beine: erscheinen, wenn man nach unten schaut
 	var legs_id := "pov_legs_boots" if bool(s["boots"]) and Art.has("pov_legs_boots") else "pov_legs"
 	if legs_id != _legs_id:
 		_legs_id = legs_id
 		_legs.texture = Art.tex(legs_id)
 	var k := clampf(inverse_lerp(-0.45, -1.3, pitch), 0.0, 1.0) * (1.0 - fallen)
-	_legs.visible = _legs.texture != null and k > 0.01 and not inside
+	_legs.visible = _legs.texture != null and k > 0.01 and not inside and not third
 	if _legs.visible:
 		var lw := minf(vp.x * 0.5, vp.y * 0.95)
 		var lh := lw * float(_legs.texture.get_height()) / float(_legs.texture.get_width())
@@ -91,7 +94,7 @@ func update_view(delta: float, s: Dictionary) -> void:
 			_tool.texture = Art.first(fallback)
 	var cleaning: bool = s["cleaning"]
 	_scrub = move_toward(_scrub, 1.0 if cleaning else 0.0, delta * 5.0)
-	_tool.visible = _tool.texture != null and not inside and fallen < 0.5
+	_tool.visible = _tool.texture != null and not inside and fallen < 0.5 and not third
 	if _tool.visible:
 		var aspect := float(_tool.texture.get_width()) / float(_tool.texture.get_height())
 		var th := minf(vp.y * 0.62, vp.x * 0.42 / aspect)
@@ -100,13 +103,15 @@ func update_view(delta: float, s: Dictionary) -> void:
 		var off := _sway + Vector2(cos(bob) * 10.0, absf(sin(bob)) * 12.0)
 		off += Vector2(cos(_t * 14.0), sin(_t * 28.0) * 0.6) * 22.0 * _scrub + Vector2(-30, -40) * _scrub
 		off.y += clampf(-pitch, -0.5, 1.0) * 40.0
+		# Landung: Hände federn mit nach unten
+		off.y -= dip * 260.0
 		# breite Bilder (Arm kommt von rechts) ragen rechts raus, schmale stehen unten
 		var out_x := tw * 0.08 if tw > th else -vp.x * 0.03
 		_tool.position = Vector2(vp.x - tw + out_x, vp.y - th * 0.86) + off
 	# Kippe in der linken Hand
 	if _cig.texture == null:
 		_cig.texture = Art.tex("pov_cig")
-	_cig.visible = _cig.texture != null and bool(s["smoking"]) and not inside
+	_cig.visible = _cig.texture != null and bool(s["smoking"]) and not inside and not third
 	if _cig.visible:
 		# Arm kommt im Foto von links unten
 		var ch := vp.y * 0.36

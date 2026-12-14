@@ -13,8 +13,23 @@ const STAGE_COLORS: Array[Color] = [Color("8fd694"), Color("e8d36a"), Color("f0a
 var world: World
 var dixi: Dixi
 var _door: Node3D
-var _door_open: float = 0.0
-var _door_pulse: float = 0.0
+## Tür-Physik: echte Toilettenkabinen haben eine vorgespannte Feder, die die Tür
+## zuzieht, und ein Fangseil, das sie bei ~110° stoppt. Hier gerechnet als
+## Winkel + Winkelgeschwindigkeit (eigenes Scharnier, kein Physik-Gelenk).
+const DOOR_MAX := 1.92
+const SPRING_PRE := 2.6  ## Vorspannung (rad/s²)
+const SPRING_K := 3.2  ## je rad Öffnung zusätzlich
+const DOOR_DAMP := 1.25
+var door_ang: float = 0.0
+var door_vel: float = 0.0
+## Zielwinkel, solange jemand die Tür hält (-1 = niemand)
+var _door_hold: float = -1.0
+var _hold_t: float = 0.0
+var _guest_soft: bool = false
+var _creak: AudioStreamPlayer3D
+var _wobble: float = 0.0
+var _wobble_v: float = 0.0
+var _player_holding: bool = false
 var _indicator: StandardMaterial3D
 var _plastic: Array[GeometryInstance3D] = []
 var _tag: Label3D
@@ -56,8 +71,44 @@ func hit_box() -> AABB:
 	return AABB(position + Vector3(-W / 2.0, 0.0, -D), Vector3(W, H + 0.2, D + 0.05))
 
 
+## Gast geht rein/raus: Tür wird aufgezogen; danach knallt die Feder sie zu,
+## oder (manche Gäste) sie wird sanft zugehalten.
 func open_briefly() -> void:
-	_door_pulse = 1.4
+	if door_ang < 1.0:
+		door_vel = maxf(door_vel, randf_range(3.2, 4.6))
+	_guest_soft = randf() < 0.35
+	_hold_t = randf_range(0.5, 0.9) if _guest_soft else 0.0
+
+
+## Spieler an der Tür (Taste F): halten = langsam öffnen, kurz tippen = aufreißen
+## bzw. eine offene Tür zuknallen. Besetzt: Tür rüttelt nur.
+func player_door(phase: String) -> void:
+	if dixi.occupant != null:
+		if phase == "press":
+			door_vel = 0.6
+			_wobble_v += 0.05
+			Audio.play_at("door_rattle", global_position + Vector3(0, 1.1, 0.1), self, -2.0, 0.08)
+		return
+	match phase:
+		"press":
+			_player_holding = true
+		"hold":
+			_player_holding = true
+		"release_tap":
+			_player_holding = false
+			_door_hold = -1.0
+			if door_ang < 0.6:
+				door_vel = 6.2
+				Audio.play_at("latch", global_position + Vector3(0, 1.1, 0.1), self, -6.0)
+			else:
+				door_vel = -7.5
+		"release":
+			_player_holding = false
+			_door_hold = -1.0
+
+
+func is_locked() -> bool:
+	return dixi.occupant != null
 
 
 func _build() -> void:
@@ -453,11 +504,7 @@ func _process(delta: float) -> void:
 	_shown_dirt = move_toward(_shown_dirt, dixi.dirt, delta * 3.0)
 	for g in _plastic:
 		g.set_instance_shader_parameter("dirt", clampf(_shown_dirt / 2.6, 0.0, 1.0))
-	# Tür: beim Putzen offen, beim Rein/Raus kurz auf
-	_door_pulse = maxf(0.0, _door_pulse - delta)
-	var want := 1.0 if (_being_cleaned() and dixi.occupant == null) or _door_pulse > 0.0 else 0.0
-	_door_open = move_toward(_door_open, want, delta * 2.2)
-	_door.rotation.y = -deg_to_rad(105.0) * ease(_door_open, -2.0)
+	_door_physics(delta)
 	var busy := dixi.occupant != null
 	var c := Color(0.9, 0.15, 0.1) if busy else Color(0.2, 0.8, 0.3)
 	_indicator.albedo_color = c
@@ -502,6 +549,85 @@ func _process(delta: float) -> void:
 	_sounds(delta, st, dist)
 
 
+func _door_physics(delta: float) -> void:
+	var held := _being_cleaned() and dixi.occupant == null
+	if held:
+		_door_hold = 1.72
+	elif _player_holding and dixi.occupant == null:
+		# langsam aufdrücken, solange F gehalten wird
+		_door_hold = minf(maxf(_door_hold, door_ang) + delta * 0.85, DOOR_MAX - 0.05)
+	elif _hold_t > 0.0:
+		# höflicher Gast: hält die Tür kurz und lässt sie sanft zugleiten
+		_hold_t -= delta
+		_door_hold = 0.0 if door_ang > 0.05 else -1.0
+	else:
+		_door_hold = -1.0
+	var steps := clampi(int(ceil(delta / 0.008)), 1, 8)
+	var dt := delta / steps
+	for i in steps:
+		var acc := 0.0
+		if door_ang > 0.0005 or door_vel > 0.0:
+			acc -= SPRING_PRE + SPRING_K * door_ang
+		acc -= DOOR_DAMP * door_vel
+		if _door_hold >= 0.0:
+			# Hand am Türgriff: hält gegen die Feder (PD-Regler)
+			acc += SPRING_PRE + SPRING_K * door_ang
+			acc += (_door_hold - door_ang) * 28.0 - door_vel * 7.5
+		door_vel += acc * dt
+		door_ang += door_vel * dt
+		if door_ang <= 0.0 and door_vel < 0.0:
+			_door_hit_frame(-door_vel)
+			door_ang = 0.0
+		elif door_ang >= DOOR_MAX and door_vel > 0.0:
+			# Fangseil stoppt die Tür
+			if door_vel > 0.8:
+				Audio.play_at("door_stop", global_position + Vector3(-DOOR_W, 1.1, 0.6), self, linear_to_db(clampf(door_vel / 6.0, 0.15, 1.0)) - 4.0, 0.1)
+			door_ang = DOOR_MAX
+			door_vel = -door_vel * 0.28
+	_door.rotation.y = -door_ang
+	# Kabine wackelt nach einem Knall
+	_wobble_v += (-260.0 * _wobble - 9.0 * _wobble_v) * delta
+	_wobble += _wobble_v * delta
+	rotation.x = _wobble
+	# Quietschendes Scharnier: lauter und höher, je schneller die Tür schwingt
+	var sp := absf(door_vel)
+	var want_creak := sp > 0.12 and door_ang > 0.02
+	if want_creak:
+		if _creak == null:
+			_creak = AudioStreamPlayer3D.new()
+			_creak.stream = Audio.loop_stream("creak")
+			_creak.bus = &"SFX"
+			_creak.unit_size = 2.5
+			_creak.max_distance = 30.0
+			_creak.position = Vector3(-DOOR_W / 2.0, 1.2, 0.0)
+			add_child(_creak)
+		if not _creak.playing:
+			_creak.play(randf() * 1.2)
+		_creak.volume_db = lerpf(-30.0, -9.0, clampf(sp / 3.0, 0.0, 1.0))
+		_creak.pitch_scale = lerpf(0.75, 1.15, clampf(sp / 4.0, 0.0, 1.0))
+	elif _creak != null and _creak.playing:
+		_creak.volume_db -= delta * 120.0
+		if _creak.volume_db < -40.0:
+			_creak.stop()
+
+
+## Tür schlägt in den Rahmen: Knall je nach Tempo, leises Klicken beim sanften Schließen.
+func _door_hit_frame(speed: float) -> void:
+	var at := global_position + Vector3(0, 1.1, 0.1)
+	if speed > 1.2:
+		var vol := linear_to_db(clampf(speed / 5.0, 0.2, 1.0)) + 1.0
+		Audio.play_at("door_bang", at, self, vol, 0.07, 6.0, 90.0)
+		_wobble_v += speed * 0.012
+		door_vel = speed * 0.16 if speed > 2.5 else 0.0
+		if door_vel == 0.0:
+			Audio.play_at("latch", at, self, -8.0)
+	elif speed > 0.15:
+		Audio.play_at("latch", at, self, lerpf(-14.0, -6.0, speed / 1.2))
+		door_vel = 0.0
+	else:
+		door_vel = 0.0
+
+
 func _sounds(delta: float, st: int, dist: float) -> void:
 	# Fliegensummen bei dreckigen Dixis, nur in der Nähe
 	var buzz_on := st >= 1 and dist < 14.0
@@ -519,17 +645,13 @@ func _sounds(delta: float, st: int, dist: float) -> void:
 		if occupied:
 			_was_guest = guest
 			if guest and dist < 40.0:
-				Audio.play_at("slam", door, self, -3.0)
-				get_tree().create_timer(0.35).timeout.connect(func() -> void:
+				# Riegel wird von innen zugeschoben
+				get_tree().create_timer(1.3).timeout.connect(func() -> void:
 					if is_inside_tree():
 						Audio.play_at("latch", door, self, -6.0))
-				_noise_t = randf_range(1.2, 2.5)
+				_noise_t = randf_range(1.8, 3.0)
 		elif _was_guest and dist < 40.0:
 			Audio.play_at("flush", door, self, -6.0, 0.05)
-			get_tree().create_timer(1.6).timeout.connect(func() -> void:
-				if is_inside_tree():
-					Audio.play_at("latch", door, self, -6.0)
-					Audio.play_at("slam", door, self, -4.0))
 	if guest and dist < 30.0:
 		_noise_t -= delta
 		if _noise_t <= 0.0:
