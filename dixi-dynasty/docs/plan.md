@@ -196,6 +196,12 @@ docs/          plan, balancing, fehlende_assets
   auf eine Sperre, der Haupt-Thread auf die Hilfs-Threads. Mit
   `threading/worker_pool/max_threads=12` in `project.godot` läuft derselbe
   Fall durch. Ganz leerer Cache (Erststart) war nie betroffen.
+- **Kein Ruckeln, wenn neue Leute auftauchen:** Jede der 42 Figuren kostete
+  beim ersten Auftauchen ~35 ms (Texturen ~21 ms, Modell ~2 ms, Rest
+  Einrichten), also einen spürbaren Ruckler. Jetzt lädt `Human3D.prefetch()`
+  beim Spielstart alle Modelle und Texturen im Hintergrund (eine Datei
+  gleichzeitig, ~3,5 s, pro Frame < 0,1 ms). Danach kostet eine neue Figur
+  ~0,7 ms (schlimmste 1,3 ms).
 
 ## Ideen für später
 - Noch mehr echte Aufnahmen (CC0, z. B. aus FSD50K) statt Synthesizer.

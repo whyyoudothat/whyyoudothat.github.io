@@ -33,6 +33,7 @@ func setup(p_world: World) -> void:
 	wet = WetSpots.new()
 	add_child(wet)
 	env.setup(world)
+	Human3D.prefetch()
 	for d in world.dixis:
 		var n := Dixi3D.new()
 		add_child(n)
@@ -140,6 +141,7 @@ func set_spraying(on: bool, tool_id: String) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	Human3D.poll_prefetch()
 	var cam := _cam_pos()
 	for w: Actor in _workers:
 		var node: Node3D = _workers[w]

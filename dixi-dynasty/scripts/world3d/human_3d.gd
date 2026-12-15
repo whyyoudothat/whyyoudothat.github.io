@@ -14,6 +14,10 @@ static var _anim_cache: Dictionary = {}
 static var _lib_cache: Dictionary = {}
 static var _scene_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
+## Vorladen im Hintergrund (siehe prefetch): noch offene Pfade, fertige Dinge
+static var _fetch_todo: Array[String] = []
+static var _fetch_now: String = ""
+static var _fetched: Array[Resource] = []
 
 var avatar: String = ""
 var female: bool = false
@@ -33,6 +37,48 @@ static func available(prefix: String = "") -> Array[String]:
 			out.append(d)
 	out.sort()
 	return out
+
+
+## Beim Spielstart aufrufen: Modelle und Texturen aller Figuren werden nach und
+## nach im Hintergrund geladen. Sonst stockt das Spiel kurz (~30 ms), wenn zum
+## ersten Mal jemand mit einem neuen Aussehen in die Nähe kommt.
+static func prefetch() -> void:
+	if not _fetch_todo.is_empty() or not _fetched.is_empty() or _fetch_now != "":
+		return
+	for n in available():
+		var dir := PEOPLE + n + "/"
+		var seen := {}
+		for f in DirAccess.get_files_at(dir):
+			var file := f.trim_suffix(".import").trim_suffix(".remap")
+			if seen.has(file):
+				continue
+			seen[file] = true
+			if file.ends_with(".jpg") or file.ends_with(".png") or file.ends_with(".fbx"):
+				_fetch_todo.append(dir + file)
+
+
+## Jeden Frame aufrufen. Lädt immer nur eine Datei gleichzeitig: so bleibt fast
+## der ganze Thread-Pool frei (Shader-Übersetzung, siehe docs/plan.md, Stabilität).
+static func poll_prefetch() -> void:
+	if _fetch_now != "":
+		var st := ResourceLoader.load_threaded_get_status(_fetch_now)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		if st == ResourceLoader.THREAD_LOAD_LOADED:
+			var r := ResourceLoader.load_threaded_get(_fetch_now)
+			if r is PackedScene:
+				_scene_cache[_fetch_now.get_file().get_basename()] = r
+			elif r != null:
+				_fetched.append(r)
+		_fetch_now = ""
+	while not _fetch_todo.is_empty():
+		var path: String = _fetch_todo.pop_back()
+		# schon geladen (z. B. eine Figur, die gerade gebraucht wurde)
+		if ResourceLoader.has_cached(path):
+			continue
+		if ResourceLoader.load_threaded_request(path) == OK:
+			_fetch_now = path
+			return
 
 
 static func has_people() -> bool:
