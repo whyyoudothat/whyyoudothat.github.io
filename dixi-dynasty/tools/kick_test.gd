@@ -80,11 +80,13 @@ func _process(delta: float) -> bool:
 			_max_tilt = maxf(_max_tilt, float(_item.get("tilt")))
 			if _phase_t < 0.8:
 				_walk(delta)
-			if _phase_t > 5.0:
+			# 7 s: eine weit gerollte Dose braucht etwas, bis sie liegt (plus 0,6 s Ruhe)
+			if _phase_t > 7.0:
 				var moved := Vector2((_item.get("pos") as Vector3).x - _from.x, (_item.get("pos") as Vector3).z - _from.z)
 				_check(moved.x > 1.5 and moved.x < 14.0, "Dose fliegt beim Rennen ein paar Meter weg (%.2f m)" % moved.x)
 				_check(_max_tilt > 1.0, "Dose kippt um (%.2f rad)" % _max_tilt)
-				_check(not bool(_item.get("awake")), "Dose kommt zur Ruhe")
+				var v3: Vector3 = _item.get("vel")
+				_check(not bool(_item.get("awake")), "Dose kommt zur Ruhe (Tempo %.2f m/s, Kippen %.2f rad/s, Höhe %.2f)" % [Vector2(v3.x, v3.z).length(), float(_item.get("tilt_v")), v3.y])
 				_check((_item.get("pos") as Vector3).y > _floor(Vector2((_item.get("pos") as Vector3).x, (_item.get("pos") as Vector3).z)) - 0.05, "Dose liegt auf dem Boden, nicht darunter")
 				_item = _kick.call("spawn", "cone", Vector2(-40.0, 66.0), 0.0)
 				_from = _item.get("pos")

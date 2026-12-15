@@ -44,7 +44,7 @@ var _tilt := Basis()
 var vel := Vector2.ZERO  ## Geschwindigkeit in der Welt (m/s)
 var yaw_rate: float = 0.0
 var handbrake: bool = false
-var cockpit: bool = false  ## V: Fahrersicht statt Kamera hinter dem Wagen
+var cockpit: bool = false  ## V: Motorhauben-Sicht statt Kamera hinter dem Wagen
 var _shell: Node3D  ## Karosserie (federt), Räder bleiben am Boden
 var _roll: float = 0.0
 var _roll_v: float = 0.0
@@ -302,7 +302,7 @@ func _door_sound(id: String, delay: float) -> void:
 		get_tree().create_timer(delay).timeout.connect(func() -> void: Audio.play_at(id, at, self, -2.0, 0.04, 6.0))
 
 
-## V im Wagen: Fahrersicht <-> Kamera hinter dem Wagen.
+## V im Wagen: Motorhauben-Sicht <-> Kamera hinter dem Wagen.
 func toggle_view() -> void:
 	cockpit = not cockpit
 	_cam_yaw = 0.0
@@ -647,9 +647,11 @@ func _update_camera(delta: float, y: float) -> void:
 		_cam_yaw = move_toward(_cam_yaw, 0.0, delta * 0.6 * absf(speed) / 6.0)
 
 
-## Fahrersicht: Kopf links hinter dem Lenkrad, wankt mit der Karosserie.
+## Motorhauben-Sicht: knapp hinter der Haube, so hoch, dass unten nur ihre
+## Vorderkante zu sehen ist; wankt und nickt mit der Karosserie (der Wagen hat
+## keinen Innenraum, deshalb nicht hinterm Lenkrad).
 func _cockpit_camera(delta: float) -> void:
-	var head := _shell.global_transform * Vector3(WID * 0.24, 2.02, 1.38)
+	var head := _shell.global_transform * Vector3(0.0, 1.7, 2.25)
 	camera.global_position = head
 	var look_yaw := yaw + _cam_yaw
 	var dir := Vector3(sin(look_yaw), -0.08 - (_cam_pitch - 0.28) * 0.6, cos(look_yaw))

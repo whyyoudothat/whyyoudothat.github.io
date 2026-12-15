@@ -916,6 +916,7 @@ func _weinfest() -> void:
 	var glasses: Array[Transform3D] = []
 	var stems: Array[Transform3D] = []
 	var wines: Array[Transform3D] = []
+	var whites: Array[Transform3D] = []
 	for i in 6:
 		var p := Vector2(WINE.x - 9.0 + float(i % 3) * 6.0, WINE.z - 9.0 - floorf(i / 3.0) * 4.5)
 		var y := _y(p.x, p.y)
@@ -926,13 +927,19 @@ func _weinfest() -> void:
 			var gp := Vector3(p.x + cos(ga) * 0.22, y + 1.105, p.y + sin(ga) * 0.22)
 			stems.append(Transform3D(Basis(), gp + Vector3(0, 0.045, 0)))
 			glasses.append(Transform3D(Basis(), gp + Vector3(0, 0.14, 0)))
-			wines.append(Transform3D(Basis(), gp + Vector3(0, 0.115, 0)))
+			# Pfalz: halb Rotwein, halb Riesling
+			var wt := Transform3D(Basis(), gp + Vector3(0, 0.115, 0))
+			if _rng.randf() < 0.5:
+				wines.append(wt)
+			else:
+				whites.append(wt)
 		_obst(p, 0.45)
 	_multi(root, husse, cloth, tables)
 	_multi(root, bow, K.col(Color(0.42, 0.04, 0.1), 0.6), bows)
-	_multi(root, stem_m, K.glass(), stems)
-	_multi(root, glass_m, K.glass(), glasses)
-	_multi(root, wine_m, K.col(Color(0.32, 0.02, 0.06), 0.1), wines)
+	_multi(root, stem_m, K.drink_glass(), stems)
+	_multi(root, glass_m, K.drink_glass(), glasses)
+	_multi(root, wine_m, K.col(Color(0.55, 0.06, 0.12), 0.08), wines)
+	_multi(root, wine_m, K.col(Color(0.88, 0.8, 0.45), 0.08), whites)
 	Bunting.build(root, Vector3(WINE.x - 12.0, _y(WINE.x - 12.0, WINE.z - 7.0) + 3.2, WINE.z - 7.0), Vector3(WINE.x + 12.0, _y(WINE.x + 12.0, WINE.z - 7.0) + 3.2, WINE.z - 7.0), 0.8, "wein", true)
 	var sign_at := Vector3(WINE.x - 14.0, _y(WINE.x - 14.0, WINE.z - 16.0), WINE.z - 16.0)
 	K.sign_board(root, sign_at, PI, "Weinfest am Pinkelberg", Vector2(2.8, 0.7), Color(0.4, 0.05, 0.1), Color(1, 0.92, 0.75), 80)

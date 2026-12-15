@@ -26,23 +26,36 @@ Für Forward+ braucht der PC eine Grafikkarte mit Vulkan (praktisch jede seit ~2
 ## Steuerung
 | Aktion | Taste |
 |---|---|
-| Laufen | WASD / Pfeiltasten |
+| Laufen / Sprinten | WASD / Pfeiltasten, Shift sprinten |
+| Springen / Ducken | Leertaste / Strg |
 | Umschauen | Maus |
-| Putzen | Dixi anschauen (Fadenkreuz) und linke Maustaste oder E / Leertaste halten |
+| Kamera | V: Ich-Perspektive ↔ Sicht von hinten |
+| Putzen | Dixi anschauen (Fadenkreuz) und linke Maustaste oder E halten |
+| Dixi-Tür | F (halten = langsam öffnen, kurz = aufreißen) |
 | Shop | Tab oder B |
 | Kippe | Q oder 1 |
 | Pissen / Kacken | 2 / 3 |
 | Transporter ein-/aussteigen | F (nah am Wagen) |
-| Fahren | W/S Gas/Bremse, A/D lenken, Leertaste hupen |
+| Fahren | W/S Gas/Bremse/Rückwärts, A/D lenken, Leertaste Handbremse (Driften), Linksklick hupen, V Motorhauben-Sicht |
 | Karte | M |
 | Bierkanone (Finale) | F an der Kanone im Yachthafen |
 | Menü / Pause | Esc / P |
+
+Dosen, Flaschen, Becher, Leitkegel, Plastikstühle und das Warnschild kann man
+im Laufen wegkicken oder mit dem Transporter umfahren.
+Im Badesee kann man knietief ins Wasser waten (langsamer, mit Spritzern).
+Wo der Hochdruckreiniger hinspritzt, wird der Boden nass und glänzt; wer
+durchläuft, hinterlässt nasse Fußabdrücke.
 
 ## Tests (headless)
 ```
 godot --headless --import
 godot --headless -s res://tools/smoke_test.gd
 godot --headless -s res://tools/flow_test.gd
+godot --headless -s res://tools/move_test.gd   # Laufen, Springen, Tür, Kamera
+godot --headless -s res://tools/van_test.gd    # Fahrphysik
+godot --headless -s res://tools/kick_test.gd   # Umstoßen
+godot --headless -s res://tools/wade_test.gd   # Waten im Badesee
 godot --headless -s res://tools/balance_sim.gd -- --minutes=50
 ```
 
@@ -65,9 +78,19 @@ Offene Welt (`scripts/world3d/open/`), alles eigener Code ohne Plugins:
   „ez-tree“ von Daniel Greenheck, MIT-Lizenz), `tree_scatter.gd` verteilt
   ~66 000 Bäume mit drei Detailstufen (nah, mittel, Bild).
 - `grass_field.gd` Grashalme rund um den Spieler (`shaders/grass.gdshader`).
-- `sites_3d.gd` baut die Orte, `van_3d.gd` den Transporter, `finale.gd` das
-  Finale, `ambient_people.gd` die Leute, `easter_eggs.gd` die Geheimnisse,
-  `fun_events.gd` Klopapierrollen im Wind und den Festlärm.
+- `sites_3d.gd` baut die Orte, `places_3d.gd` die Festplätze (Kirmes mit
+  Kettenflieger und Riesenrad, Badesee mit Campingplatz, Weinfest am
+  Weinberg, Bauernhof mit Hoffest), `van_3d.gd` den Transporter (Fahrphysik
+  mit Drift, Federung, Gängen), `finale.gd` das Finale, `ambient_people.gd`
+  die Leute, `easter_eggs.gd` die Geheimnisse, `fun_events.gd`
+  Klopapierrollen im Wind und den Festlärm.
+- `../kickables.gd` Dinge zum Umstoßen, `../wet_spots.gd` nasse Stellen und
+  Fußabdrücke vom Hochdruckreiniger, `../../audio/ambience.gd` Wind, Blätter,
+  Wald, Dorf, See, leises Stimmengemurmel und Lachen.
+
+Geräusche: echte Aufnahmen (Schritte je Boden, Wind, Wald, Leute, Motor,
+Autotür, Tiere) aus dem „Oculus Audio Pack 1“ (CC BY 4.0, Nennung in
+`assets/sounds/LIZENZ.md` – muss in die Credits), dazu selbst erzeugte Klänge.
 
 Mehr dazu: `docs/plan.md`, `docs/balancing.md`, `docs/fehlende_assets.md`.
 

@@ -51,6 +51,19 @@ static func glass() -> StandardMaterial3D:
 	return _mats["glass"]
 
 
+## Klares Trinkglas: fast durchsichtig, glänzt (Fensterglas ist dunkel getönt).
+static func drink_glass() -> StandardMaterial3D:
+	if not _mats.has("drink_glass"):
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_color = Color(0.92, 0.96, 0.98, 0.22)
+		m.roughness = 0.04
+		m.metallic_specular = 0.9
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats["drink_glass"] = m
+	return _mats["drink_glass"]
+
+
 ## Kasten (Mitte, Größe) mit Drehung um y, als eigener Knoten.
 static func box(parent: Node3D, center: Vector3, size: Vector3, mat: Material, rot_y: float = 0.0, shadows: bool = true) -> MeshInstance3D:
 	var b := BoxMesh.new()

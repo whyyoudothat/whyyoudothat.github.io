@@ -27,6 +27,11 @@ window/size/window_height_override=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[threading]
+
+; 12 Hilfs-Threads, siehe docs/plan.md, Abschnitt Stabilität
+worker_pool/max_threads=12
+
 [gui]
 
 timers/tooltip_delay_sec=0.35

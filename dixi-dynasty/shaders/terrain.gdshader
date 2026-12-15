@@ -233,7 +233,9 @@ void fragment() {
 		vec3 mc; vec3 mn; float mh; float md0;
 		layer(mud, mud_n, p, 0.3, k, mc, mn, mh, md0);
 		float bw = hblend(bank * 0.9, gh, mh * 0.6);
-		grass = mix(grass, mc * 0.65, bw);
+		// nasser Uferschlamm: graubraun statt orange (das Foto ist rötlich)
+		vec3 wet_mud = mix(vec3(dot(mc, LUMA)), mc, 0.45) * vec3(0.6, 0.56, 0.5);
+		grass = mix(grass, wet_mud, bw);
 		nrm = normalize(mix(nrm, mn, bw * 0.7));
 		rough = mix(rough, 0.4, bw * 0.6);
 	}

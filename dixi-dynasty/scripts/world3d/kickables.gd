@@ -264,7 +264,10 @@ func _step(it: Item, dt: float) -> void:
 	# (sonst hüpft eine Dose endlos bergab, ohne je zu bremsen)
 	if it.grounded and it.vel.y < 1.0 and it.pos.y - ground < 0.12:
 		it.pos.y = ground
-	if it.pos.y <= ground:
+	# kleiner Spielraum: pos ist ein Vector3 (32 Bit), ground ein 64-Bit-Float;
+	# nach dem Runden läge die Dose sonst manchmal einen Hauch „in der Luft“
+	# und käme nie zur Ruhe
+	if it.pos.y <= ground + 0.0005:
 		on_ground = true
 		if it.vel.y < -1.4 and it.hit_cd <= 0.0:
 			_sound(it, -it.vel.y * 0.5)
@@ -293,7 +296,10 @@ func _step(it: Item, dt: float) -> void:
 			var ex := Surface.floor_at(Vector2(it.pos.x + 0.3, it.pos.z)) - Surface.floor_at(Vector2(it.pos.x - 0.3, it.pos.z))
 			var ez := Surface.floor_at(Vector2(it.pos.x, it.pos.z + 0.3)) - Surface.floor_at(Vector2(it.pos.x, it.pos.z - 0.3))
 			var slope := Vector2(ex, ez) / 0.6
-			if slope.length() * GRAVITY * 0.6 > mu:
+			# Haftreibung: aus dem Stand braucht es mehr Gefälle als zum
+			# Weiterrollen, sonst kriecht eine Dose ewig über flache Hänge
+			var need := mu * (1.6 if hv.length() < 0.25 else 1.0)
+			if slope.length() * GRAVITY * 0.6 > need:
 				hv -= slope * GRAVITY * 0.6 * dt
 				it.vel.x = hv.x
 				it.vel.z = hv.y

@@ -15,6 +15,8 @@ const ACCEL := 10.0
 const DECEL := 14.0
 const AIR_ACCEL := 2.0
 const SPRINT_MUL := 1.65
+## So tief kann man ins Wasser waten (m); tiefer geht es nicht weiter.
+const WADE_DEPTH := 0.6
 const CROUCH_MUL := 0.5
 ## Schwerkraft etwas stärker als echt (9,81), damit Sprünge knackig statt schwebend wirken.
 const GRAVITY := 17.0
@@ -179,6 +181,10 @@ func feed_input(clean_held: bool, delta: float = 1.0 / 60.0) -> void:
 	_crouch = move_toward(_crouch, 1.0 if want_crouch else 0.0, delta * 6.0)
 	var base := world.mod("move_speed") / Space.PX_PER_M
 	var speed := base * lerpf(1.0, SPRINT_MUL, _sprint) * lerpf(1.0, CROUCH_MUL, _crouch)
+	# im Wasser waten: je tiefer, desto zäher (Sprinten bringt kaum noch was)
+	var depth := _water_depth()
+	if depth > 0.0:
+		speed = base * lerpf(lerpf(1.0, SPRINT_MUL, _sprint), 0.42, clampf(depth / WADE_DEPTH, 0.0, 1.0))
 	var wish := dir.limit_length(1.0) * speed
 	if blocked or cleaning:
 		wish = Vector2.ZERO
@@ -355,17 +361,24 @@ func _collide() -> void:
 			else:
 				m = prev
 				_vel = Vector2.ZERO
-	# Nicht in den See laufen: an der letzten trockenen Stelle stehen bleiben
-	if Space.terrain != null and Surface.floor_at(m) < WorldLayout.WATER_Y + 0.15:
+	# Nicht zu tief in den See: knietief waten geht, tiefer nicht
+	if Space.terrain != null and Surface.floor_at(m) < WorldLayout.WATER_Y - WADE_DEPTH:
 		if _last_dry.is_finite():
 			m = _last_dry / Space.PX_PER_M
 			_vel *= 0.3
 	if m != before:
 		p.pos = world.bounds_clamp(m * Space.PX_PER_M)
-	if Space.terrain == null or Surface.floor_at(p.pos / Space.PX_PER_M) >= WorldLayout.WATER_Y + 0.15:
+	if Space.terrain == null or Surface.floor_at(p.pos / Space.PX_PER_M) >= WorldLayout.WATER_Y - WADE_DEPTH:
 		_last_dry = p.pos
 	if p.state == Actor.State.WALKING and p.target_pos.distance_to(p.pos) > 60.0:
 		p.target_pos = p.pos
+
+
+## Wassertiefe unter den Füßen (m), 0 an Land.
+func _water_depth() -> float:
+	if Space.terrain == null:
+		return 0.0
+	return maxf(0.0, WorldLayout.WATER_Y - Surface.floor_at(world.player.pos / Space.PX_PER_M))
 
 
 # --------------------------------------------------------------------------
@@ -499,6 +512,15 @@ func _steps(delta: float) -> void:
 func _footstep(intensity: float) -> void:
 	var vol := lerpf(-9.0, 0.0, clampf((intensity - 0.4) / 1.2, 0.0, 1.0)) - _crouch * 7.0
 	Audio.step(_surface, vol, 0.0, _sprint > 0.5 and intensity > 1.25)
+	# im Wasser: Spritzer an der Oberfläche
+	var depth := _water_depth()
+	if depth > 0.02:
+		var at := Space.to3(world.player.pos, WorldLayout.WATER_Y + 0.03)
+		world3d.burst(at + Vector3(-sin(yaw), 0, -cos(yaw)) * 0.25, "splash", Vector3.UP)
+		Audio.step(Surface.WATER, vol - 4.0 + depth * 6.0, 0.08)
+	# nasse Stelle: patscht leise mit, danach ein paar nasse Abdrücke
+	if world3d.wet != null and world3d.wet.footstep(Space.to3(world.player.pos, _foot_y), yaw):
+		Audio.step(Surface.WATER, vol - 7.0)
 
 
 # --------------------------------------------------------------------------

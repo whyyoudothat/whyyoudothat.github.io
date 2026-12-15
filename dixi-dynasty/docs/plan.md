@@ -130,8 +130,33 @@ docs/          plan, balancing, fehlende_assets
   nah echtes 3D, mittel vereinfacht, weit weg als Bild (Impostor).
 - **Gras:** echte Halme in 12-m-Kacheln um den Spieler, wiegen im Wind.
 - **Straßen:** Asphalt mit Markierungen, Autobahn mit Leitplanken und Verkehr.
-- **Transporter „Scheiß-Manfred":** fährt auf dem Gelände, prallt ab, zählt
-  gefahrene Meter (Erfolg „Asphalt-Cowboy"), Tuning-Upgrade, Plüschwürfel.
+- **Transporter „Scheiß-Manfred":** fährt auf dem Gelände, zählt gefahrene
+  Meter (Erfolg „Asphalt-Cowboy"), Tuning-Upgrade, Plüschwürfel.
+  Fahrphysik (`van_3d.gd`, Test `tools/van_test.gd`): Geschwindigkeit als
+  Vektor, Reifen bauen das Rutschen quer ab (Haftung 8/s, Handbremse 1,1/s)
+  → Drift und Trägheit; Haftgrenze 7,2 m/s² (untersteuert bei zu viel
+  Tempo); Federung als gedämpfte Feder (1,35 Hz, Dämpfung 0,42) für Wanken,
+  Nicken und Bodenwellen, Räder bleiben am Boden; 4 automatische Gänge mit
+  Drehzahl → echte Motor-Aufnahmen tief/hoch überblendet; Tür, Anlasser,
+  Motor aus, Reifenquietschen; Aufprall als Impuls mit Rückprall und Drehung.
+  V = Motorhauben-Sicht.
+- **Umstoßen** (`kickables.gd`, Test `tools/kick_test.gd`): Dosen, Flaschen,
+  Becher, Leitkegel, Stühle, Warnschild. Eigene kleine Physik ohne
+  Physik-Engine: Kippen um die Standkante (fällt erst, wenn der Schwerpunkt
+  über die Kante kommt), Hüpfen, Rollen am Hang, Reibung je Boden,
+  Aufprall-Geräusche; schlafende Dinge kosten nichts.
+- **Festplätze** (`places_3d.gd`): Kirmes (Kettenflieger mit Fliehkraft-
+  Neigung tan φ = ω²R/g, Riesenrad 16 m mit 10 Gondeln, Buden mit Personal:
+  Bratwurst-Bärbel, Popcorn-Paule, Zuckerschnute, Schießbude, Mandeln),
+  Badesee mit Steg, Strand, Badeaufsicht und Kiosk, Campingplatz mit Zelten,
+  Wohnwagen und Lagerfeuer, Weinfest mit Rebzeilen am Hang und Stehtischen,
+  Bauernhof mit Fachwerkhaus, Scheune, Traktor und Hoffest (Tiergeräusche).
+- **Nasse Stellen** (`wet_spots.gd`): Hochdruckreiniger macht den Boden am
+  Dixi dunkel und glänzend (Decals), trocknet in ~50 s; nasse Fußabdrücke.
+- **Waten** (`fps_player.gd`, Test `tools/wade_test.gd`): Im Badesee kann man
+  bis 60 cm tief hineinlaufen. Je tiefer, desto langsamer (bis 42 %), Sprinten
+  bringt im Wasser kaum etwas; bei jedem Schritt Spritzer und Plätschern.
+- **Weinfest:** Gläser halb Rotwein, halb Riesling.
 - **Yacht und Boote:** Rumpf aus Querschnitten (`Sites3D._hull`) mit
   Wasserlinie, Zierstreifen, Spiegelheck, Holzdeck, Bordwand und Reling.
 - **Ekel-Stufen am Dixi** (`dixi_3d.gd`, `gross.gd`): ab „Voll“ ein brauner
@@ -143,7 +168,12 @@ docs/          plan, balancing, fehlende_assets
   Hafenkatze, Backstage-Pass. Gefunden = nah rangehen.
 - **Leben:** Dorfbewohner, Festival-Fans, Bauarbeiter, Zuschauer, Leute am
   Hafen und Rastplatz (`ambient_people.gd`), Klopapierrollen im Wind.
-- **Geräusche** (alle selbst erzeugt, `sfx_library.gd`): Tür knallt, Riegel,
+- **Echte Aufnahmen** (Oculus Audio Pack 1, CC BY 4.0, `assets/sounds/LIZENZ.md`):
+  Schritte je Boden (Gras, Erde, Beton, Holz, Metall; Gehen, Rennen, Landen),
+  Wind in den Bäumen, Wald, Nacht, Dorf, See, Menschenmurmeln, Lachen, Motor,
+  Autotür, Tiere. Umgebung (`ambience.gd`) misst alle 0,4 s Baumdichte,
+  Wasser, Höhe und Nähe zum Dorf und blendet die Klangteppiche weich über.
+- **Geräusche** (selbst erzeugt, `sfx_library.gd`): Tür knallt, Riegel,
   Stöhnen, Plumps, Pinkeln, Klopapier, Rülpser, Spülpumpe, Fliegensummen
   (als 3D-Klang an den Dixis), Festlärm, Motor, Hupe, Bierschaum,
   Kirchenglocke (schlägt alle paar Minuten dreimal), Vogelgezwitscher,
@@ -155,9 +185,20 @@ docs/          plan, balancing, fehlende_assets
 - **Stadion:** Altherren-Kick mit echtem Ball (der Nächste läuft hin und spielt
   ab, manchmal Torschuss – bei Tor jubeln alle).
 - **Menschen** starten sofort mit einer Ruhe-Animation (vorher kurz T-Pose).
+- **Abstand:** Festbesucher bleiben mindestens 0,85 m vom Spieler weg (nur die
+  Darstellung weicht aus), damit niemand durch die Kamera läuft.
+
+## Stabilität
+- **Hänger beim Start nach einem Update (gefunden und behoben):** Mit nur
+  4 Hilfs-Threads (kleine CPU) verklemmte sich Godot 4.5.1 reproduzierbar
+  (4 von 4 Läufen), wenn alle Shader schon im Cache lagen und nur einer neu
+  übersetzt werden musste (hier der Laub-Shader). Alle Hilfs-Threads warteten
+  auf eine Sperre, der Haupt-Thread auf die Hilfs-Threads. Mit
+  `threading/worker_pool/max_threads=12` in `project.godot` läuft derselbe
+  Fall durch. Ganz leerer Cache (Erststart) war nie betroffen.
 
 ## Ideen für später
-- Echte Geräusch-Aufnahmen (CC0, z. B. aus FSD50K) statt Synthesizer.
+- Noch mehr echte Aufnahmen (CC0, z. B. aus FSD50K) statt Synthesizer.
 - Tag/Nacht, Regen, Gewitter (Dixi kippt um).
 - Mehr Gebiete hinter den Bergen.
 
@@ -172,5 +213,9 @@ docs/          plan, balancing, fehlende_assets
 godot --headless --import
 godot --headless -s res://tools/smoke_test.gd     # Logik, Speichern, Shop, Übersetzungen, Audio
 godot --headless -s res://tools/flow_test.gd      # Menü → Spiel → Pause → Menü → Weiterspielen
+godot --headless -s res://tools/move_test.gd      # Laufen, Sprint, Sprung, Landung, Tür, Kamera
+godot --headless -s res://tools/van_test.gd       # Gas, Gänge, Wanken, Drift, Bremsen, Aufprall
+godot --headless -s res://tools/kick_test.gd      # Dose kicken, Kegel umwerfen, Transporter
+godot --headless -s res://tools/wade_test.gd      # ins Wasser waten: Tiefe und Tempo
 godot --headless -s res://tools/balance_sim.gd -- --minutes=50
 ```

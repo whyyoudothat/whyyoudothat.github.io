@@ -23,12 +23,15 @@ var _spray_motor: AudioStreamPlayer3D
 var _spray_hiss: AudioStreamPlayer3D
 var _spray_level: float = 0.0
 var _spray_tool: String = ""
+var wet: WetSpots  ## nasse Stellen vom Hochdruckreiniger, nasse Fußabdrücke
 
 
 func setup(p_world: World) -> void:
 	world = p_world
 	env = FestivalEnv.new()
 	add_child(env)
+	wet = WetSpots.new()
+	add_child(wet)
 	env.setup(world)
 	for d in world.dixis:
 		var n := Dixi3D.new()
@@ -118,6 +121,12 @@ func set_spraying(on: bool, tool_id: String) -> void:
 		# Gerät steht neben dem Spieler auf dem Boden
 		_spray_motor.global_position = cam.global_position + Vector3(0, -1.2, 0) + cam.global_transform.basis.x * 0.8
 	_spray_hiss.global_position = spray_hit
+	# Wasser läuft an der Wand herunter: am Fuß wird der Boden nass
+	if on and _spray_tool == "pressure_washer" and cam != null:
+		var back := cam.global_position - spray_hit
+		back.y = 0.0
+		var foot := spray_hit + back.normalized() * 0.3
+		wet.spraying(foot, Surface.floor_at(Vector2(foot.x, foot.z)), dt)
 	if not _spray_motor.playing:
 		_spray_motor.play(randf())
 		_spray_hiss.play(randf())
@@ -240,6 +249,8 @@ func _guest_avatars() -> Array[String]:
 
 const PEOPLE_NEAR := 95.0
 const PEOPLE_FAR := 120.0
+## So nah (m) kommen Festbesucher dem Spieler höchstens.
+const PERSONAL_SPACE := 0.85
 
 
 func _cam_pos() -> Vector3:
@@ -311,6 +322,18 @@ func _update_guest_3d(g: Guest, h: Human3D, delta: float) -> void:
 	# Sprünge der Logik (z. B. aus der Schlange direkt an die Tür) als kurzes
 	# Gehen zeigen statt als Teleport
 	var want := Space.to3(g.pos)
+	# Abstand halten: Leute gehen um einen herum statt durch einen (und die
+	# Kamera) hindurch; nur die Darstellung weicht aus, die Logik bleibt gleich
+	var away := want - Space.to3(world.player.pos)
+	away.y = 0.0
+	var dodge := Vector3.ZERO
+	if away.length() < PERSONAL_SPACE:
+		var side := away.normalized() if away.length() > 0.02 else Vector3(1, 0, 0)
+		dodge = side * (PERSONAL_SPACE - away.length())
+	var cur: Vector3 = h.get_meta("dodge", Vector3.ZERO)
+	cur = cur.move_toward(dodge, delta * 2.0)
+	h.set_meta("dodge", cur)
+	want += cur
 	var stepping := false
 	if not h.has_meta("placed"):
 		h.set_meta("placed", true)
