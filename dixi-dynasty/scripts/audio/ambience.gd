@@ -17,6 +17,11 @@ const MURMUR := [
 	[Vector3(-280, 2.0, -272), 6.0, -17.0],  # Hafen
 	[Vector3(150, 2.0, -120), 4.0, -21.0],  # Bauarbeiter
 	[Vector3(-14, 2.0, 12), 6.0, -16.0],  # Festwiese, Rand
+	[Vector3(46, 2.0, 50), 8.0, -13.0],  # Kirmes, Budengasse
+	[Vector3(-88, 1.0, -408), 6.0, -17.0],  # Badesee
+	[Vector3(-26, 2.0, -400), 5.0, -19.0],  # Campingplatz
+	[Vector3(232, 2.0, 308), 7.0, -15.0],  # Weinfest
+	[Vector3(-276, 2.0, 52), 7.0, -15.0],  # Hoffest
 ]
 ## Grund-Klänge (überall hörbar, Lautstärke je nach Ort)
 const BEDS := ["wind", "wind_trees", "leaves", "forest", "town", "lake"]

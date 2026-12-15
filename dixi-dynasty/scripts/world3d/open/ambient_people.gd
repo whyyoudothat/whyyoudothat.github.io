@@ -33,6 +33,8 @@ func setup(p_env: FestivalEnv) -> void:
 		{"rect": Rect2(-215, 158, 50, 8), "count": 20, "mode": "stands", "side": -1.0, "look": Sites3D.STADIUM_C},
 		{"rect": Rect2(-216, 177, 52, 30), "count": 8, "mode": "kick"},
 	]
+	for a: Dictionary in Places3D.PEOPLE_AREAS:
+		areas.append(a.duplicate())
 	for a in areas:
 		a["people"] = []
 	_ball = MeshInstance3D.new()

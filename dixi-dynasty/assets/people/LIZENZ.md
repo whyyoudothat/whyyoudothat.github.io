@@ -6,6 +6,10 @@ Microsoft Rocketbox Avatar Library: https://github.com/microsoft/Microsoft-Rocke
 Umwandlung: `tools/art/rocketbox.py` (Texturen verkleinert) und
 `tools/rocketbox_anims.gd` (Animationen, Laufen auf der Stelle).
 
+Berufe für die Festplätze (Köchin am Grill, Gärtner, Holzfäller, Security an
+der Schießbude, Sportlerin am Badesee): `Chef_Female_01`, `Gardener_Male_01`,
+`Wood_Male_01`, `Security_Male_01`, `Sports_Female_01` – ebenfalls Rocketbox.
+
 ```
 MIT License
 

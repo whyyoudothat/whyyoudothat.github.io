@@ -2,7 +2,7 @@ shader_type spatial;
 // Laub: Blatt-Büschel-Karten mit Durchsichtigkeit, Licht scheint durch (Rückseite),
 // leichter Wind. COLOR.r = wie stark der Wind wirkt, COLOR.g = Zufall je Blatt,
 // COLOR.b = Höhe in der Krone (innen/unten dunkler).
-render_mode cull_disabled, depth_prepass_alpha;
+render_mode cull_disabled;
 
 uniform sampler2D leaf_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 tint : source_color = vec4(1.0);
@@ -25,9 +25,11 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(leaf_tex, UV);
-	if (c.a < alpha_cut) {
-		discard;
-	}
+	// weiche Blattränder (Alpha-to-Coverage mit MSAA) statt harter, flimmernder Kanten
+	ALPHA = c.a;
+	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+	ALPHA_ANTIALIASING_EDGE = 0.3;
+	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(leaf_tex, 0));
 	vec3 col = c.rgb * tint.rgb;
 	col *= mix(0.78, 1.12, rnd);
 	col = mix(col, col * vec3(1.05, 1.0, 0.75), step(0.82, rnd) * 0.5);

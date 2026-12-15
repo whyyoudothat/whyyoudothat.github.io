@@ -256,28 +256,54 @@ func _chain(a: Vector3, b: Vector3, sag: float) -> void:
 		var t := float(i) / n
 		pts.append(a.lerp(b, t) + Vector3(0, -sag * 4.0 * t * (1.0 - t), 0))
 	_cable(pts, 0.006, MeshKit.mat(Color(0.05, 0.05, 0.05), 0.6))
+	# Glühbirnen (G45, 4,5 cm) hängen an kurzen schwarzen Fassungen unter dem Kabel
 	var bulb := SphereMesh.new()
 	bulb.radius = 0.024
-	bulb.height = 0.055
-	bulb.radial_segments = 8
-	bulb.rings = 4
+	bulb.height = 0.05
+	bulb.radial_segments = 10
+	bulb.rings = 6
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1, 0.9, 0.7)
+	m.albedo_color = Color(1, 0.93, 0.8)
 	m.emission_enabled = true
-	m.emission = Color(1, 0.78, 0.45)
-	m.emission_energy_multiplier = 2.5
+	m.emission = Color(1.0, 0.72, 0.42)
+	m.emission_energy_multiplier = 7.0
+	m.roughness = 0.2
 	bulb.material = m
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = bulb
-	mm.instance_count = n
-	for i in n:
-		var p := (pts[i] + pts[i + 1]) / 2.0 + Vector3(0, -0.06, 0)
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, p))
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	env.add_child(mmi)
+	var sock := CylinderMesh.new()
+	sock.top_radius = 0.011
+	sock.bottom_radius = 0.013
+	sock.height = 0.04
+	sock.radial_segments = 6
+	sock.material = MeshKit.mat(Color(0.03, 0.03, 0.03), 0.5)
+	var meshes: Array[Mesh] = [bulb, sock]
+	for k in 2:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = meshes[k]
+		mm.instance_count = n
+		for i in n:
+			var p := (pts[i] + pts[i + 1]) / 2.0 + (Vector3(0, -0.07, 0) if k == 0 else Vector3(0, -0.025, 0))
+			mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, p))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		env.add_child(mmi)
+	# Echtes Licht: jede dritte Birne leuchtet die Umgebung warm an (ohne Schatten,
+	# blendet in der Ferne aus, damit es nicht zu viele Lichter werden)
+	for i in range(1, n, 3):
+		var l := OmniLight3D.new()
+		l.position = (pts[i] + pts[i + 1]) / 2.0 + Vector3(0, -0.1, 0)
+		l.light_color = Color(1.0, 0.74, 0.46)
+		l.light_energy = 1.1
+		l.omni_range = 2.8
+		l.omni_attenuation = 1.6
+		l.shadow_enabled = false
+		l.light_volumetric_fog_energy = 0.0
+		l.light_specular = 0.3
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 32.0
+		l.distance_fade_length = 10.0
+		env.add_child(l)
 
 
 # --------------------------------------------------------------------------

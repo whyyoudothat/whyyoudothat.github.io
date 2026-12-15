@@ -37,6 +37,9 @@ func setup(p_ow: OpenWorld, p_world: World) -> void:
 
 
 func _site_near(p: Vector2, extra: float) -> bool:
+	for a: Array in Places3D.AREAS:
+		if p.distance_to(a[0]) < float(a[1]) + extra:
+			return true
 	for s: Dictionary in world.sites:
 		var c: Array = s["center"]
 		var r := float(s.get("radius", 4000.0)) / 100.0

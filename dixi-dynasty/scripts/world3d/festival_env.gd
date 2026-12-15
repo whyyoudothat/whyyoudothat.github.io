@@ -42,11 +42,15 @@ func setup(p_world: World) -> void:
 	ow.prepare(world)
 	_paint_mask()
 	Sites3D.paint(ow.terrain)
+	Places3D.paint(ow.terrain)
 	var detail := ImageTexture.create_from_image(_mask)
 	ow.finish(detail, MASK_RECT)
 	sites3d = Sites3D.new()
 	add_child(sites3d)
 	sites3d.build(self, world)
+	var places := Places3D.new()
+	add_child(places)
+	places.build(self, world)
 	var ambient := AmbientPeople.new()
 	add_child(ambient)
 	ambient.setup(self)
@@ -63,6 +67,9 @@ func setup(p_world: World) -> void:
 	_tent()
 	_bunting(Vector3(-3.0, 4.2, 2.6), Vector3(17.5, 4.2, 2.6), 0.9)
 	_bunting(Vector3(-1.5, 3.2, -4.6), Vector3(15.5, 3.2, -4.6), 0.5)
+	# Biergarten: weiß-blaue Ketten über Kreuz zwischen den Lichter-Masten
+	_bunting(Vector3(12.6, 3.2, 7.7), Vector3(20.2, 3.2, 15.0), 0.7, "bayern", false)
+	_bunting(Vector3(20.2, 3.2, 7.7), Vector3(12.6, 3.2, 15.0), 0.7, "bayern", false)
 	_props()
 	FestDressing.build(self)
 	_grass()
@@ -406,35 +413,8 @@ func _tent() -> void:
 
 
 ## Wimpelkette zwischen zwei Punkten, leicht durchhängend.
-func _bunting(a: Vector3, b: Vector3, sag: float) -> void:
-	var colors: Array[Color] = [Color(0.8, 0.15, 0.12), Color(0.95, 0.8, 0.2), Color(0.15, 0.4, 0.75),
-		Color(0.2, 0.6, 0.3), Color(0.95, 0.95, 0.93)]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var length := a.distance_to(b)
-	var n := int(length / 0.38)
-	var curve := func(t: float) -> Vector3:
-		return a.lerp(b, t) + Vector3(0, -sag * 4.0 * t * (1.0 - t), 0)
-	for i in n:
-		var t0 := float(i) / n
-		var t1 := (float(i) + 0.75) / n
-		var p0: Vector3 = curve.call(t0)
-		var p1: Vector3 = curve.call(t1)
-		var tip := (p0 + p1) / 2.0 + Vector3(0, -0.3, 0.02)
-		st.set_color(colors[i % colors.size()])
-		st.set_normal(Vector3.BACK)
-		st.add_vertex(p0)
-		st.add_vertex(p1)
-		st.add_vertex(tip)
-	var m := MeshKit.mat(Color.WHITE, 0.8)
-	m.vertex_color_use_as_albedo = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	st.set_material(m)
-	add_child(MeshKit.node(st.commit()))
-	# Masten an den Enden
-	var wood := MeshKit.mat(Color(0.42, 0.3, 0.2), 0.8)
-	for p: Vector3 in [a, b]:
-		add_child(MeshKit.node(MeshKit.boxes([[Vector3(p.x, p.y / 2.0, p.z), Vector3(0.1, p.y, 0.1)]], wood)))
+func _bunting(a: Vector3, b: Vector3, sag: float, palette: String = "bunt", poles: bool = true) -> void:
+	Bunting.build(self, a, b, sag, palette, poles)
 
 
 # --------------------------------------------------------------------------

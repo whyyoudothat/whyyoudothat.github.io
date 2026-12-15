@@ -153,6 +153,13 @@ func _process(delta: float) -> bool:
 			if _phase_t > 0.1 and not _door.has_meta("tapped"):
 				_door.set_meta("tapped", true)
 				_door.call("player_door", "release_tap")
+			var occ: Variant = (_door.get("dixi") as Object).get("occupant")
+			if occ != null and _door_max < deg_to_rad(95.0):
+				# ein Gast war schneller: neues Klo suchen
+				_door.remove_meta("tapped")
+				_door = null
+				_door_max = 0.0
+				return false
 			_door_max = maxf(_door_max, float(_door.get("door_ang")))
 			if _door_max > deg_to_rad(95.0) and float(_door.get("door_ang")) < 0.02:
 				_door_shut = true

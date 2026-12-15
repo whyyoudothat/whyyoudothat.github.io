@@ -19,6 +19,9 @@ var _sites: Array = []
 
 func build(sites: Array) -> void:
 	_sites = WorldLayout.flat_sites(sites)
+	# neue Orte (Kirmes, Badesee, Camping, Weinfest, Bauernhof) auch flach machen
+	for a: Array in Places3D.AREAS:
+		_sites.append([a[0], float(a[1]) * 0.85])
 	for r: Dictionary in WorldLayout.ROADS:
 		road_paths.append({"id": r["id"], "w": float(r["w"]), "kind": r["kind"], "path": WorldLayout.smooth_path(r["pts"], 4.0)})
 	size = int(WorldLayout.EXTENT * 2.0 / WorldLayout.HEIGHT_RES)

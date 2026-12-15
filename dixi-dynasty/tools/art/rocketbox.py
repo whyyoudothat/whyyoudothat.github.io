@@ -6,6 +6,7 @@ Copyright (c) 2020 Microsoft). 115 echte, geriggte Menschen + 417 Animationen.
 Aufruf:
     git clone --depth 1 https://github.com/microsoft/Microsoft-Rocketbox RB
     python tools/art/rocketbox.py RB
+    python tools/art/rocketbox.py RB Chef_Female_01   (nur einzelne Figuren)
 
 Kopiert die ausgewählten Figuren (FBX) nach assets/people/<Name>/ und wandelt
 die riesigen TGA-Texturen (2048², 90 MB pro Figur) in kleine JPG/PNG um:
@@ -33,6 +34,8 @@ AVATARS = (
     + [("Adults", "Female_Party_01"), ("Adults", "Female_Party_02")]
     + [("Adults", "Male_Adult_%02d" % i) for i in GUESTS_M]
     + [("Professions", n) for n in ["Construction_Male_01", "Construction_Male_07", "Construction_Male_08", "Construction_Female_01"]]
+    # Kirmes-Buden, Bauernhof, Badesee
+    + [("Professions", n) for n in ["Chef_Female_01", "Gardener_Male_01", "Wood_Male_01", "Security_Male_01", "Sports_Female_01"]]
 )
 
 # (Ordner, Datei ohne .max.fbx) – static = auf der Stelle, xy = mit Wegbewegung (wird entfernt)
@@ -68,7 +71,10 @@ def convert(src: Path, dst: Path, size: int, mode: str) -> None:
 
 def main() -> None:
     rb = Path(sys.argv[1]) / "Assets"
+    only = set(sys.argv[2:])  # optional: nur diese Figuren (dann keine Animationen)
     for group, name in AVATARS:
+        if only and name not in only:
+            continue
         src = rb / "Avatars" / group / name
         dst = OUT / name
         dst.mkdir(parents=True, exist_ok=True)
@@ -84,6 +90,8 @@ def main() -> None:
             elif stem.endswith("_specular"):
                 convert(tga, dst / (stem.replace("_specular", "_rough") + ".jpg"), 512, "rough")
         print(name, sorted(p.name for p in dst.iterdir()))
+    if only:
+        return
     ANIM_TMP.mkdir(parents=True, exist_ok=True)
     for folder, name in ANIMS:
         src = rb / "Animations" / f"all_animations_max_motextr_{folder}" / f"{name}.max.fbx"
