@@ -20,7 +20,7 @@ var world: World
 ## Baumstandorte je Sorte: Array of Array[Transform3D]
 var placed: Array = []
 var trunks: Array = []  ## [Vector2 Position, Radius] für Kollision
-var _impostor_mats: Array[StandardMaterial3D] = []
+var _impostor_mats: Array[Material] = []
 var _viewports: Array[SubViewport] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -199,16 +199,22 @@ func _impostor_mesh(_i: int, tree: ArrayMesh) -> ArrayMesh:
 	var aabb := tree.get_aabb()
 	var w := maxf(aabb.size.x, aabb.size.z) * 1.05
 	var h := aabb.end.y * 1.03
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.4
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 0.85
-	mat.albedo_color = Color(0.2, 0.3, 0.13) if RenderingServer.get_rendering_device() == null else Color.WHITE
-	mat.backlight_enabled = true
-	mat.backlight = Color(0.25, 0.3, 0.15)
+	var mat: Material
+	if RenderingServer.get_rendering_device() == null:
+		# einfacher Renderer: kein Foto, nur dunkelgrüne Fläche
+		var sm := StandardMaterial3D.new()
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		sm.alpha_scissor_threshold = 0.4
+		sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		sm.roughness = 0.85
+		sm.albedo_color = Color(0.2, 0.3, 0.13)
+		mat = sm
+	else:
+		var shm := ShaderMaterial.new()
+		shm.shader = preload("res://shaders/impostor.gdshader")
+		mat = shm
 	_impostor_mats.append(mat)
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and mat is ShaderMaterial:
 		var vp := SubViewport.new()
 		vp.size = Vector2i(256, int(256.0 * h / w))
 		vp.transparent_bg = true
@@ -222,11 +228,20 @@ func _impostor_mesh(_i: int, tree: ArrayMesh) -> ArrayMesh:
 		env.background_mode = Environment.BG_CLEAR_COLOR
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color(1, 1, 1)
-		env.ambient_light_energy = 1.0
+		# wenig Umgebungslicht + Sonne von oben vorn: die Krone bekommt Tiefe
+		# (oben hell, innen und unten dunkler) statt flacher Scherenschnitt
+		env.ambient_light_energy = 0.62
 		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 		var we := WorldEnvironment.new()
 		we.environment = env
 		vp.add_child(we)
+		var sun := DirectionalLight3D.new()
+		sun.rotation = Vector3(deg_to_rad(-48.0), deg_to_rad(18.0), 0.0)
+		sun.light_energy = 0.62
+		sun.shadow_enabled = true
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = 140.0
+		vp.add_child(sun)
 		var cam := Camera3D.new()
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		cam.size = h
@@ -235,7 +250,7 @@ func _impostor_mesh(_i: int, tree: ArrayMesh) -> ArrayMesh:
 		vp.add_child(cam)
 		cam.current = true
 		_viewports.append(vp)
-		mat.albedo_texture = vp.get_texture()
+		(mat as ShaderMaterial).set_shader_parameter("albedo_tex", vp.get_texture())
 	# drei gekreuzte Flächen
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -265,7 +280,7 @@ func _finish_impostors() -> void:
 		img.convert(Image.FORMAT_RGBA8)
 		_fix_alpha_edges(img)
 		img.generate_mipmaps()
-		_impostor_mats[k].albedo_texture = ImageTexture.create_from_image(img)
+		(_impostor_mats[k] as ShaderMaterial).set_shader_parameter("albedo_tex", ImageTexture.create_from_image(img))
 	for vp in _viewports:
 		vp.queue_free()
 	_viewports.clear()
