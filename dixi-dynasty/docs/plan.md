@@ -208,6 +208,10 @@ docs/          plan, balancing, fehlende_assets
   (10 % der Framezeit, mindestens 2,5 ms; die nächste zuerst, die unter den
   Füßen sofort). `tools/hitch_test.gd` fährt mit 80 km/h über die Karte:
   längster Frame vorher 47 ms, jetzt 14 ms (CPU, ohne Grafikkarte).
+- **Ordner nur einmal durchsuchen:** `Human3D.available()`/`has_people()`
+  lasen bei jedem Aufruf den Figuren-Ordner neu (0,8 ms, mehrmals pro Frame).
+  Jetzt wird die Liste einmal gesucht und gemerkt (0,01 ms). Genauso merkt
+  sich `Art.count()` die Zahl der Bild-Varianten.
 
 ## Ideen für später
 - Noch mehr echte Aufnahmen (CC0, z. B. aus FSD50K) statt Synthesizer.

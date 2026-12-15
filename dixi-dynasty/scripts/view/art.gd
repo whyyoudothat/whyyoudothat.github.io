@@ -10,6 +10,7 @@ const CONFIG := "res://data/art.json"
 
 static var _cache: Dictionary = {}
 static var _cfg: Dictionary = {}
+static var _counts: Dictionary = {}
 
 
 static func cfg() -> Dictionary:
@@ -61,9 +62,13 @@ static func _path(id: String) -> String:
 
 ## Wie viele nummerierte Varianten (prefix_1, prefix_2 …) es gibt.
 static func count(prefix: String) -> int:
+	# einmal zählen und merken: wird pro Frame gefragt
+	if _counts.has(prefix):
+		return _counts[prefix]
 	var n := 0
 	while has("%s_%d" % [prefix, n + 1]):
 		n += 1
+	_counts[prefix] = n
 	return n
 
 

@@ -18,6 +18,9 @@ static var _mat_cache: Dictionary = {}
 static var _fetch_todo: Array[String] = []
 static var _fetch_now: String = ""
 static var _fetched: Array[Resource] = []
+static var _all: Array[String] = []  ## gefundene Figuren (einmal gesucht)
+static var _all_done: bool = false
+static var _people_ok: bool = false
 
 var avatar: String = ""
 var female: bool = false
@@ -29,13 +32,20 @@ var _tint: Color = Color.WHITE
 var _alpha: float = 1.0
 
 
-## Alle Figuren, die im Projekt liegen (Ordnername = Figur).
+## Alle Figuren, die im Projekt liegen (Ordnername = Figur). Wird nur einmal
+## gesucht: das Durchsuchen kostet ~0,8 ms und lief vorher mehrmals pro Frame.
 static func available(prefix: String = "") -> Array[String]:
+	if not _all_done:
+		_all_done = true
+		for d in DirAccess.get_directories_at(PEOPLE):
+			if d != "anims" and ResourceLoader.exists(PEOPLE + d + "/" + d + ".fbx"):
+				_all.append(d)
+		_all.sort()
+		_people_ok = DirAccess.dir_exists_absolute(ANIMS) and not _all.is_empty()
 	var out: Array[String] = []
-	for d in DirAccess.get_directories_at(PEOPLE):
-		if d != "anims" and d.begins_with(prefix) and ResourceLoader.exists(PEOPLE + d + "/" + d + ".fbx"):
+	for d in _all:
+		if d.begins_with(prefix):
 			out.append(d)
-	out.sort()
 	return out
 
 
@@ -82,7 +92,9 @@ static func poll_prefetch() -> void:
 
 
 static func has_people() -> bool:
-	return DirAccess.dir_exists_absolute(ANIMS) and not available().is_empty()
+	if not _all_done:
+		available()
+	return _people_ok
 
 
 func setup(p_avatar: String) -> void:
