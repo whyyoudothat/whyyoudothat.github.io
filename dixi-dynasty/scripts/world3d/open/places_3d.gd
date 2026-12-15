@@ -537,6 +537,7 @@ func _chain_swing(at: Vector3) -> void:
 		arm.rotation.y = -a
 	var seat_cols: Array = [Color(0.85, 0.7, 0.1), Color(0.1, 0.3, 0.65), Color(0.7, 0.1, 0.1), Color(0.15, 0.5, 0.25)]
 	var chain := K.col(Color(0.35, 0.36, 0.38), 0.4, 0.9)
+	var seat_mesh := _swing_seat_mesh(CHAIN_L)
 	var riders := 0
 	for i in SWING_SEATS:
 		var a := TAU * float(i) / SWING_SEATS
@@ -547,17 +548,67 @@ func _chain_swing(at: Vector3) -> void:
 		var tilt := Node3D.new()
 		pivot.add_child(tilt)
 		_seats.append(tilt)
-		for sz: float in [-0.2, 0.2]:
-			K.cyl(tilt, Vector3(0, -CHAIN_L * 0.5, sz), 0.012, CHAIN_L, chain, 4)
-		var sc: Color = seat_cols[i % seat_cols.size()]
-		var sm := K.col(sc, 0.4, 0.3)
-		K.box(tilt, Vector3(0, -CHAIN_L, 0), Vector3(0.48, 0.07, 0.46), sm)
-		K.box(tilt, Vector3(-0.22, -CHAIN_L + 0.28, 0), Vector3(0.05, 0.5, 0.46), sm)
+		# ein Mesh pro Sitz: glänzende Kunststoffschale + Stahl und Ketten
+		var seat := MeshInstance3D.new()
+		seat.mesh = seat_mesh
+		seat.set_surface_override_material(0, K.col(seat_cols[i % seat_cols.size()], 0.22))
+		seat.set_surface_override_material(1, chain)
+		tilt.add_child(seat)
 		if i % 5 == 1 and riders < 6:
 			riders += 1
-			var h := _person(tilt, "Female_Adult" if i % 2 == 0 else "Male_Adult", Vector3(-0.08, -CHAIN_L - 0.42, 0), Vector3(1, 0, 0), "sit_table_idle_relaxed_01")
-			if h != null:
-				h.rotation.y = PI * 0.5
+			# schaut in Fahrtrichtung (-z), sitzt hinten in der Schale
+			_person(tilt, "Female_Adult" if i % 2 == 0 else "Male_Adult", Vector3(0, -CHAIN_L - 0.42, 0.07), Vector3(0, 0, -1), "sit_table_idle_relaxed_01")
+
+
+## Ein Sitz des Kettenfliegers: Schalensitz mit Lehne und Seitenwangen
+## (Fläche 0), Ketten links und rechts, Bügel und Fußstütze (Fläche 1).
+## Wie beim echten Wellenflug schaut man in Fahrtrichtung (-z).
+func _swing_seat_mesh(chain_l: float) -> ArrayMesh:
+	var y0 := -chain_l
+	var shell := SurfaceTool.new()
+	shell.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_st_add(shell, _boxm(Vector3(0.46, 0.05, 0.42)), Transform3D(Basis.IDENTITY, Vector3(0, y0, 0.01)))
+	_st_add(shell, _boxm(Vector3(0.46, 0.58, 0.05)), Transform3D(Basis(Vector3.RIGHT, 0.16), Vector3(0, y0 + 0.3, 0.25)))
+	for sx: float in [-0.245, 0.245]:
+		_st_add(shell, _boxm(Vector3(0.035, 0.3, 0.44)), Transform3D(Basis.IDENTITY, Vector3(sx, y0 + 0.13, 0.03)))
+	# runde Vorderkante
+	_st_add(shell, _cylm(0.03, 0.46, 10), Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, y0 - 0.004, -0.2)))
+	var steel := SurfaceTool.new()
+	steel.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Querstück oben am Arm, zwei Ketten bis zu den Seitenwangen
+	_st_add(steel, _boxm(Vector3(0.58, 0.035, 0.035)), Transform3D(Basis.IDENTITY, Vector3(0, -0.02, 0)))
+	var ch_top := -0.03
+	var ch_bot := y0 + 0.27
+	for sx: float in [-0.26, 0.26]:
+		_st_add(steel, _cylm(0.011, ch_top - ch_bot, 4), Transform3D(Basis.IDENTITY, Vector3(sx, (ch_top + ch_bot) * 0.5, 0.03)))
+	# Sicherheitsbügel vorn, Fußstütze schräg nach vorn
+	_st_add(steel, _cylm(0.016, 0.5, 8), Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, y0 + 0.24, -0.18)))
+	for sx: float in [-0.14, 0.14]:
+		_st_add(steel, _cylm(0.012, 0.36, 6), Transform3D(Basis(Vector3.RIGHT, 0.34), Vector3(sx, y0 - 0.17, -0.26)))
+	_st_add(steel, _cylm(0.018, 0.36, 8), Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, y0 - 0.34, -0.32)))
+	var m := shell.commit()
+	steel.commit(m)
+	return m
+
+
+func _st_add(st: SurfaceTool, m: Mesh, xf: Transform3D) -> void:
+	st.append_from(m, 0, xf)
+
+
+func _boxm(size: Vector3) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = size
+	return b
+
+
+func _cylm(r: float, h: float, sides: int) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = h
+	c.radial_segments = sides
+	c.rings = 1
+	return c
 
 
 func _run_swing(delta: float) -> void:
