@@ -143,6 +143,10 @@ HINT_CTX_DIRTIER,"Tip: the dirtier, the more money!","Tipp: Je dreckiger, desto 
 SET_TITLE,Settings,Einstellungen
 SET_MUSIC,Music,Musik
 SET_SFX,Sound effects,Soundeffekte
+SET_MOUSE,Mouse sensitivity,Mausempfindlichkeit
+SET_INVERT,Invert mouse Y,Maus Y umkehren
+SET_BOB,Head bob,Kopfwippen
+SET_FOV,Field of view,Sichtfeld
 SET_FULLSCREEN,Fullscreen,Vollbild
 SET_LANGUAGE,Language,Sprache
 SET_CLOSE,Done,Fertig

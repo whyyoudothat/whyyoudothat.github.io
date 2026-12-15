@@ -47,6 +47,9 @@ Im Badesee kann man knietief ins Wasser waten (langsamer, mit Spritzern).
 Wo der Hochdruckreiniger hinspritzt, wird der Boden nass und glänzt; wer
 durchläuft, hinterlässt nasse Fußabdrücke.
 
+In den Einstellungen (Esc → Einstellungen) lassen sich Mausempfindlichkeit,
+Maus-Y umkehren, Kopfwippen und Sichtfeld einstellen.
+
 ## Tests (headless)
 ```
 godot --headless --import
