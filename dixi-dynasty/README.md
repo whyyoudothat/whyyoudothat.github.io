@@ -56,6 +56,7 @@ godot --headless -s res://tools/move_test.gd   # Laufen, Springen, Tür, Kamera
 godot --headless -s res://tools/van_test.gd    # Fahrphysik
 godot --headless -s res://tools/kick_test.gd   # Umstoßen
 godot --headless -s res://tools/wade_test.gd   # Waten im Badesee
+godot --headless -s res://tools/hitch_test.gd  # Ruckeln: Fahrt über die Karte, misst jeden Frame
 godot --headless -s res://tools/balance_sim.gd -- --minutes=50
 ```
 

@@ -1,12 +1,15 @@
 class_name GrassField
 extends Node3D
 ## Dichtes, im Wind wogendes Gras rund um die Kamera. Kacheln à 12 m werden
-## erzeugt, wenn man näher kommt, und weggeräumt, wenn man weggeht.
+## erzeugt, wenn man näher kommt (verteilt über mehrere Frames, die nächste
+## zuerst), und weggeräumt, wenn man weggeht.
 ## Kein Gras auf Straßen, Kies, Matsch, im Wasser und unter Dingen.
 
 const TILE := 12.0
 const RADIUS := 30.0
 const SPACING := 0.34
+## Rechenzeit fürs Gras pro Frame (Mikrosekunden)
+const BUDGET_US := 2500
 
 var ow: OpenWorld
 var blockers: Array = []  ## [Vector2 Mitte, Radius] – wird von außen gefüllt
@@ -15,6 +18,8 @@ var _tiles: Dictionary = {}
 var _mesh: ArrayMesh
 var _reed: ArrayMesh
 var _mat: ShaderMaterial
+## Kachel, die gerade gebaut wird (über mehrere Frames verteilt)
+var _job: Dictionary = {}
 
 
 func setup(p_ow: OpenWorld) -> void:
@@ -30,32 +35,54 @@ func setup(p_ow: OpenWorld) -> void:
 	_reed.surface_set_material(0, _mat)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	var c := cam.global_position
 	_mat.set_shader_parameter("cam_pos", c)
+	var here := Vector2(c.x, c.z)
 	var need: Dictionary = {}
 	var r := int(ceil(RADIUS / TILE))
 	var ct := Vector2i(int(floor(c.x / TILE)), int(floor(c.z / TILE)))
-	var made := 0
+	var missing: Array[Vector2i] = []
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var k := ct + Vector2i(dx, dz)
 			var center := (Vector2(k) + Vector2(0.5, 0.5)) * TILE
-			if center.distance_to(Vector2(c.x, c.z)) > RADIUS + TILE * 0.75:
+			if center.distance_to(here) > RADIUS + TILE * 0.75:
 				continue
 			need[k] = true
-			if not _tiles.has(k) and made < 2:
-				_tiles[k] = _make_tile(k)
-				made += 1
+			if not _tiles.has(k):
+				missing.append(k)
 	for k: Vector2i in _tiles.keys():
 		if not need.has(k):
 			var n: Node = _tiles[k]
 			if n != null:
 				n.queue_free()
 			_tiles.erase(k)
+	if not _job.is_empty() and not need.has(_job["key"]):
+		_job = {}
+	# Kacheln über mehrere Frames verteilt bauen, die nächste zuerst: sonst
+	# ruckelt es beim schnellen Fahren. Budget: 10 % der Framezeit, mindestens
+	# BUDGET_US. Die Kachel unter den Füßen wird immer sofort fertig.
+	var budget := maxi(BUDGET_US, int(delta * 100000.0))
+	var t0 := Time.get_ticks_usec()
+	while Time.get_ticks_usec() - t0 < budget:
+		if _job.is_empty():
+			if missing.is_empty():
+				break
+			missing.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+				return (Vector2(a) + Vector2(0.5, 0.5)).distance_squared_to(here / TILE) < (Vector2(b) + Vector2(0.5, 0.5)).distance_squared_to(here / TILE))
+			var k: Vector2i = missing.pop_front()
+			_job = _start_tile(k)
+			if _job.is_empty():
+				_tiles[k] = null
+				continue
+		var urgent := ((Vector2(_job["key"]) + Vector2(0.5, 0.5)) * TILE).distance_to(here) < TILE
+		if _step_tile(_job, t0, 1 << 30 if urgent else budget):
+			_tiles[_job["key"]] = _finish_tile(_job)
+			_job = {}
 
 
 func _blocked(p: Vector2) -> bool:
@@ -68,14 +95,13 @@ func _blocked(p: Vector2) -> bool:
 	return false
 
 
-func _make_tile(k: Vector2i) -> Node3D:
+## Neue Kachel anfangen (leer, wenn sie außerhalb der Welt liegt).
+func _start_tile(k: Vector2i) -> Dictionary:
 	var origin := Vector2(k) * TILE
 	if absf(origin.x) > WorldLayout.MASK_EXTENT or absf(origin.y) > WorldLayout.MASK_EXTENT:
-		return null
+		return {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(k)
-	var list: Array[Transform3D] = []
-	var steps := int(TILE / SPACING)
 	var local_blockers: Array = []
 	var tile_rect := Rect2(origin - Vector2(2, 2), Vector2(TILE + 4, TILE + 4))
 	for b: Array in blockers:
@@ -85,7 +111,23 @@ func _make_tile(k: Vector2i) -> Node3D:
 	for rc: Rect2 in rects:
 		if rc.intersects(tile_rect):
 			local_rects.append(rc)
-	for iy in steps:
+	var list: Array[Transform3D] = []
+	var reeds: Array[Transform3D] = []
+	return {"key": k, "origin": origin, "rng": rng, "blockers": local_blockers, "rects": local_rects,
+		"list": list, "reeds": reeds, "row": 0, "reed_row": 0}
+
+
+## Reihe für Reihe weiterbauen, bis die Zeit um ist. true = Kachel fertig.
+func _step_tile(job: Dictionary, t0: int, budget: int) -> bool:
+	var origin: Vector2 = job["origin"]
+	var rng: RandomNumberGenerator = job["rng"]
+	var local_blockers: Array = job["blockers"]
+	var local_rects: Array = job["rects"]
+	var list: Array[Transform3D] = job["list"]
+	var reeds: Array[Transform3D] = job["reeds"]
+	var steps := int(TILE / SPACING)
+	while int(job["row"]) < steps:
+		var iy: int = job["row"]
 		for ix in steps:
 			var p := origin + Vector2((ix + rng.randf()) * SPACING, (iy + rng.randf()) * SPACING)
 			var m := ow.terrain.mask_at(p.x, p.y)
@@ -110,10 +152,13 @@ func _make_tile(k: Vector2i) -> Node3D:
 			var s := rng.randf_range(0.7, 1.2) * (0.7 + 0.3 * dens)
 			var b3 := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.75, 1.25), s))
 			list.append(Transform3D(b3, Vector3(p.x, y - 0.02, p.y)))
+		job["row"] = iy + 1
+		if Time.get_ticks_usec() - t0 >= budget:
+			return false
 	# Schilfgürtel: knapp unter und über dem Wasserspiegel
-	var reeds: Array[Transform3D] = []
 	var rsteps := int(TILE / 0.55)
-	for iy in rsteps:
+	while int(job["reed_row"]) < rsteps:
+		var iy: int = job["reed_row"]
 		for ix in rsteps:
 			var p := origin + Vector2((ix + rng.randf()) * 0.55, (iy + rng.randf()) * 0.55)
 			var y := ow.height_at(p.x, p.y)
@@ -123,6 +168,16 @@ func _make_tile(k: Vector2i) -> Node3D:
 			var s := rng.randf_range(0.75, 1.25)
 			var b3 := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.8, 1.3), s))
 			reeds.append(Transform3D(b3, Vector3(p.x, y - 0.02, p.y)))
+		job["reed_row"] = iy + 1
+		if Time.get_ticks_usec() - t0 >= budget:
+			return false
+	return true
+
+
+## Fertige Kachel als MultiMesh in die Welt setzen (null, wenn leer).
+func _finish_tile(job: Dictionary) -> Node3D:
+	var list: Array[Transform3D] = job["list"]
+	var reeds: Array[Transform3D] = job["reeds"]
 	if list.is_empty() and reeds.is_empty():
 		return null
 	var holder := Node3D.new()

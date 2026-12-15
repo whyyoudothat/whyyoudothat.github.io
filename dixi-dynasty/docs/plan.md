@@ -202,6 +202,12 @@ docs/          plan, balancing, fehlende_assets
   beim Spielstart alle Modelle und Texturen im Hintergrund (eine Datei
   gleichzeitig, ~3,5 s, pro Frame < 0,1 ms). Danach kostet eine neue Figur
   ~0,7 ms (schlimmste 1,3 ms).
+- **Gras ohne Ruckeln:** Eine 12-m-Graskachel prüft ~1 700 Punkte (Gelände,
+  Boden, Hindernisse) und kostete bis zu 35 ms (Weinfest: viele Tische und
+  Reben). Jetzt wird jede Kachel über mehrere Frames verteilt gebaut
+  (10 % der Framezeit, mindestens 2,5 ms; die nächste zuerst, die unter den
+  Füßen sofort). `tools/hitch_test.gd` fährt mit 80 km/h über die Karte:
+  längster Frame vorher 47 ms, jetzt 14 ms (CPU, ohne Grafikkarte).
 
 ## Ideen für später
 - Noch mehr echte Aufnahmen (CC0, z. B. aus FSD50K) statt Synthesizer.
@@ -223,5 +229,6 @@ godot --headless -s res://tools/move_test.gd      # Laufen, Sprint, Sprung, Land
 godot --headless -s res://tools/van_test.gd       # Gas, Gänge, Wanken, Drift, Bremsen, Aufprall
 godot --headless -s res://tools/kick_test.gd      # Dose kicken, Kegel umwerfen, Transporter
 godot --headless -s res://tools/wade_test.gd      # ins Wasser waten: Tiefe und Tempo
+godot --headless -s res://tools/hitch_test.gd     # Fahrt über die Karte, kein Frame über 25 ms
 godot --headless -s res://tools/balance_sim.gd -- --minutes=50
 ```
