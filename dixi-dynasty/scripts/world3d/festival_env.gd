@@ -18,6 +18,8 @@ var sun: DirectionalLight3D
 var environment: Environment
 ## Hindernisse im begehbaren Bereich: [Vector2 Mitte (m), Radius (m)]
 var obstacles: Array = []
+var kick: Kickables  ## Dosen, Becher, Leitkegel, Stühle zum Umstoßen
+var _loose: Array = []  ## [Modell, Art]: werden umstoßbar
 var _mask: Image
 var _rng := RandomNumberGenerator.new()
 var _tables: Array[Node3D] = []
@@ -72,6 +74,12 @@ func setup(p_world: World) -> void:
 	_bunting(Vector3(20.2, 3.2, 7.7), Vector3(12.6, 3.2, 15.0), 0.7, "bayern", false)
 	_props()
 	FestDressing.build(self)
+	kick = Kickables.new()
+	add_child(kick)
+	kick.setup(self)
+	for l: Array in _loose:
+		if l[0] != null:
+			kick.add(l[0] as Node3D, String(l[1]))
 	_grass()
 	_crowd()
 	_grass_blockers()
@@ -440,13 +448,13 @@ func _props() -> void:
 	# Biergarten vor dem Platz
 	for p: Vector3 in [Vector3(14.6, 0, 9.2), Vector3(17.8, 0, 9.2), Vector3(14.6, 0, 13.4), Vector3(17.8, 0, 13.4)]:
 		_model("wooden_picnic_table", p, 0.0, 1.35)
-	_model("plastic_monobloc_chair_01", Vector3(12.9, 0, 10.6), 70.0, 0.35)
-	_model("plastic_monobloc_chair_01", Vector3(16.2, 0, 11.4), 200.0, 0.35)
+	_loose.append([_model("plastic_monobloc_chair_01", Vector3(12.9, 0, 10.6), 70.0), "chair"])
+	_loose.append([_model("plastic_monobloc_chair_01", Vector3(16.2, 0, 11.4), 200.0), "chair"])
 	_model("wooden_barrels_01", Vector3(20.5, 0, 5.6), 20.0, 2.2)
 	_model("metal_trash_can", Vector3(12.9, 0, 3.7), 0.0, 1.0)
 	_model("trashbag", Vector3(13.95, 0, 4.45), 30.0, 0.3)
 	_model("portable_generator", Vector3(15.2, 0, 3.15), -20.0)
-	_model("WetFloorSign_01", Vector3(3.3, 0, 5.2), 25.0, 0.25)
+	_loose.append([_model("WetFloorSign_01", Vector3(3.3, 0, 5.2), 25.0), "sign"])
 	# Putzecke neben dem ersten Dixi
 	_model("plastic_crate_01", Vector3(3.2, 0, 3.6), 10.0)
 	_model("multi_cleaner_5_litre", Vector3(3.2, 0.26, 3.6), 40.0)

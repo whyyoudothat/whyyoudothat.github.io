@@ -237,7 +237,9 @@ func _booth(at: Vector3, rot_y: float, width: float, title: String, sub: String,
 	root.add_child(a)
 	# Schild + Birnen am Dachrand
 	K.box(root, Vector3(0, 3.05, 1.02), Vector3(w - 0.2, 0.6, 0.06), K.col(accent.darkened(0.2), 0.5))
-	var t := K.label(root, title, Vector3(0, 3.1, 1.06), 110 if title.length() < 14 else 84, Color(1, 0.97, 0.88), 0.0, 12)
+	# Schriftgröße so, dass der Titel aufs Schild passt (Glyphe ~0,55 em breit)
+	var fit := int((w - 0.4) / (float(title.length()) * 0.55 * 0.004))
+	var t := K.label(root, title, Vector3(0, 3.1, 1.06), clampi(fit, 48, 110), Color(1, 0.97, 0.88), 0.0, 12)
 	t.outline_modulate = accent.darkened(0.6)
 	if sub != "":
 		K.label(root, sub, Vector3(0, 2.88, 1.06), 44, Color(1, 0.95, 0.85))
@@ -511,10 +513,12 @@ func _chain_swing(at: Vector3) -> void:
 		var bar := K.box(root, mid, Vector3(0.05, 0.05, p.distance_to(p2)), rail)
 		bar.rotation.y = atan2(p2.x - p.x, p2.z - p.z)
 	_obst(Vector2(at.x, at.z), 9.4)
-	# Kasse
-	K.box(root, Vector3(-7.2, 1.1, -7.6), Vector3(1.6, 2.2, 1.4), K.col(Color(0.95, 0.85, 0.5), 0.5))
-	var k := K.label(root, "KETTENFLIEGER · 3 €", Vector3(-7.2, 2.0, -6.88), 70, Color(0.5, 0.05, 0.05), PI * 0.0)
-	k.rotation.y = PI * 1.25 + PI
+	# Kassenhäuschen am Eingang, Front nach außen
+	var kd := Vector2(-7.2, -7.6)
+	var kp := Vector3(at.x + kd.x * 1.12, 0.0, at.z + kd.y * 1.12)
+	kp.y = _y(kp.x, kp.z)
+	var kasse := _booth(kp, atan2(kd.x, kd.y), 2.0, "Kasse", "Kettenflieger · 3 €", Color(0.7, 0.08, 0.08))
+	_person(kasse, "Female_Adult", Vector3(0, 0, 0.2), Vector3(0, 0, 1), "idle_neutral_02")
 	# drehendes Oberteil
 	_swing = Node3D.new()
 	_swing.position = Vector3(0, 7.7, 0)
@@ -879,17 +883,88 @@ func _weinfest() -> void:
 	for i in 3:
 		K.model(root, "wooden_barrels_01", Vector3(WINE.x + 4.0 + i * 1.6, _y(WINE.x + 4.0, WINE.z - 2.5), WINE.z - 2.5), float(i) * 40.0)
 	_obst(Vector2(WINE.x + 5.5, WINE.z - 2.5), 2.2)
-	var cloth := K.col(Color(0.95, 0.94, 0.9), 0.9)
+	# Stehtische mit Stretch-Husse: weißer Stoff, in der Taille mit einer
+	# weinroten Schleife gebunden, darauf Weingläser
+	var cloth := K.col(Color(0.93, 0.92, 0.88), 0.85)
+	var husse := lathe(PackedVector2Array([
+		Vector2(0.0, 1.105), Vector2(0.38, 1.105), Vector2(0.405, 1.095), Vector2(0.41, 1.07),
+		Vector2(0.39, 1.02), Vector2(0.31, 0.9), Vector2(0.19, 0.74), Vector2(0.115, 0.62),
+		Vector2(0.1, 0.57), Vector2(0.115, 0.52), Vector2(0.17, 0.4), Vector2(0.25, 0.22),
+		Vector2(0.3, 0.06), Vector2(0.31, 0.0)]), 24)
+	var bow := TorusMesh.new()
+	bow.inner_radius = 0.095
+	bow.outer_radius = 0.125
+	bow.rings = 16
+	bow.ring_segments = 6
+	var glass_m := CylinderMesh.new()
+	glass_m.top_radius = 0.035
+	glass_m.bottom_radius = 0.028
+	glass_m.height = 0.1
+	glass_m.radial_segments = 10
+	var stem_m := CylinderMesh.new()
+	stem_m.top_radius = 0.004
+	stem_m.bottom_radius = 0.03
+	stem_m.height = 0.09
+	stem_m.radial_segments = 8
+	var wine_m := CylinderMesh.new()
+	wine_m.top_radius = 0.03
+	wine_m.bottom_radius = 0.026
+	wine_m.height = 0.045
+	wine_m.radial_segments = 10
+	var tables: Array[Transform3D] = []
+	var bows: Array[Transform3D] = []
+	var glasses: Array[Transform3D] = []
+	var stems: Array[Transform3D] = []
+	var wines: Array[Transform3D] = []
 	for i in 6:
 		var p := Vector2(WINE.x - 9.0 + float(i % 3) * 6.0, WINE.z - 9.0 - floorf(i / 3.0) * 4.5)
 		var y := _y(p.x, p.y)
-		K.cyl(root, Vector3(p.x, y + 0.55, p.y), 0.04, 1.1, K.col(Color(0.2, 0.2, 0.2), 0.4, 0.8), 6)
-		K.cyl(root, Vector3(p.x, y + 1.1, p.y), 0.4, 0.03, cloth, 16)
-		K.cyl(root, Vector3(p.x, y + 0.95, p.y), 0.42, 0.3, cloth, 16, 0.4)
+		tables.append(Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), Vector3(p.x, y, p.y)))
+		bows.append(Transform3D(Basis(), Vector3(p.x, y + 0.57, p.y)))
+		for g in 1 + _rng.randi() % 3:
+			var ga := _rng.randf() * TAU
+			var gp := Vector3(p.x + cos(ga) * 0.22, y + 1.105, p.y + sin(ga) * 0.22)
+			stems.append(Transform3D(Basis(), gp + Vector3(0, 0.045, 0)))
+			glasses.append(Transform3D(Basis(), gp + Vector3(0, 0.14, 0)))
+			wines.append(Transform3D(Basis(), gp + Vector3(0, 0.115, 0)))
 		_obst(p, 0.45)
+	_multi(root, husse, cloth, tables)
+	_multi(root, bow, K.col(Color(0.42, 0.04, 0.1), 0.6), bows)
+	_multi(root, stem_m, K.glass(), stems)
+	_multi(root, glass_m, K.glass(), glasses)
+	_multi(root, wine_m, K.col(Color(0.32, 0.02, 0.06), 0.1), wines)
 	Bunting.build(root, Vector3(WINE.x - 12.0, _y(WINE.x - 12.0, WINE.z - 7.0) + 3.2, WINE.z - 7.0), Vector3(WINE.x + 12.0, _y(WINE.x + 12.0, WINE.z - 7.0) + 3.2, WINE.z - 7.0), 0.8, "wein", true)
 	var sign_at := Vector3(WINE.x - 14.0, _y(WINE.x - 14.0, WINE.z - 16.0), WINE.z - 16.0)
 	K.sign_board(root, sign_at, PI, "Weinfest am Pinkelberg", Vector2(2.8, 0.7), Color(0.4, 0.05, 0.1), Color(1, 0.92, 0.75), 80)
+
+
+## Drehkörper aus einem Profil (x = Radius, y = Höhe, von oben nach unten),
+## mit weichen Normalen: Hussen, Vasen, Fässer.
+static func lathe(profile: PackedVector2Array, segs: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := profile.size()
+	for j in n - 1:
+		var a := profile[j]
+		var b := profile[j + 1]
+		for i in segs:
+			var t0 := TAU * float(i) / float(segs)
+			var t1 := TAU * float(i + 1) / float(segs)
+			var c0 := Vector3(cos(t0), 0, sin(t0))
+			var c1 := Vector3(cos(t1), 0, sin(t1))
+			var v00 := c0 * a.x + Vector3(0, a.y, 0)
+			var v01 := c1 * a.x + Vector3(0, a.y, 0)
+			var v10 := c0 * b.x + Vector3(0, b.y, 0)
+			var v11 := c1 * b.x + Vector3(0, b.y, 0)
+			var u0 := float(i) / float(segs)
+			var u1 := float(i + 1) / float(segs)
+			# Godot: Vorderseite im Uhrzeigersinn (von außen gesehen)
+			for v: Array in [[v00, u0, a.y], [v11, u1, b.y], [v01, u1, a.y], [v00, u0, a.y], [v10, u0, b.y], [v11, u1, b.y]]:
+				st.set_uv(Vector2(float(v[1]), 1.0 - float(v[2])))
+				st.add_vertex(v[0])
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
 
 
 func _obst_row(c: Vector2, half_len: float) -> void:

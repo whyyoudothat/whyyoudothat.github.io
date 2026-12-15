@@ -26,7 +26,8 @@ Bezogen über https://github.com/facebookincubator/Meta-open-sound
 **Änderungen durch uns:** umbenannt, auf Mono gemischt (bis auf `loop_forest`,
 `loop_night`, `loop_town`), Lautstärke angeglichen, neu als OGG Vorbis kodiert,
 bei `loop_forest`, `loop_night`, `loop_construction` und `loop_engine_*` die
-Schleifen-Naht überblendet.
+Schleifen-Naht überblendet. `car_start` und `car_stop` sind aus der Aufnahme
+„car start/stop“ herausgeschnitten (Anfang und Ende, mit Ein-/Ausblendung).
 
 Dieser Hinweis muss in den Credits des fertigen Spiels stehen (Steam-Version:
 Credits-Bildschirm und diese Datei im Spielordner).

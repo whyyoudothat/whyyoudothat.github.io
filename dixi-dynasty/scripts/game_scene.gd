@@ -31,6 +31,7 @@ func _ready() -> void:
 	van = Van3D.new()
 	world3d.add_child(van)
 	van.setup(world, world3d)
+	world3d.env.kick.van = van
 	finale = Finale.new()
 	world3d.add_child(finale)
 	finale.setup(world, world3d)
@@ -112,8 +113,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif van.driving:
 		if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			van.look((event as InputEventMouseMotion).relative)
-		elif event.is_action_pressed("clean") or event.is_action_pressed("jump"):
+		elif event.is_action_pressed("clean"):
 			van.horn()
+		elif event.is_action_pressed("view"):
+			van.toggle_view()
 	elif event.is_action_pressed("smoke"):
 		_action("smoke")
 	elif event.is_action_pressed("pee"):

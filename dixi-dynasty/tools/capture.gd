@@ -91,7 +91,10 @@ func _process(delta: float) -> bool:
 				var w: World = g.get("world")
 				w.player.pos = (vn.get("pos") as Vector2) * 100.0 + Vector2(150, 0)
 				current_scene.call("_use")
+				# Gas und leicht links: zeigt Fahrt, Wanken und Kamera
+				g.set_meta("test_look", true)
 				Input.action_press("move_up")
+				Input.action_press("move_left")
 			"story":
 				var w: World = g.get("world")
 				w.story_event.emit("finale" if _view == "finale" else "intro")

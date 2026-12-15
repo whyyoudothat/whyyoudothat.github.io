@@ -300,7 +300,7 @@ EGG_MEGAPHONE,The stadium announcer's megaphone,Das Megafon vom Stadionsprecher
 EGG_CAT,The harbour cat (made of concrete. Very relaxed.),Die Hafenkatze (aus Beton. Sehr entspannt.)
 EGG_BACKSTAGE,Backstage pass of 'Die Flitzkacke',Backstage-Pass von „Die Flitzkacke“
 VAN_ENTER,F – get in (Scheiss-Manfred),F – Einsteigen (Scheiß-Manfred)
-HUD_KEYS_VAN,W/S gas/brake · A/D steer · Mouse look · Space horn · F get out · M map,W/S Gas/Bremse · A/D lenken · Maus umschauen · Leertaste Hupe · F Aussteigen · M Karte
+HUD_KEYS_VAN,W/S gas/brake · A/D steer · Space handbrake · Left click horn · V view · F get out · M map,W/S Gas/Bremse · A/D lenken · Leertaste Handbremse · Linksklick Hupe · V Sicht · F Aussteigen · M Karte
 STORY_ISSUE,No. %d · Price: one roll of toilet paper · Weather: windy (downwind of the porta-potties),Ausgabe Nr. %d · Preis: eine Rolle Klopapier · Wetter: windig (leider Richtung Dixis)
 FINALE_NAME,Head brewer Hubert Hopfinger,Braumeister Hubert Hopfinger
 FINALE_TAUNT_1,My Pils is perfectly digestible!,Mein Pils ist bekömmlich!
