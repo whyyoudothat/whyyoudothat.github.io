@@ -140,6 +140,20 @@ func _water() -> void:
 	mi.position = Vector3(0, WorldLayout.WATER_Y, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	# Spiegelung von Ufer, Wald und Bergen im Badesee. Durchsichtiges Wasser
+	# bekommt keine Bildschirm-Spiegelung (SSR), eine Reflexions-Sonde schon.
+	# Sie wird einmal aufgenommen und kostet danach nichts mehr.
+	var probe := ReflectionProbe.new()
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	var lake := WorldLayout.LAKE_CENTER
+	var radii := WorldLayout.LAKE_RADII
+	probe.size = Vector3(radii.x * 2.3, 10.0, radii.y * 2.3)
+	probe.position = Vector3(lake.x, WorldLayout.WATER_Y + 1.0, lake.y)
+	probe.origin_offset = Vector3(0, 2.5, 0)
+	probe.max_distance = 1200.0
+	probe.mesh_lod_threshold = 8.0
+	probe.enable_shadows = false
+	add_child(probe)
 
 
 # --------------------------------------------------------------------------
