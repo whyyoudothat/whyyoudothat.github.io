@@ -30,11 +30,12 @@ seen = [c for c in coins if c.first and c.first_t - c.born < 900]
 meme, rest = [c for c in seen if S.is_meme(c)], [c for c in seen if not S.is_meme(c)]
 # Echter Anstieg: zwei Beobachtungen (>= 20 s Abstand) mit mind. 1.000 $ Liquiditaet auf der SOL-Seite.
 # Ohne diese Bedingung zaehlen Coins mit, deren Kurs nach Abzug der Liquiditaet nur noch auf dem Papier steht.
-MIN_RES = 1000
+# Ein Marktwert vom ueber 500-fachen der Liquiditaet ist ein Scheinkurs (z. B. 864 Mrd. $ bei 1.903 $).
+MIN_RES, MAX_RATIO = 1000, 500
 real, prev, had, last = {}, {}, set(), {}
 for m, t, price, mcap, res in db.execute("SELECT mint,t,price,mcap,reserve FROM snaps ORDER BY t"):
     last[m] = res
-    if res < MIN_RES:
+    if res < MIN_RES or mcap > MAX_RATIO * res:
         prev.pop(m, None)
         continue
     had.add(m)
@@ -126,8 +127,8 @@ svg text{{font-size:12px;fill:var(--mut)}}svg .lab{{fill:var(--ink)}}.grid{{stro
  [[S.NAMES[b], de(v['eur'], 2) + " €", v['trades'] + v['offen'], v['gewinner'], eur(v['best']), eur(v['worst']), de(v['tief'], 2) + " €"] for b, v in summary.items()])}
 <h2>Wie viele Coins sind wirklich gestiegen?</h2>
 <p>{de(len(coins))} neue Coins entdeckt, {de(len(seen))} davon hatten in den ersten 15 Minuten einen Kurs. Gezählt wird der Höchststand gegenüber dem ersten Kurs, den der Bot sehen konnte, und nur, solange man noch hätte verkaufen können. Die Meme-Hinweise verteilen sich auf {de(len({S.key(c.name) for c in meme}))} verschiedene Ideen.</p>
-{table(["Gruppe", "Coins", "ab 2×", "ab 5×", "ab 10×", "ab 50×", "Liquidität abgezogen"], [[g] + [de(x) + (f' <span class="mut">({de(x/r[0]*100, 1)} %)</span>' if i and r[0] else '') for i, x in enumerate(r)] for g, r in rows.items()])}
-<p>Weitere {de(len(fake))} Coins zeigten auf dem Papier mindestens 2×, waren aber nicht mehr verkäuflich: Die Liquidität war weg.</p>
+{table(["Gruppe", "Coins", "ab 2×", "ab 5×", "ab 10×", "ab 50×", "Keine Liquidität mehr"], [[g] + [de(x) + (f' <span class="mut">({de(x/r[0]*100, 1)} %)</span>' if i and r[0] else '') for i, x in enumerate(r)] for g, r in rows.items()])}
+<p>Weitere {de(len(fake))} Coins zeigten auf dem Papier mindestens 2×, waren aber nicht zu diesem Kurs verkäuflich: Die Liquidität fehlte ganz oder weitgehend.</p>
 <h2>Größte echte Anstiege</h2>
 {table(["Coin", "Entdeckt", "Höchststand", "Marktwert am Hoch", "Jetzt gegenüber Hoch", "Meme-Hinweis", "Gekauft von"],
  [[link(c.mint, c.symbol), hm(c.first_t), de(mult(c), 1) + "×", de(real.get(c.mint, (0, 0))[1]) + " $", "wertlos" if c.mint in rugged else "−" + de(max(0, 1 - c.price / (c.first * mult(c))) * 100) + " %", "ja" if S.is_meme(c) else "nein",
