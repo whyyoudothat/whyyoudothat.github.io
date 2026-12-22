@@ -1,0 +1,9 @@
+{
+  "symbol": "EUNL.DE",
+  "name": "iShares Core MSCI World (thesaurierend)",
+  "startkapital": 1000.0,
+  "monate": 10,
+  "gebuehr_pro_order": 1.0,
+  "spread_prozent": 0.1,
+  "max_kursalter_tage": 5
+}
