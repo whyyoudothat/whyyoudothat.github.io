@@ -32,6 +32,10 @@ class BotError(Exception):
     """Fehler, bei dem der Bot bewusst nichts tut."""
 
 
+class NotYet(BotError):
+    """Kein Fehler: Es ist nur noch zu früh im Monat."""
+
+
 # ---------- Kurse ----------
 
 def parse_yahoo(payload, now):
@@ -112,7 +116,7 @@ def step(state, prices, cfg):
     if (today - day).days > cfg["max_kursalter_tage"]:
         raise BotError(f"Letzter Kurs ist vom {day}, das ist zu alt. Es wird nicht gehandelt.")
     if (day.year, day.month) != (today.year, today.month):
-        raise BotError("Diesen Monat gab es noch keinen Börsenkurs. Bitte ab dem ersten Handelstag erneut starten.")
+        raise NotYet("Diesen Monat gab es noch keinen Börsenkurs. Bitte ab dem ersten Handelstag erneut starten.")
     month = previous_month(today)
     sig = signals(month_ends(prices.dates, prices.adj, today), cfg["monate"]).get(month)
     if sig is None:
@@ -257,12 +261,16 @@ def main(argv=None):
             symbol = args.symbol or cfg["symbol"]
             print(backtest_text(symbol, fetch(symbol), cfg))
         elif args.cmd == "run":
-            state, msg = step(load_state(), fetch(cfg["symbol"]), cfg)
-            save_state(state)
+            old = load_state()
+            state, msg = step(old, fetch(cfg["symbol"]), cfg)
+            if not old or old["signal_monat"] != state["signal_monat"]:
+                save_state(state)  # ein Eintrag pro Monat
             print(msg + "\n" + status_text(state))
         else:
             state = load_state()
             print(status_text(state) if state else "Noch kein Depot. Starte mit: python3 bot.py run")
+    except NotYet as e:
+        print(e)
     except BotError as e:
         print(f"Abbruch: {e}", file=sys.stderr)
         return 1

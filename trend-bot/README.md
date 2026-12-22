@@ -7,7 +7,15 @@ Der Bot prüft einmal im Monat, ob ein Welt-ETF im Aufwärtstrend ist:
 
 Er ist mit keinem Broker verbunden und kann kein echtes Geld bewegen.
 
-## Benutzen
+## Automatik
+
+GitHub startet den Bot jeden Monat vom 2. bis 6. nach Börsenschluss
+(`.github/workflows/trend-bot.yml`). Der erste erfolgreiche Lauf zählt, die übrigen sind Reserve,
+falls Kurse fehlen. Den Depotstand speichert er öffentlich sichtbar in `state.json`.
+
+Von Hand starten oder abschalten: auf GitHub unter **Actions > Trend-Bot**.
+
+## Selbst benutzen
 
 Du brauchst nur Python 3.9 oder neuer.
 
@@ -15,7 +23,7 @@ Du brauchst nur Python 3.9 oder neuer.
 python3 bot.py run
 ```
 
-Prüft das Signal und handelt virtuell. Mehrfach starten schadet nicht: Pro Monat wird höchstens
+Prüft das Signal, handelt virtuell und zeigt den aktuellen Wert. Mehrfach starten schadet nicht: Pro Monat wird höchstens
 einmal gehandelt. Der Depotstand liegt in `state.json`. Zum Neustart diese Datei löschen.
 
 ```bash
