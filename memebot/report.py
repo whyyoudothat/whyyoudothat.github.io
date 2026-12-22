@@ -9,6 +9,7 @@ import sys
 import zoneinfo
 
 import bot
+import replay
 import strategy as S
 
 sys.modules["__main__"].Coin = bot.Coin     # im Lauf unter __main__ gespeichert
@@ -27,17 +28,35 @@ gaps = [(a, b) for a, b in db.execute("SELECT * FROM gaps")]
 
 seen = [c for c in coins if c.first and c.first_t - c.born < 900]
 meme, rest = [c for c in seen if S.is_meme(c)], [c for c in seen if not S.is_meme(c)]
-mult = lambda c: c.peak / c.first
+# Echter Anstieg: zwei Beobachtungen (>= 20 s Abstand) mit mind. 1.000 $ Liquiditaet auf der SOL-Seite.
+# Ohne diese Bedingung zaehlen Coins mit, deren Kurs nach Abzug der Liquiditaet nur noch auf dem Papier steht.
+MIN_RES = 1000
+real, prev, had, last = {}, {}, set(), {}
+for m, t, price, mcap, res in db.execute("SELECT mint,t,price,mcap,reserve FROM snaps ORDER BY t"):
+    last[m] = res
+    if res < MIN_RES:
+        prev.pop(m, None)
+        continue
+    had.add(m)
+    if m not in prev:
+        prev[m] = (t, price, mcap)
+    elif t - prev[m][0] >= 20:
+        lo = min((price, mcap), prev[m][1:])
+        real[m] = max(real.get(m, (0, 0)), lo)
+        prev[m] = (t, price, mcap)
+mult = lambda c: max(1, real.get(c.mint, (0, 0))[0] / c.first)
+rugged = {m for m in had if last[m] < 100}
+fake = [c for c in seen if c.peak / c.first >= 2 and mult(c) < 2]
 groups = {"Meme-Hinweis": meme, "Übrige Coins": rest, "Alle": seen}
 steps = [2, 5, 10, 50]
 def row(cs):
-    return [len(cs)] + [sum(mult(c) >= k for c in cs) for k in steps] + [sum(c.graduated > 0 for c in cs),
-            sum(c.price < 0.5 * c.first for c in cs)]
+    return [len(cs)] + [sum(mult(c) >= k for c in cs) for k in steps] + [sum(c.mint in rugged for c in cs)]
 rows = {g: row(cs) for g, cs in groups.items()}
 delays = sorted(c.born - c.tweet_ts for c in coins if c.tweet_ts and 0 < c.born - c.tweet_ts < 86400)
 bot_first = {(b, m): t for t, b, m in db.execute("SELECT t,book,mint FROM signals WHERE taken=1")}
 
 summary = {}
+filt = replay.replay(*replay.load(D), since=replay.FILTER_SINCE)
 for b, k in books.items():
     c = k.closed
     w = [x for x in c if x["pnl"] > 0]
@@ -45,7 +64,7 @@ for b, k in books.items():
                       best=max((x["pnl"] for x in c), default=0) / S.EUR_USD, worst=min((x["pnl"] for x in c), default=0) / S.EUR_USD,
                       tief=min(v for _, v in eq[b]))
 print(json.dumps(dict(von=hm(t0), bis=hm(t1), coins=len(coins), gruppen=rows, buecher=summary,
-      tweets=len(delays), delay_median=st.median(delays) if delays else None, delay_20s=sum(d <= 20 for d in delays),
+      scheinanstiege=len(fake), ideen=len({S.key(c.name) for c in meme}), filter=filt, tweets=len(delays), delay_median=st.median(delays) if delays else None, delay_20s=sum(d <= 20 for d in delays),
       luecken=[round(b - a) for a, b in gaps], stats=dict(s["stats"])), indent=1, ensure_ascii=False))
 
 # ---- Diagramm ---------------------------------------------------------------
@@ -106,12 +125,16 @@ svg text{{font-size:12px;fill:var(--mut)}}svg .lab{{fill:var(--ink)}}.grid{{stro
 {table(["Strategie", "Endwert", "Trades", "davon im Plus", "Bester", "Schlechtester", "Tiefststand"],
  [[S.NAMES[b], de(v['eur'], 2) + " €", v['trades'] + v['offen'], v['gewinner'], eur(v['best']), eur(v['worst']), de(v['tief'], 2) + " €"] for b, v in summary.items()])}
 <h2>Wie viele Coins sind wirklich gestiegen?</h2>
-<p>{de(len(coins))} neue Coins entdeckt, {de(len(seen))} davon hatten in den ersten 15 Minuten einen Kurs. Gezählt wird der Höchststand gegenüber dem ersten Kurs, den der Bot sehen konnte.</p>
-{table(["Gruppe", "Coins", "ab 2×", "ab 5×", "ab 10×", "ab 50×", "Kurve abgeschlossen", "zuletzt über 50 % im Minus"], [[g] + [de(x) + (f' <span class="mut">({de(x/r[0]*100, 1)} %)</span>' if i and r[0] else '') for i, x in enumerate(r)] for g, r in rows.items()])}
-<h2>Größte Anstiege</h2>
+<p>{de(len(coins))} neue Coins entdeckt, {de(len(seen))} davon hatten in den ersten 15 Minuten einen Kurs. Gezählt wird der Höchststand gegenüber dem ersten Kurs, den der Bot sehen konnte, und nur, solange man noch hätte verkaufen können. Die Meme-Hinweise verteilen sich auf {de(len({S.key(c.name) for c in meme}))} verschiedene Ideen.</p>
+{table(["Gruppe", "Coins", "ab 2×", "ab 5×", "ab 10×", "ab 50×", "Liquidität abgezogen"], [[g] + [de(x) + (f' <span class="mut">({de(x/r[0]*100, 1)} %)</span>' if i and r[0] else '') for i, x in enumerate(r)] for g, r in rows.items()])}
+<p>Weitere {de(len(fake))} Coins zeigten auf dem Papier mindestens 2×, waren aber nicht mehr verkäuflich: Die Liquidität war weg.</p>
+<h2>Größte echte Anstiege</h2>
 {table(["Coin", "Entdeckt", "Höchststand", "Marktwert am Hoch", "Jetzt gegenüber Hoch", "Meme-Hinweis", "Gekauft von"],
- [[link(c.mint, c.symbol), hm(c.first_t), de(mult(c), 1) + "×", de(c.peak_mcap) + " $", "−" + de(max(0, 1 - c.price / c.peak) * 100) + " %", "ja" if S.is_meme(c) else "nein",
+ [[link(c.mint, c.symbol), hm(c.first_t), de(mult(c), 1) + "×", de(real.get(c.mint, (0, 0))[1]) + " $", "wertlos" if c.mint in rugged else "−" + de(max(0, 1 - c.price / (c.first * mult(c))) * 100) + " %", "ja" if S.is_meme(c) else "nein",
    ", ".join(S.NAMES[b] for b in S.NAMES if (b, c.mint) in bot_first) or "–"] for c in top])}
+<h2>Hätte ein Betrugsfilter geholfen?</h2>
+<p>Nach etwa zwei Stunden zeigte sich, dass vielen gekauften Coins die Liquidität abgezogen wurde. Ich habe deshalb einen Filter festgelegt, der nur Coins auf der Bonding-Kurve kauft, wo das nicht geht. Er wurde ab {hm(replay.FILTER_SINCE)} Uhr mit den aufgezeichneten Kursen nachgerechnet, jeweils mit frischen 300 €. Die Nachberechnung ist gröber als der Live-Lauf.</p>
+{table(["Variante", "Endwert", "Trades", "davon im Plus", "Totalverluste"], [[{"momentum": "Nur Momentum", "meme": "Meme + Momentum", "momentum+kurve": "Nur Momentum, mit Filter", "meme+kurve": "Meme + Momentum, mit Filter"}[k], de(v["eur"], 2) + " €", v["trades"], v["plus"], v["total"]] for k, v in filt.items()])}
 <h2>Vom Tweet zum Coin</h2>
 <p>{f"Bei {de(len(delays))} Coins war ein Tweet verlinkt, der höchstens 24 Stunden alt war. Die Hälfte davon erschien innerhalb von {short(st.median(delays))} nach dem Tweet, {de(sum(d <= 20 for d in delays))} innerhalb von 20 Sekunden." if delays else "Kein Coin mit einem frischen Tweet-Link gefunden."}</p>
 <h2>Alle Trades der Hauptstrategie</h2>
