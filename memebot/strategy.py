@@ -1,6 +1,12 @@
-"""Kaufregeln. VOR dem Testlauf festgelegt; waehrend des Laufs nicht anpassen."""
+"""Kaufregeln fuer Lauf 2 (Nacht 22./23.12.2026), VOR dem Start festgelegt; waehrend des Laufs nicht anpassen.
+
+Lauf 1 (Regeln in Commit 38b72b4) endete bei 10,51 EUR von 300 EUR. Die Regeln hier stammen aus research.py;
+auf den Daten von Lauf 1 war keine davon ueberzeugend.
+"""
 import random
 import re
+
+from core import Exit
 
 START_EUR = 300.0
 EUR_USD = 1.15          # Annahme; auf das Ergebnis in Prozent hat der Kurs kaum Einfluss
@@ -11,12 +17,15 @@ STALE = 150.0
 CLUSTER_WINDOW = 1800   # gleiche Idee, andere Ersteller, letzte 30 Minuten
 RANDOM_P = 0.03
 
+MAIN = "fertig"
 NAMES = {
-    "meme": "Meme + Momentum",
-    "momentum": "Nur Momentum",
-    "sofort": "Meme sofort kaufen",
+    "fertig": "Kurve abgeschlossen",
+    "dip": "Rücksetzer kaufen",
+    "schnell": "Schneller Gewinn",
     "zufall": "Zufall (Kontrolle)",
 }
+EXITS = {"schnell": Exit(stop=-.2, tp1=.3, tp1_frac=.99, trail=.15, trail_from=.2, max_age=600)}
+MAX_RATIO = 500         # Marktwert ueber dem 500-fachen der Liquiditaet = Scheinkurs, nicht handelbar
 
 
 def key(name):
@@ -35,15 +44,22 @@ def has_momentum(c, s, t):
 
 
 def on_create(c):
-    return ["sofort"] if c.cluster >= 2 else []
+    return []
 
 
 def on_quote(c, s, t, first):
-    out = []
-    if first and t - c.born < 900 and random.random() < RANDOM_P:
+    out, age = [], t - c.born
+    if first and age < 900 and random.random() < RANDOM_P:
         out.append("zufall")
-    if has_momentum(c, s, t):
-        out.append("momentum")
-        if is_meme(c):
-            out.append("meme")
+    if s["reserve"] < 1000:
+        return out
+    if (c.graduated and t > c.graduated and age < 7200 and not s["curve"] and s["reserve"] >= 8000
+            and s["mcap"] < 60 * s["reserve"] and s["b5"] >= 40):
+        out.append("fertig")
+    if s["curve"]:          # auf der Kurve kann niemand Liquiditaet abziehen
+        if (age <= 3600 and s["mcap"] >= 6000 and s["price"] <= .6 * c.peak and s["b5"] >= 40
+                and s["b5"] >= 1.3 * s["s5"]):
+            out.append("dip")
+        if has_momentum(c, s, t):
+            out.append("schnell")
     return out

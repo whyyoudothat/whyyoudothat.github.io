@@ -9,7 +9,6 @@ import sys
 import zoneinfo
 
 import bot
-import replay
 import strategy as S
 
 sys.modules["__main__"].Coin = bot.Coin     # im Lauf unter __main__ gespeichert
@@ -57,7 +56,6 @@ delays = sorted(c.born - c.tweet_ts for c in coins if c.tweet_ts and 0 < c.born 
 bot_first = {(b, m): t for t, b, m in db.execute("SELECT t,book,mint FROM signals WHERE taken=1")}
 
 summary = {}
-filt = replay.replay(*replay.load(D), since=replay.FILTER_SINCE)
 for b, k in books.items():
     c = k.closed
     w = [x for x in c if x["pnl"] > 0]
@@ -65,7 +63,7 @@ for b, k in books.items():
                       best=max((x["pnl"] for x in c), default=0) / S.EUR_USD, worst=min((x["pnl"] for x in c), default=0) / S.EUR_USD,
                       tief=min(v for _, v in eq[b]))
 print(json.dumps(dict(von=hm(t0), bis=hm(t1), coins=len(coins), gruppen=rows, buecher=summary,
-      scheinanstiege=len(fake), ideen=len({S.key(c.name) for c in meme}), filter=filt, tweets=len(delays), delay_median=st.median(delays) if delays else None, delay_20s=sum(d <= 20 for d in delays),
+      scheinanstiege=len(fake), ideen=len({S.key(c.name) for c in meme}), tweets=len(delays), delay_median=st.median(delays) if delays else None, delay_20s=sum(d <= 20 for d in delays),
       luecken=[round(b - a) for a, b in gaps], stats=dict(s["stats"])), indent=1, ensure_ascii=False))
 
 # ---- Diagramm ---------------------------------------------------------------
@@ -91,7 +89,7 @@ for i, b in enumerate(S.NAMES, 1):
 for yy, b in ends:
     y = max(yy + 4, y + 16)
     svg.append(f'<text class="lab" x="{X(t1)+10:.1f}" y="{y:.1f}">{S.NAMES[b]}</text>')
-hover = json.dumps({"t": [round(X(t), 1) for t, _ in eq["meme"]], "z": [hm(t) for t, _ in eq["meme"]],
+hover = json.dumps({"t": [round(X(t), 1) for t, _ in eq[S.MAIN]], "z": [hm(t) for t, _ in eq[S.MAIN]],
                     "v": [[round(v, 2) for _, v in eq[b]] for b in S.NAMES], "n": list(S.NAMES.values())}, ensure_ascii=False)
 
 def table(head, body):
@@ -99,7 +97,7 @@ def table(head, body):
         "".join("<tr>" + "".join(f"<td>{x}</td>" for x in r) + "</tr>" for r in body) + "</table></div>"
 eur = lambda v: f"{'+' if v > 0 else '−' if v < 0 else ''}{de(abs(v), 2)} €"
 link = lambda m, sym: f'<a href="https://gmgn.ai/sol/token/{esc(m)}" rel="noopener noreferrer nofollow">{esc(sym)[:24]}</a>'
-main = summary["meme"]
+main = summary[S.MAIN]
 short = lambda d: f"{de(d)} Sekunden" if d < 120 else f"{de(d/60)} Minuten" if d < 7200 else f"{de(d/3600, 1)} Stunden"
 top = sorted(seen, key=mult, reverse=True)[:15]
 page = f"""<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -119,7 +117,7 @@ svg text{{font-size:12px;fill:var(--mut)}}svg .lab{{fill:var(--ink)}}.grid{{stro
 .wrap{{position:relative}}</style>
 <h1>Meme-Coin-Papiertest</h1><p class="mut">{dt.datetime.fromtimestamp(t0, TZ):%d.%m.%Y}, {hm(t0)} bis {hm(t1)} Uhr. Spielgeld, es wurde nichts gekauft.</p>
 <div class="hero">300 € → {de(main['eur'], 2)} €</div>
-<p>Ergebnis der Hauptstrategie „{S.NAMES['meme']}“ ({'+' if main['pct'] >= 0 else '−'}{de(abs(main['pct']), 1)} %) nach Gebühren. Sie stand vor dem Start fest.</p>
+<p>Ergebnis der Hauptstrategie „{S.NAMES[S.MAIN]}“ ({'+' if main['pct'] >= 0 else '−'}{de(abs(main['pct']), 1)} %) nach Gebühren. Sie stand vor dem Start fest.</p>
 <h2>Verlauf der vier Strategien</h2><div class="leg">{"".join(f'<span><i class="k s{i}"></i>{n}</span>' for i, n in enumerate(S.NAMES.values(), 1))}</div>
 <div class="wrap"><svg id="c" viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Depotwert der vier Strategien über den Tag">{"".join(svg)}<line id="x" y1="{T}" y2="{H-B}" class="ref" visibility="hidden"/></svg><div id="tip"></div></div>
 <p class="mut">Gestrichelt: Startwert 300 €.</p>
@@ -133,16 +131,14 @@ svg text{{font-size:12px;fill:var(--mut)}}svg .lab{{fill:var(--ink)}}.grid{{stro
 {table(["Coin", "Entdeckt", "Höchststand", "Marktwert am Hoch", "Jetzt gegenüber Hoch", "Meme-Hinweis", "Gekauft von"],
  [[link(c.mint, c.symbol), hm(c.first_t), de(mult(c), 1) + "×", de(real.get(c.mint, (0, 0))[1]) + " $", "wertlos" if c.mint in rugged else "−" + de(max(0, 1 - c.price / (c.first * mult(c))) * 100) + " %", "ja" if S.is_meme(c) else "nein",
    ", ".join(S.NAMES[b] for b in S.NAMES if (b, c.mint) in bot_first) or "–"] for c in top])}
-<h2>Hätte ein Betrugsfilter geholfen?</h2>
-<p>Nach etwa zwei Stunden zeigte sich, dass vielen gekauften Coins die Liquidität abgezogen wurde. Ich habe deshalb einen Filter festgelegt, der nur Coins auf der Bonding-Kurve kauft, wo das nicht geht. Er wurde ab {hm(replay.FILTER_SINCE)} Uhr mit den aufgezeichneten Kursen nachgerechnet, jeweils mit frischen 300 €. Die Nachberechnung ist gröber als der Live-Lauf.</p>
-{table(["Variante", "Endwert", "Trades", "davon im Plus", "Totalverluste"], [[{"momentum": "Nur Momentum", "meme": "Meme + Momentum", "momentum+kurve": "Nur Momentum, mit Filter", "meme+kurve": "Meme + Momentum, mit Filter"}[k], de(v["eur"], 2) + " €", v["trades"], v["plus"], v["total"]] for k, v in filt.items()])}
 <h2>Vom Tweet zum Coin</h2>
 <p>{f"Bei {de(len(delays))} Coins war ein Tweet verlinkt, der höchstens 24 Stunden alt war. Die Hälfte davon erschien innerhalb von {short(st.median(delays))} nach dem Tweet, {de(sum(d <= 20 for d in delays))} innerhalb von 20 Sekunden." if delays else "Kein Coin mit einem frischen Tweet-Link gefunden."}</p>
 <h2>Alle Trades der Hauptstrategie</h2>
 {table(["Coin", "Kauf", "Verkauf", "Höchststand", "Grund", "Ergebnis"],
- [[link(x['mint'], x['symbol']), hm(x['opened']), hm(x['closed']), (de(x['peak'] / x['entry'], 1) + "×" if x['peak'] / x['entry'] < 1000 else "Scheinkurs"), dict(stop="Verlustgrenze", trailing="Rückgang vom Hoch", zeit="60 Minuten um", tot="keine Kurse mehr").get(x['reason'], x['reason']), eur(x['pnl'] / S.EUR_USD)] for x in books['meme'].closed]) if books['meme'].closed else "<p>Keine abgeschlossenen Trades.</p>"}
+ [[link(x['mint'], x['symbol']), hm(x['opened']), hm(x['closed']), (de(x['peak'] / x['entry'], 1) + "×" if x['peak'] / x['entry'] < 1000 else "Scheinkurs"), dict(stop="Verlustgrenze", trailing="Rückgang vom Hoch", zeit="60 Minuten um", tot="keine Kurse mehr").get(x['reason'], x['reason']), eur(x['pnl'] / S.EUR_USD)] for x in books[S.MAIN].closed]) if books[S.MAIN].closed else "<p>Keine abgeschlossenen Trades.</p>"}
 <h2>So wurde gerechnet</h2>
-<p>Einsatz 15 € je Coin, höchstens 10 gleichzeitig. Verkauf bei 35 % Verlust, zur Hälfte bei +100 %, der Rest bei 35 % unter dem Hoch oder nach 60 Minuten. Kosten: 2,25 % je Kauf und Verkauf, dazu 0,30 $ je Transaktion und der eigene Einfluss auf den Kurs. Umrechnung mit angenommenen 1,15 $ je Euro.</p>
+<p>„Kurve abgeschlossen“ kauft Coins, die von pump.fun in den freien Handel gewechselt sind. „Rücksetzer kaufen“ kauft nach mindestens 40 % Rückgang, wenn wieder mehr gekauft als verkauft wird. „Schneller Gewinn“ kauft bei hohem Andrang. „Zufall“ kauft blind.</p>
+<p>Einsatz 15 € je Coin, höchstens 10 gleichzeitig. Verkauf bei 35 % Verlust, zur Hälfte bei +100 %, der Rest bei 35 % unter dem Hoch oder nach 60 Minuten. „Schneller Gewinn“ verkauft dagegen fast alles bei +30 %, bei 20 % Verlust oder nach 10 Minuten. Kosten: 2,25 % je Kauf und Verkauf, dazu 0,30 $ je Transaktion und der eigene Einfluss auf den Kurs. Umrechnung mit angenommenen 1,15 $ je Euro.</p>
 <p>Die kostenlosen Kurse sind bis zu 30 Sekunden alt. Gekauft und verkauft wird deshalb erst zu einem Kurs, der mindestens 30 Sekunden nach dem Signal kam. Fehlgeschlagene Transaktionen und Steuern sind nicht enthalten. Ein einzelner Tag sagt wenig über andere Tage aus.</p>
 <p>Twitter/X wurde nicht direkt durchsucht, weil der Zugang Geld kosten kann. „Meme-Hinweis“ heißt: Mehrere Ersteller launchen dieselbe Idee innerhalb von 30 Minuten, oder ein Tweet von höchstens 24 Stunden ist verlinkt. Der Link kann auch erst später bekannt geworden sein.</p>
 <p>{f"Unterbrechungen im Lauf: {len(gaps)}, zusammen {short(sum(b - a for a, b in gaps))}." if gaps else "Der Lauf hatte keine Unterbrechung."}</p>

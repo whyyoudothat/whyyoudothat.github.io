@@ -16,7 +16,7 @@ from dataclasses import dataclass
 import aiohttp
 
 import strategy as S
-from core import Book, curve_reserve_usd, tweet_ref
+from core import Book, Exit, curve_reserve_usd, tweet_ref
 
 DEX = "https://api.dexscreener.com"
 GT = "https://api.geckoterminal.com/api/v2/networks/solana/new_pools?include=base_token&page=%d"
@@ -66,7 +66,8 @@ class Bot:
         self.tweets, self.fired = {}, set()
         self.stats = collections.Counter()
         usd = S.EUR_USD
-        self.books = {b: Book(S.START_EUR * usd, S.STAKE_EUR * usd, S.MAX_OPEN, S.LATENCY, S.STALE) for b in S.NAMES}
+        self.books = {b: Book(S.START_EUR * usd, S.STAKE_EUR * usd, S.MAX_OPEN, S.LATENCY, S.STALE,
+                              exit=S.EXITS.get(b, Exit())) for b in S.NAMES}
         self.pause = 0.0
         p = f"{data}/state.pkl"
         if os.path.exists(p):
@@ -148,13 +149,21 @@ class Bot:
         reserve = liq / 2 if "liquidity" in x else curve_reserve_usd(mcap, self.sol)
         m5 = (x.get("txns") or {}).get("m5") or {}
         s = dict(price=price, mcap=mcap, b5=m5.get("buys", 0), s5=m5.get("sells", 0),
-                 v5=(x.get("volume") or {}).get("m5") or 0)
-        first = not c.first
+                 v5=(x.get("volume") or {}).get("m5") or 0, reserve=reserve,
+                 curve=x["dexId"] == "pumpfun" and "liquidity" not in x)
+        phantom = mcap > S.MAX_RATIO * reserve
+        first = not c.first and not phantom
         if first:
             c.first, c.first_t = price, t
         if (price, s["b5"]) != (c.price, c.b5):
             self.db.execute("INSERT INTO snaps VALUES(?,?,?,?,?,?,?,?)",
                             (c.mint, round(t, 1), price, mcap, round(reserve, 1), s["b5"], s["s5"], s["v5"]))
+        if phantom:             # Kurs steht nur auf dem Papier: Position ist unverkaeuflich
+            c.price, c.mcap, c.reserve, c.b5 = price, mcap, 0, s["b5"]
+            for b in self.books.values():
+                p = b.open.get(c.mint)
+                b.tick(c.mint, t, p.entry if p else price, 0)
+            return
         c.price, c.mcap, c.reserve, c.b5 = price, mcap, reserve, s["b5"]
         if first:
             c.prev, c.peak, c.peak_mcap, c.peak_t = (t, price, mcap), price, mcap, t
@@ -174,6 +183,8 @@ class Bot:
             return 8
         if age < 900:
             return 10 if c.b5 >= 20 else 20 if age < 600 else 60
+        if c.graduated and age < 7200:
+            return 10
         if age < 3600:
             return 60 if c.mcap > 5000 else 300
         return 120 if c.mcap > 10_000 else 900

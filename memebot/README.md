@@ -18,6 +18,9 @@ python3 report.py data
 - `strategy.py`: Kaufregeln (vor dem Lauf festgelegt)
 - `core.py`: Gebühren, Kurseinfluss, Papier-Depot; Tests in `test_core.py`
 - `bot.py`: Datenquellen und Ablauf, setzt nach einem Absturz fort
+- `research.py`: vergleicht Regeln auf aufgezeichneten Daten
+- `replay.py`: rechnet Lauf 1 mit Betrugsfilter nach
+- `ergebnis/`: Berichte der Läufe (Lauf 1: 300 € → 10,51 €; Regeln in Commit 38b72b4)
 - `report.py`: Bericht als `data/bericht.html`
 
 Quellen: PumpPortal (neue Coins), DexScreener (Kurse), GeckoTerminal, pump.fun.
