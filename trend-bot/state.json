@@ -1,0 +1,27 @@
+{
+  "symbol": "EUNL.DE",
+  "waehrung": "EUR",
+  "start": "2026-12-22",
+  "startkapital": 1000.0,
+  "bargeld": 0.0,
+  "anteile": 7.659269800571947,
+  "vergleich_anteile": 7.659269800571947,
+  "kurs": 130.36500549316406,
+  "kurs_datum": "2026-12-22",
+  "signal_monat": "2026-11",
+  "orders": [
+    {
+      "datum": "2026-12-22",
+      "aktion": "KAUF",
+      "kurs": 130.36500549316406,
+      "signal": "2026-11"
+    }
+  ],
+  "verlauf": [
+    {
+      "datum": "2026-12-22",
+      "bot": 998.5,
+      "halten": 998.5
+    }
+  ]
+}
