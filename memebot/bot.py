@@ -68,7 +68,7 @@ class Bot:
         usd = S.EUR_USD
         self.books = {b: Book(S.START_EUR * usd, S.STAKE_EUR * usd, S.MAX_OPEN, S.LATENCY, S.STALE,
                               exit=S.EXITS.get(b, Exit())) for b in S.NAMES}
-        self.pause = 0.0
+        self.pause, self.old = 0.0, collections.defaultdict(set)     # old: fruehere Kurse je Coin
         p = f"{data}/state.pkl"
         if os.path.exists(p):
             with open(p, "rb") as f:   # nur eigene Datei
@@ -146,6 +146,10 @@ class Bot:
         price, mcap = float(x["priceUsd"]), float(x.get("marketCap") or x.get("fdv") or 0)
         if price <= 0 or mcap <= 0:
             return
+        if price != c.price and price in self.old[c.mint]:      # Quelle liefert zwischendurch alte Kurse
+            self.stats["veraltet"] += 1
+            return
+        self.old[c.mint].add(price)
         reserve = liq / 2 if "liquidity" in x else curve_reserve_usd(mcap, self.sol)
         m5 = (x.get("txns") or {}).get("m5") or {}
         s = dict(price=price, mcap=mcap, b5=m5.get("buys", 0), s5=m5.get("sells", 0),

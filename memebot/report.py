@@ -25,28 +25,31 @@ final = {b: v[-1][1] for b, v in eq.items()}
 t0, t1 = s["start"], s["saved"]
 gaps = [(a, b) for a, b in db.execute("SELECT * FROM gaps")]
 
-seen = [c for c in coins if c.first and c.first_t - c.born < 900]
-meme, rest = [c for c in seen if S.is_meme(c)], [c for c in seen if not S.is_meme(c)]
 # Echter Anstieg: zwei Beobachtungen (>= 20 s Abstand) mit mind. 1.000 $ Liquiditaet auf der SOL-Seite.
 # Ohne diese Bedingung zaehlen Coins mit, deren Kurs nach Abzug der Liquiditaet nur noch auf dem Papier steht.
 # Ein Marktwert vom ueber 500-fachen der Liquiditaet ist ein Scheinkurs (z. B. 864 Mrd. $ bei 1.903 $).
 MIN_RES, MAX_RATIO = 1000, 500
-real, prev, had, last = {}, {}, set(), {}
+# Vergleichswert ist der erste handelbare Kurs, nicht der erste Kurs ueberhaupt (sonst z. B. 42.022x bei USDT).
+real, prev, had, last, base = {}, {}, set(), {}, {}
 for m, t, price, mcap, res in db.execute("SELECT mint,t,price,mcap,reserve FROM snaps ORDER BY t"):
     last[m] = res
     if res < MIN_RES or mcap > MAX_RATIO * res:
         prev.pop(m, None)
         continue
     had.add(m)
+    base.setdefault(m, (price, t))
     if m not in prev:
         prev[m] = (t, price, mcap)
     elif t - prev[m][0] >= 20:
         lo = min((price, mcap), prev[m][1:])
         real[m] = max(real.get(m, (0, 0)), lo)
         prev[m] = (t, price, mcap)
-mult = lambda c: max(1, real.get(c.mint, (0, 0))[0] / c.first)
+quoted = [c for c in coins if c.first and c.first_t - c.born < 900]
+seen = [c for c in coins if c.mint in base and base[c.mint][1] - c.born < 900]
+meme, rest = [c for c in seen if S.is_meme(c)], [c for c in seen if not S.is_meme(c)]
+mult = lambda c: max(1, real.get(c.mint, (0, 0))[0] / base[c.mint][0]) if c.mint in base else 1
 rugged = {m for m in had if last[m] < 100}
-fake = [c for c in seen if c.peak / c.first >= 2 and mult(c) < 2]
+fake = [c for c in quoted if c.peak / c.first >= 2 and mult(c) < 2]
 groups = {"Meme-Hinweis": meme, "Übrige Coins": rest, "Alle": seen}
 steps = [2, 5, 10, 50]
 def row(cs):
@@ -100,6 +103,18 @@ link = lambda m, sym: f'<a href="https://gmgn.ai/sol/token/{esc(m)}" rel="noopen
 main = summary[S.MAIN]
 short = lambda d: f"{de(d)} Sekunden" if d < 120 else f"{de(d/60)} Minuten" if d < 7200 else f"{de(d/3600, 1)} Stunden"
 top = sorted(seen, key=mult, reverse=True)[:15]
+import pruefung as P
+import replay as R
+snaps = db.execute("SELECT mint,t,price,mcap,reserve,b5,s5,v5 FROM snaps ORDER BY t").fetchall()
+good = P.clean(snaps)
+rnd = {m for m, in db.execute("SELECT mint FROM signals WHERE book='zufall'")}
+a, b_ = P.run(s, snaps, rnd), P.run(s, good, rnd)
+print("Nachrechnung alle Kurse:", {k: round(v[0], 2) for k, v in a.items()}, "ohne veraltete:", {k: round(v[0], 2) for k, v in b_.items()})
+check = f"""<h2>Nachprüfung: veraltete Kurse</h2>
+<p>Die Datenquelle lieferte zwischendurch alte Kurse ({de((1 - len(good) / len(snaps)) * 100, 1)} % aller Werte). Das fiel erst nach dem Lauf auf. Deshalb wurde der Lauf mit denselben Regeln nachgerechnet, einmal mit allen Kursen und einmal ohne die alten.</p>
+{table(["Strategie", "Live", "Nachgerechnet, alle Kurse", "Nachgerechnet, ohne alte Kurse"], [[S.NAMES[k], de(final[k], 2) + " €", de(a[k][0], 2) + " €", de(b_[k][0], 2) + " €"] for k in S.NAMES])}
+<p>Die Nachrechnung trifft den Live-Lauf nicht exakt. Beim Zufall ist die Abweichung groß, sein Endwert ist deshalb nicht belastbar.</p>
+"""
 page = f"""<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meme-Coin-Papiertest</title><style>
 :root{{color-scheme:light;--bg:#fff;--ink:#191919;--mut:#666;--grid:#e6e6e6;--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600}}
@@ -123,13 +138,13 @@ svg text{{font-size:12px;fill:var(--mut)}}svg .lab{{fill:var(--ink)}}.grid{{stro
 <p class="mut">Gestrichelt: Startwert 300 €.</p>
 {table(["Strategie", "Endwert", "Trades", "davon im Plus", "Bester", "Schlechtester", "Tiefststand"],
  [[S.NAMES[b], de(v['eur'], 2) + " €", v['trades'] + v['offen'], v['gewinner'], eur(v['best']), eur(v['worst']), de(v['tief'], 2) + " €"] for b, v in summary.items()])}
-<h2>Wie viele Coins sind wirklich gestiegen?</h2>
-<p>{de(len(coins))} neue Coins entdeckt, {de(len(seen))} davon hatten in den ersten 15 Minuten einen Kurs. Gezählt wird der Höchststand gegenüber dem ersten Kurs, den der Bot sehen konnte, und nur, solange man noch hätte verkaufen können. Die Meme-Hinweise verteilen sich auf {de(len({S.key(c.name) for c in meme}))} verschiedene Ideen.</p>
+{check}<h2>Wie viele Coins sind wirklich gestiegen?</h2>
+<p>{de(len(coins))} neue Coins entdeckt, {de(len(seen))} davon waren in den ersten 15 Minuten handelbar (mindestens 1.000 $ Liquidität). Gezählt wird der Höchststand gegenüber dem ersten handelbaren Kurs, und nur, solange man noch hätte verkaufen können. Die Meme-Hinweise verteilen sich auf {de(len({S.key(c.name) for c in meme}))} verschiedene Ideen.</p>
 {table(["Gruppe", "Coins", "ab 2×", "ab 5×", "ab 10×", "ab 50×", "Keine Liquidität mehr"], [[g] + [de(x) + (f' <span class="mut">({de(x/r[0]*100, 1)} %)</span>' if i and r[0] else '') for i, x in enumerate(r)] for g, r in rows.items()])}
-<p>Weitere {de(len(fake))} Coins zeigten auf dem Papier mindestens 2×, waren aber nicht zu diesem Kurs verkäuflich: Die Liquidität fehlte ganz oder weitgehend.</p>
+<p>Weitere {de(len(fake))} Coins zeigten auf dem Papier mindestens 2×, waren aber beim Start- oder Höchstkurs kaum handelbar: Die Liquidität fehlte ganz oder weitgehend.</p>
 <h2>Größte echte Anstiege</h2>
 {table(["Coin", "Entdeckt", "Höchststand", "Marktwert am Hoch", "Jetzt gegenüber Hoch", "Meme-Hinweis", "Gekauft von"],
- [[link(c.mint, c.symbol), hm(c.first_t), de(mult(c), 1) + "×", de(real.get(c.mint, (0, 0))[1]) + " $", "wertlos" if c.mint in rugged else "−" + de(max(0, 1 - c.price / (c.first * mult(c))) * 100) + " %", "ja" if S.is_meme(c) else "nein",
+ [[link(c.mint, c.symbol), hm(c.first_t), de(mult(c), 1) + "×", de(real.get(c.mint, (0, 0))[1]) + " $", "wertlos" if c.mint in rugged else "−" + de(max(0, 1 - c.price / (base[c.mint][0] * mult(c))) * 100) + " %", "ja" if S.is_meme(c) else "nein",
    ", ".join(S.NAMES[b] for b in S.NAMES if (b, c.mint) in bot_first) or "–"] for c in top])}
 <h2>Vom Tweet zum Coin</h2>
 <p>{f"Bei {de(len(delays))} Coins war ein Tweet verlinkt, der höchstens 24 Stunden alt war. Die Hälfte davon erschien innerhalb von {short(st.median(delays))} nach dem Tweet, {de(sum(d <= 20 for d in delays))} innerhalb von 20 Sekunden." if delays else "Kein Coin mit einem frischen Tweet-Link gefunden."}</p>
