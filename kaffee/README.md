@@ -1,0 +1,58 @@
+# Kaffeekarte
+
+Stempelkarte fürs Handy. Kunden halten ihr Handy an einen NFC-Chip an der Theke, tippen auf
+„Kaffee gekauft“, und nach 10 Kaffees ist der 11. gratis. Freunde können eine Karte zusammen füllen.
+
+- Kundenseite: `https://whyyoudothat.github.io/kaffee/`
+- Theke: `https://whyyoudothat.github.io/kaffee/theke.html`
+
+Ohne Einrichtung läuft alles als **Demo**: Die Daten bleiben nur im eigenen Browser, das
+Theken-Passwort ist `demo`. Zum Ausprobieren Kundenseite und Theke in zwei Tabs öffnen.
+
+## Regeln
+
+- 10 Kaffees ergeben einen Gratis-Kaffee, danach geht die Karte von vorne los.
+- Ein Kaffee zählt erst, wenn die Theke auf „Bezahlt“ tippt. In den Einstellungen der Theke lässt sich
+  das auf „ohne Bestätigung“ umstellen (höchstens 5 Kaffees am Tag, 10 Minuten Pause).
+  Gratis-Kaffees bestätigt immer die Theke.
+- Bis zu 6 Personen teilen sich eine Karte. Den Gratis-Kaffee kann jeder von ihnen einlösen.
+- Eigene Stempel kommen beim Beitreten und Verlassen mit. Offene Gratis-Kaffees bleiben bei der Gruppe.
+- Pro 10 bezahlte Kaffees gibt es immer genau einen gratis, auch in der Gruppe.
+
+## Einrichten
+
+1. **Datenbank:** Auf [supabase.com](https://supabase.com) ein kostenloses Projekt anlegen, Region in der EU
+   (zum Beispiel Frankfurt).
+2. **Tabellen:** Im Projekt den *SQL Editor* öffnen, den ganzen Inhalt von [`supabase.sql`](supabase.sql)
+   einfügen und auf *Run* klicken. Falls Supabase nachfragt, bestätigen. Als Ergebnis erscheint das
+   **Theken-Passwort**. Aufschreiben, es wird nur einmal angezeigt.
+3. **Verbinden:** In [`config.js`](config.js) den Namen des Cafés, Name und Adresse des Betreibers, die
+   *Project URL* und den *Publishable key* (oder *anon key*) aus den API-Einstellungen eintragen.
+   Niemals den *secret* oder *service_role* Key, denn diese Datei ist öffentlich.
+4. **Theke:** `theke.html` auf dem Tablet oder Handy an der Theke öffnen, anmelden und offen lassen.
+5. **Chip:** NTAG213-Aufkleber kaufen (auf Metall „On-Metal“-Aufkleber). In der Theke unter
+   „Chip einrichten“ steht die Adresse für den Chip. Mit Chrome auf Android lässt er sich dort direkt
+   beschreiben, sonst mit der App „NFC Tools“. Mit einem anderen Handy testen, dann **sperren**, damit
+   ihn niemand überschreiben kann.
+
+## Gut zu wissen
+
+- **Theken-Passwort vergessen:** im SQL Editor `select kaffee.new_staff_password();` ausführen.
+- **Kunde hat sein Passwort vergessen:** Theke, Einstellungen, „Neues Passwort erzeugen“.
+- **Neuer Chip-Code**, falls der alte herumgereicht wird:
+  `update kaffee.settings set chip_code = kaffee.random_code(8);`, danach den Chip neu beschreiben.
+  Ein gesperrter Chip muss dann ersetzt werden.
+- **Betriebsferien:** Supabase hält kostenlose Projekte nach etwa einer Woche ohne Nutzung an. Die Daten
+  bleiben erhalten, das Projekt muss dann im Supabase-Dashboard wieder gestartet werden.
+- **iPhone:** Safari kann die Anmeldung vergessen, wenn jemand länger nicht da war. Dann mit Name und
+  Passwort neu anmelden, die Stempel sind noch da.
+- **Datenschutz:** Der Betreiber ist für die Daten verantwortlich. Der Datenschutz-Text auf der Seite ist
+  eine einfache Vorlage und keine Rechtsberatung. Impressum und Auftragsverarbeitung mit Supabase klären.
+
+## Entwickeln
+
+    python3 -m http.server          # im Repo-Ordner, dann http://localhost:8000/kaffee/
+    node --test kaffee/test/api.test.mjs
+
+Mit `DATABASE_URL` (leere Postgres-Datenbank) und `npm i pg` prüft der Test auch `supabase.sql`.
+Die Regeln stehen in `supabase.sql`, die Demo in `api.js` bildet sie nach. Bei Änderungen beide anpassen.
