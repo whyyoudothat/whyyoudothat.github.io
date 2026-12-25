@@ -26,7 +26,7 @@ Theken-Passwort ist `demo`. Zum Ausprobieren Kundenseite und Theke in zwei Tabs 
 2. **Tabellen:** Im Projekt den *SQL Editor* öffnen, den ganzen Inhalt von [`supabase.sql`](supabase.sql)
    einfügen und auf *Run* klicken. Falls Supabase nachfragt, bestätigen. Als Ergebnis erscheint das
    **Theken-Passwort**. Aufschreiben, es wird nur einmal angezeigt.
-3. **Verbinden:** In [`config.js`](config.js) den Namen des Cafés, Name und Adresse des Betreibers, die
+3. **Verbinden:** In [`config.js`](config.js) prüfen, ob Name und Adresse stimmen, und die
    *Project URL* und den *Publishable key* (oder *anon key*) aus den API-Einstellungen eintragen.
    Niemals den *secret* oder *service_role* Key, denn diese Datei ist öffentlich.
 4. **Theke:** `theke.html` auf dem Tablet oder Handy an der Theke öffnen, anmelden und offen lassen.
@@ -56,3 +56,5 @@ Theken-Passwort ist `demo`. Zum Ausprobieren Kundenseite und Theke in zwei Tabs 
 
 Mit `DATABASE_URL` (leere Postgres-Datenbank) und `npm i pg` prüft der Test auch `supabase.sql`.
 Die Regeln stehen in `supabase.sql`, die Demo in `api.js` bildet sie nach. Bei Änderungen beide anpassen.
+
+Das Aussehen folgt [barese.de](https://www.barese.de/). Logo und Foto in `bilder/` stammen von dort.

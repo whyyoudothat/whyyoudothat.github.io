@@ -100,7 +100,7 @@ function render(before) {
     if (s && isNew(i)) c.classList.add('new');
     return el('li', { ariaLabel: s ? `Kaffee ${i + 1}, ${s.me ? 'von dir' : `von ${s.name ?? 'früher'}`}` : `Platz ${i + 1}, noch frei` }, c);
   }));
-  $('card-title').textContent = others.length ? 'Eure Karte' : on ? `${state.name}s Karte`.replace(/([sßxz])s Karte$/i, '$1’ Karte') : 'Deine Karte';
+  $('card-title').textContent = others.length ? 'Eure Karte' : 'Deine Karte';
   $('count').textContent = `${stamps.length} von 10`;
   const n = state?.rewards ?? 0, left = 10 - stamps.length;
   $('coupon').classList.toggle('won', n > 0);
@@ -151,7 +151,7 @@ function render(before) {
     const room = state.max_members - state.members.length;
     $('friends-text').textContent = others.length
       ? 'Alle Kaffees landen auf eurer Karte. Den Gratis-Kaffee kann jeder von euch einlösen, also sprecht euch ab.'
-      : `Lade bis zu ${room} Freunde ein und füllt eine Karte gemeinsam. Deine Stempel behältst du.`;
+      : `Zusammen geht’s schneller: Lade bis zu ${room} Freunde ein und füllt eine Karte gemeinsam. Deine Stempel behältst du.`;
     $('members').hidden = !others.length;
     $('members').replaceChildren(...state.members.map((m) => el('li', {},
       cup(initials(m.name), m.me ? 'mine' : 'theirs'),
@@ -249,6 +249,7 @@ onClick('delete', async () => {
 
 $('demo').hidden = !api.demo;
 if (config.operator) { $('operator').textContent = `Verantwortlich: ${config.operator}`; $('operator').hidden = false; }
+if (config.imprintUrl) { $('imprint').href = config.imprintUrl; $('imprint').hidden = false; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
 render();

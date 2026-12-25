@@ -29,5 +29,5 @@ export async function copy(text) {
   catch { window.prompt('Zum Kopieren markieren:', text); return false; }
 }
 
-for (const node of document.querySelectorAll('[data-cafe]')) node.textContent = config.cafeName;
+for (const node of document.querySelectorAll('[data-cafe]')) node.alt = config.cafeName;
 document.title = `${document.title} · ${config.cafeName}`;
