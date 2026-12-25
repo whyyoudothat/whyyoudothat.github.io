@@ -1,6 +1,7 @@
 import config from './config.js';
 import { createApi, errorText } from './api.js';
-import { $, el, toast, cup, initials, copy } from './ui.js';
+import { $, el, toast, cup, initials, copy, rank } from './ui.js';
+import PAROLE from './parole.js';
 
 const api = createApi(config);
 const TOKEN = 'kaffee-token', CHIP = 'kaffee-chip', INVITE = 'kaffee-einladung';
@@ -59,6 +60,8 @@ function update(next) {
     waitingFor = null;
   }
   render(before);
+  if (before && state.rewards > before.rewards) beans();
+  if (before && state.snowball.total > before.snowball.total) roll();
   clearTimeout(poll);
   if (state.pending) poll = setTimeout(refresh, 2000);
 }
@@ -67,6 +70,26 @@ function announce(done) {
   navigator.vibrate?.(done.status === 'ok' ? [60, 60, 120] : 200);
   if (done.status === 'no') toast('Die Theke hat das nicht bestätigt. Frag kurz nach.');
   else toast(done.kind === 'redeem' ? 'Bestätigt. Lass dir deinen Gratis-Kaffee schmecken!' : 'Gestempelt!');
+}
+
+// Eine volle Karte wird gefeiert: Es regnet Kaffeebohnen.
+function beans() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const rain = el('div', { className: 'beans', ariaHidden: 'true' });
+  for (let i = 0; i < 36; i++) {
+    const bean = el('i');
+    bean.style.cssText = `left:${Math.random() * 100}%;--turn:${Math.random() * 900 - 450}deg;--size:${0.8 + Math.random()}rem;`
+      + `animation-delay:${Math.random() * 1.2}s;animation-duration:${1.6 + Math.random() * 1.4}s`;
+    rain.append(bean);
+  }
+  document.body.append(rain);
+  setTimeout(() => rain.remove(), 4500);
+}
+function roll() {
+  const ball = $('ball').parentElement;
+  ball.classList.remove('roll');
+  void ball.offsetWidth;  // Animation neu starten
+  ball.classList.add('roll');
 }
 
 async function refresh() {
@@ -90,18 +113,18 @@ function render(before) {
   const open = !!chip() || !!state?.pending;
   $('gate').hidden = open;
   $('card').hidden = !open;
-  $('gate-invite').hidden = !foreign || invite.full;
-  if (invite) $('gate-invite').textContent = `Du bist eingeladen, mit ${invite.names.join(', ')} eine Karte zu füllen. Die Einladung ist auf diesem Handy gemerkt.`;
-  $('demo-fill').hidden = !on || !open;
+  $('gate-invite').hidden = !foreign || (on && invite.full);
+  if (invite) $('gate-invite').textContent = `Du bist eingeladen, mit ${invite.names.join(', ')} Kaffees zu sammeln. Die Einladung ist auf diesem Handy gemerkt.`;
+  $('demo-more').hidden = !on || !open;
 
   // Karte
   const stamps = state?.stamps ?? [], had = before ? before.stamps.length : stamps.length;
   const isNew = (i) => before && (state.rewards > before.rewards || i >= had);
   $('slots').replaceChildren(...Array.from({ length: 10 }, (_, i) => {
     const s = stamps[i];
-    const c = s ? cup(initials(s.name), s.me ? 'mine' : 'theirs') : cup(i + 1, 'free');
+    const c = s ? cup(s.bonus ? '+1' : initials(s.name), s.me ? 'mine' : 'theirs') : cup(i + 1, 'free');
     if (s && isNew(i)) c.classList.add('new');
-    return el('li', { ariaLabel: s ? `Kaffee ${i + 1}, ${s.me ? 'von dir' : `von ${s.name ?? 'früher'}`}` : `Platz ${i + 1}, noch frei` }, c);
+    return el('li', { ariaLabel: s ? `${s.bonus ? 'Extra-Stempel' : 'Kaffee'} ${i + 1}, ${s.me ? 'von dir' : `von ${s.name ?? 'früher'}`}` : `Platz ${i + 1}, noch frei` }, c);
   }));
   $('card-title').textContent = others.length ? 'Eure Karte' : 'Deine Karte';
   $('count').textContent = `${stamps.length} von 10`;
@@ -138,27 +161,43 @@ function render(before) {
   $('auth-title').textContent = registering ? 'Karte anlegen' : 'Anmelden';
   $('auth-text').hidden = !invite;
   if (invite) $('auth-text').textContent = invite.full
-    ? `Die Karte von ${invite.names.join(', ')} ist leider schon voll besetzt. Du kannst eine eigene anfangen.`
+    ? `${invite.from} lädt dich ein. Die gemeinsame Karte ist schon voll besetzt, du fängst eine eigene an. Den Extra-Stempel gibt es trotzdem.`
     : `Danach sammelst du zusammen mit ${invite.names.join(', ')}.`;
   $('auth-hint').hidden = !registering;
   $('auth-submit').textContent = registering ? 'Karte anlegen' : 'Anmelden';
   $('auth-switch').textContent = registering ? 'Ich habe schon eine Karte' : 'Neu hier? Karte anlegen';
   $('auth-form').password.autocomplete = registering ? 'new-password' : 'current-password';
 
-  // Freunde und Konto
-  $('friends').hidden = $('account').hidden = !on || !open;
+  // Rang, Freunde, Schneeball, Konto
+  $('rank').hidden = $('snow').hidden = $('account').hidden = !on || !open;
+  $('friends').hidden = !on || !open || !others.length;
   if (on) {
-    const room = state.max_members - state.members.length;
-    $('friends-text').textContent = others.length
-      ? 'Alle Kaffees landen auf eurer Karte. Den Gratis-Kaffee kann jeder von euch einlösen, also sprecht euch ab.'
-      : `Zusammen geht’s schneller: Lade bis zu ${room} Freunde ein und füllt eine Karte gemeinsam. Deine Stempel behältst du.`;
-    $('members').hidden = !others.length;
+    const [it, de] = PAROLE[Math.max(state.coffees - 1, 0) % PAROLE.length];
+    $('parola').textContent = it;
+    $('parola-de').textContent = de;
+
+    const r = rank(state.coffees);
+    $('rank-name').textContent = r.name;
+    $('rank-next').textContent = r.next ? `Noch ${r.left} ${r.left === 1 ? 'Kaffee' : 'Kaffees'} bis ${r.next}` : 'Höher geht’s nicht. Complimenti!';
+    $('rank-bar').style.width = `${r.progress * 100}%`;
+
     $('members').replaceChildren(...state.members.map((m) => el('li', {},
       cup(initials(m.name), m.me ? 'mine' : 'theirs'),
       el('span', { textContent: m.me ? `${m.name} (du)` : m.name }),
       el('span', { className: 'num', textContent: `${m.stamps} Stempel` }))));
-    $('share').hidden = room < 1;
-    $('leave').hidden = !others.length;
+
+    const { friends, total, waiting, bonus_left: bonus } = state.snowball;
+    $('ball').textContent = total || '';
+    $('ball').parentElement.style.setProperty('--grow', Math.min(Math.sqrt(total / 25), 1));
+    $('snow-text').textContent = total
+      ? `${friends === 1 ? '1 Freund' : `${friends} Freunde`} von dir, ${total === 1 ? '1 Person' : `${total} Leute`} im ganzen Schneeball.`
+      : 'Lade Freunde ein. Die laden ihre Freunde ein, und dein Schneeball wächst.';
+    const left = bonus === 1 ? 'Einer ist für dich noch drin.' : `${bonus} sind für dich noch drin.`;
+    $('snow-bonus').textContent = state.invited_by && state.coffees < 2
+      ? `${state.invited_by} hat dich eingeladen. Bei deinem zweiten Kaffee bekommt ihr beide einen Stempel extra.`
+      : !bonus ? 'Du hast dir alle Extra-Stempel geholt. Dein Schneeball wächst trotzdem weiter.'
+        : waiting ? `${waiting === 1 ? '1 Freund war' : `${waiting} Freunde waren`} noch keine zweimal da. Beim zweiten Kaffee bekommt ihr beide einen Stempel extra.`
+          : `Beim zweiten Kaffee eines Freundes bekommt ihr beide einen Stempel extra. ${left}`;
     $('pw-form').username.value = state.name;
   }
 }
@@ -174,7 +213,7 @@ onClick('cancel', async () => { waitingFor = null; update(await call('cancel'));
 
 onClick('share', async () => {
   const url = `${location.origin}${location.pathname}?einladung=${state.invite_code}`;
-  const text = `Sammel mit mir Kaffee-Stempel (${config.cafeName}): zehn trinken, der elfte ist gratis.`;
+  const text = `Sammel mit mir Kaffee-Stempel (${config.cafeName}): zehn trinken, der elfte ist gratis. Beim zweiten Besuch gibt es für uns beide einen Stempel extra.`;
   if (navigator.share) {
     try { return await navigator.share({ text, url }); }
     catch (e) { if (e.name === 'AbortError') return; }
@@ -202,15 +241,11 @@ $('auth-form').addEventListener('submit', async (ev) => {
   $('auth-error').textContent = '';
   $('auth-submit').disabled = true;
   try {
-    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value, ...(isNew && { p_chip: chip() }) });
+    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value, ...(isNew && { p_chip: chip(), p_invite: invite?.code ?? null }) });
     token = r.token;
     localStorage.setItem(TOKEN, token);
     form.reset();
-    // Wer über eine Einladung neu dazukommt, ist direkt mit auf der Karte.
-    if (isNew && invite && !invite.full) {
-      try { await call('join', { p_code: invite.code }); } catch (e) { toast(errorText(e)); }
-      forgetInvite();
-    }
+    if (isNew) forgetInvite();
     await refresh();
   } catch (e) {
     if (e.code === 'chip_invalid') { localStorage.removeItem(CHIP); render(); toast(errorText(e)); }
@@ -248,7 +283,9 @@ setInterval(() => { if (!chip() && $('gate').hidden) render(state); }, 30_000);
 
 // In der Demo zählt jeder nachgespielte Scan als neuer Besuch.
 if (api.demo && scanned) await api.call('demo_new_visit');
-$('demo-fill').addEventListener('click', async (ev) => { ev.preventDefault(); update(await call('demo_fill')); });
+for (const [id, fn] of [['demo-fill', 'demo_fill'], ['demo-friend', 'demo_friend']]) {
+  $(id).addEventListener('click', async (ev) => { ev.preventDefault(); update(await call(fn)); });
+}
 
 render();
 refresh();

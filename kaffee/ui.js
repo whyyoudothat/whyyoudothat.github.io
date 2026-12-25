@@ -24,6 +24,16 @@ export function cup(label, kind) {
 }
 export const initials = (name) => (name ? [...name].slice(0, 2).join('') : '·');
 
+// Rang nach allen bestätigten Kaffees
+const RANKS = [[0, 'Espresso'], [5, 'Macchiato'], [15, 'Cappuccino'], [30, 'Barista'], [60, 'Capo']];
+export function rank(coffees) {
+  const i = RANKS.findLastIndex(([from]) => coffees >= from), next = RANKS[i + 1];
+  return {
+    name: RANKS[i][1], next: next?.[1], left: next && next[0] - coffees,
+    progress: next ? (coffees - RANKS[i][0]) / (next[0] - RANKS[i][0]) : 1,
+  };
+}
+
 export async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; }
   catch { window.prompt('Zum Kopieren markieren:', text); return false; }

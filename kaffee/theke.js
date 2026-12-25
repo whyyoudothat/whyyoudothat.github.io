@@ -1,6 +1,6 @@
 import config from './config.js';
 import { createApi, errorText } from './api.js';
-import { $, el, toast, copy } from './ui.js';
+import { $, el, toast, copy, rank } from './ui.js';
 
 const api = createApi(config);
 const TOKEN = 'kaffee-theke';
@@ -56,6 +56,8 @@ async function stayAwake() {
 const rows = new Map();  // id -> li, damit Knöpfe beim Aktualisieren nicht unter dem Finger wegspringen
 function row(r) {
   const what = r.kind === 'redeem' ? 'Gratis-Kaffee einlösen' : '1 Kaffee gekauft';
+  const who = r.coffees ? `${rank(r.coffees).name}, ${r.coffees} ${r.coffees === 1 ? 'Kaffee' : 'Kaffees'} bisher`
+    : r.invited_by ? `Neu, eingeladen von ${r.invited_by}` : 'Neu hier';
   const yes = el('button', { className: 'btn', type: 'button', textContent: r.kind === 'redeem' ? 'Ausgegeben' : 'Bezahlt' });
   const no = el('button', { className: 'btn quiet', type: 'button', textContent: 'Ablehnen' });
   yes.setAttribute('aria-label', `${r.name}, ${what}: ${yes.textContent}`);
@@ -68,7 +70,7 @@ function row(r) {
   yes.addEventListener('click', () => decide(true));
   no.addEventListener('click', () => decide(false));
   return el('li', { className: r.kind },
-    el('div', {}, el('b', { textContent: r.name }), el('span', { textContent: what })),
+    el('div', {}, el('b', { textContent: r.name }), el('span', { textContent: what }), el('small', { textContent: who })),
     el('div', { className: 'row' }, no, yes));
 }
 

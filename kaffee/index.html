@@ -15,7 +15,7 @@
 <body>
 <div id="demo" class="demo" hidden>
   <p><b>Demo.</b> Alles bleibt nur auf diesem Gerät.</p>
-  <p><a href="?chip=demo">Chip scannen (neuer Besuch)</a> <a href="theke.html" target="_blank" rel="noopener">Theke öffnen</a> <a href="#" id="demo-fill" hidden>Karte fast voll machen</a></p>
+  <p><a href="?chip=demo">Chip scannen (neuer Besuch)</a> <a href="theke.html" target="_blank" rel="noopener">Theke öffnen</a> <span id="demo-more" hidden><a href="#" id="demo-fill">Karte fast voll machen</a> <a href="#" id="demo-friend">Neuen Freund nachspielen</a></span></p>
 </div>
 
 <main>
@@ -65,6 +65,7 @@
     <div id="act-done" hidden>
       <h2>Dein Stempel ist drin</h2>
       <p>Pro Besuch gibt es einen. Halte dein Handy beim nächsten Besuch wieder an den Chip.</p>
+      <p class="parola"><span>Dein Italienisch für heute</span><b id="parola" lang="it"></b><span id="parola-de"></span></p>
     </div>
     <div id="act-wait" hidden>
       <h2 id="wait-title"></h2>
@@ -91,15 +92,29 @@
     <button class="link" id="auth-switch" type="button"></button>
   </section>
 
-  <!-- Freunde -->
-  <section id="friends" class="friends" hidden>
+  <!-- Rang -->
+  <section id="rank" class="rank" hidden>
+    <p><b>Rang: <span id="rank-name"></span></b> <span id="rank-next"></span></p>
+    <div class="bar"><i id="rank-bar"></i></div>
+  </section>
+
+  <!-- Gemeinsame Karte -->
+  <section id="friends" class="block" hidden>
     <h2 class="k">Amici</h2>
-    <p id="friends-text"></p>
+    <p>Alle Kaffees landen auf eurer Karte. Den Gratis-Kaffee kann jeder von euch einlösen, also sprecht euch ab.</p>
     <ul id="members" class="members"></ul>
-    <div class="row">
-      <button class="btn light" id="share" type="button">Freunde einladen</button>
-      <button class="link" id="leave" type="button" hidden>Karte verlassen</button>
+    <button class="link" id="leave" type="button">Karte verlassen</button>
+  </section>
+
+  <!-- Freunde bringen Freunde mit -->
+  <section id="snow" class="block" hidden>
+    <h2 class="k">Schneeball</h2>
+    <div class="snow">
+      <div class="slope"><div class="hill"><span class="ball"><span id="ball"></span></span></div></div>
+      <p id="snow-text"></p>
     </div>
+    <p id="snow-bonus"></p>
+    <button class="btn light" id="share" type="button">Freunde einladen</button>
   </section>
 
   <details id="account" class="more" hidden>
@@ -122,7 +137,7 @@
 
   <details class="more">
     <summary>Datenschutz</summary>
-    <p>Gespeichert werden dein Name, dein Passwort (nur verschlüsselt), deine Stempel, wann du sie bekommen hast und mit wem du sammelst. Das ist nötig, damit die Karte funktioniert. Es gibt keine Werbung und kein Tracking. Damit du angemeldet bleibst, merkt sich dein Browser einen Anmelde-Schlüssel.</p>
+    <p>Gespeichert werden dein Name, dein Passwort (nur verschlüsselt), deine Stempel, wann du sie bekommen hast, mit wem du sammelst und wer dich eingeladen hat. Das ist nötig, damit die Karte funktioniert. Es gibt keine Werbung und kein Tracking. Damit du angemeldet bleibst, merkt sich dein Browser einen Anmelde-Schlüssel.</p>
     <p>Mit „Konto löschen“ verschwinden dein Name, dein Passwort und deine Anmeldung sofort. Übrig bleibt nur die anonyme Zahl der verkauften Kaffees.</p>
     <p>Die Daten liegen bei Supabase, die Seite selbst bei GitHub.</p>
     <p id="operator" hidden></p>

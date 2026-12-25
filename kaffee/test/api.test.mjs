@@ -68,7 +68,7 @@ async function scenario(call, staffPassword, newVisit) {
   const tom = await reg('Tom');
   await buy(tom, 3);
   const oldInvite = s.invite_code;
-  assert.deepEqual(await call('invite_info', { p_code: oldInvite }), { names: ['Lena'], full: false });
+  assert.deepEqual(await call('invite_info', { p_code: oldInvite }), { from: 'Lena', names: ['Lena'], full: false });
   s = await call('join', { p_token: tom, p_code: oldInvite });
   assert.deepEqual([s.stamps.length, s.rewards], [2, 1]);
   assert.deepEqual(s.members.map((m) => [m.name, m.me]), [['Tom', true], ['Lena', false]]);
@@ -85,7 +85,7 @@ async function scenario(call, staffPassword, newVisit) {
   await fails(decide(true), 'no_reward');
   await decide(false);
 
-  // Gehen: eigene Stempel kommen mit, Gratis-Kaffee bleibt, alter Link ist tot
+  // Gehen: eigene Stempel kommen mit, Gratis-Kaffee bleibt
   s = await buy(tom, 9);
   assert.deepEqual([s.stamps.length, s.rewards], [2, 1]);
   assert.ok(s.stamps.every((x) => x.name === 'Tom'));
@@ -93,7 +93,7 @@ async function scenario(call, staffPassword, newVisit) {
   assert.deepEqual([s.stamps.length, s.rewards, s.members.length], [2, 0, 1]);
   s = await me(lena);
   assert.deepEqual([s.stamps.length, s.rewards, s.members.length], [0, 1, 1]);
-  await fails(call('invite_info', { p_code: oldInvite }), 'invite_invalid');
+  assert.deepEqual((await call('invite_info', { p_code: oldInvite })).names, ['Lena']);
   assert.equal((await call('leave', { p_token: tom })).stamps.length, 2, 'allein gehen ändert nichts');
 
   // Wer allein wechselt, nimmt den Gratis-Kaffee mit
@@ -104,6 +104,32 @@ async function scenario(call, staffPassword, newVisit) {
   for (const n of ['Ada', 'Ben', 'Cem', 'Dana']) await call('join', { p_token: await reg(n), p_code: s.invite_code });
   await fails(call('join', { p_token: await reg('Emil'), p_code: s.invite_code }), 'card_full');
   assert.equal((await call('invite_info', { p_code: s.invite_code })).full, true);
+
+  // Schneeball: Extra-Stempel beim zweiten Kaffee, nur für die direkte Einladung
+  const invited = async (n, code) => (await call('register', { p_name: n, p_password: 'geheim1', p_chip: chip, p_invite: code })).token;
+  const uma = await reg('Uma');
+  const vic = await invited('Vic', (await me(uma)).invite_code);
+  s = await buy(vic);
+  assert.deepEqual([s.invited_by, s.members.length, s.stamps.length], ['Uma', 2, 1]);
+  assert.deepEqual((await me(uma)).snowball, { friends: 1, total: 1, waiting: 1, bonus_left: 5 });
+  s = await buy(vic);
+  assert.deepEqual(s.stamps.map((x) => [x.name, x.bonus]), [['Vic', false], ['Vic', false], ['Vic', true], ['Uma', true]]);
+  assert.equal((await buy(vic)).stamps.length, 5, 'Bonus nur einmal');
+  const wen = await invited('Wen', s.invite_code);
+  await buy(wen, 2);
+  assert.deepEqual((await me(uma)).snowball, { friends: 1, total: 2, waiting: 0, bonus_left: 4 });
+  s = await me(vic);
+  assert.deepEqual([s.stamps.length, s.coffees, s.snowball.bonus_left], [9, 3, 4]);
+  assert.deepEqual(s.stamps.slice(5).map((x) => x.name), ['Wen', 'Wen', 'Wen', 'Vic'], 'Uma bekommt für Wen nichts');
+  // Volle Karte: eigene Karte, zählt trotzdem. Nach 5 Extra-Stempeln ist Schluss.
+  for (let i = 0; i < 5; i++) s = await buy(await invited(`Gast ${i}`, (await me(uma)).invite_code), 2);
+  assert.deepEqual([s.members.length, s.stamps.length], [1, 3]);
+  assert.deepEqual((await me(uma)).snowball, { friends: 6, total: 7, waiting: 0, bonus_left: 0 });
+  assert.equal(s.invited_by, 'Uma');
+  await ask(uma);
+  const [open] = (await call('staff_state', { p_token: staff })).requests;
+  assert.deepEqual([open.name, open.coffees, open.invited_by], ['Uma', 0, null]);
+  await decide(true);
 
   // Passwörter
   const zoe = await reg('Zoë Ünal');
@@ -124,7 +150,7 @@ async function scenario(call, staffPassword, newVisit) {
   assert.deepEqual([s.stamps.length, s.stamps[0].name, s.members.length], [2, null, 5]);
   await call('delete_account', { p_token: again });
   const end = await call('staff_state', { p_token: staff });
-  assert.deepEqual([end.requests.length, end.today_free, end.customers], [0, 1, 6]);
+  assert.deepEqual([end.requests.length, end.today_free, end.customers], [0, 1, 14]);
   await call('logout', { p_token: lena });
   await fails(me(lena), 'session');
 }

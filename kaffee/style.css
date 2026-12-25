@@ -72,8 +72,35 @@ h1:not(.k) { font-size: clamp(1.5rem, 7.2vw, 1.9rem); line-height: 1.2; text-wra
 #invite { margin: 0 0 .875rem; }
 .panel p { margin-top: .375rem; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1rem; }
-.friends { margin-top: 2.5rem; }
-.friends > p { margin-top: .625rem; }
+.block { margin-top: 2.5rem; }
+.block > p { margin-top: .625rem; }
+.block > .btn { margin-top: 1rem; }
+
+/* Rang */
+.rank { margin-top: 1.5rem; }
+.rank p { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; }
+.rank b { font-size: 1.25rem; }
+.bar { height: .5rem; margin-top: .375rem; border: 1px solid var(--white); border-radius: 1rem; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--copper); transition: width .6s ease-out; }
+
+/* Italienisch */
+.panel .parola { margin-top: 1.125rem; padding-top: 1rem; border-top: 1px solid var(--line); display: grid; }
+.parola span:first-child { color: var(--soft); font-size: .9375rem; }
+.parola b { font-size: 1.4rem; line-height: 1.25; margin: .125rem 0; }
+
+/* Schneeball rollt den Hang runter und wird mit jeder Person größer */
+.snow { display: flex; align-items: center; gap: 1.125rem; margin-top: .875rem; }
+.slope { position: relative; flex: none; width: 7.5rem; height: 6.75rem; overflow: hidden; border-radius: var(--radius); background: #2b2b2b; }
+.hill { position: absolute; left: -2rem; top: 2.8rem; width: 13rem; height: 10rem; rotate: 24deg; transform-origin: 0 0; background: var(--soft); }
+.ball { --grow: 0; --d: calc(1.5rem + 2.5rem * var(--grow)); position: absolute; left: 4.5rem; bottom: 100%; width: var(--d); height: var(--d); display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 45%, #d9d9d9); color: var(--bg); font-weight: 600; transition: width .5s, height .5s; }
+.ball span { rotate: -24deg; }
+.ball.roll { animation: roll .8s cubic-bezier(.3, .6, .4, 1); }
+@keyframes roll { from { transform: translateX(-5rem) rotate(-360deg); } }
+
+/* Bohnenregen */
+.beans { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.beans i { position: absolute; top: -3rem; width: var(--size); height: calc(var(--size) * 1.4); border-radius: 50%; background: linear-gradient(100deg, #7a4a2a 44%, #3b2113 45% 55%, #8d5733 56%); animation: fall linear backwards; }
+@keyframes fall { to { transform: translateY(calc(100vh + 6rem)) rotate(var(--turn)); } }
 .members { margin-top: 1rem; border-top: 1px solid var(--line); }
 .members li { display: flex; align-items: center; gap: .875rem; padding: .625rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .members .cup { --size: 2.25rem; flex: none; }
@@ -125,6 +152,7 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .requests { display: grid; gap: .75rem; }
 .requests li { background: var(--bg-deep); border: 1px solid var(--white); border-radius: var(--radius); padding: 1rem 1.125rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .875rem 1.5rem; }
 .requests b { display: block; font-size: 1.6rem; line-height: 1.2; overflow-wrap: anywhere; }
+.requests small { display: block; font-size: .9375rem; opacity: .8; }
 .requests .row { margin: 0; flex-wrap: nowrap; }
 .requests .btn { min-height: 3.5rem; min-width: 7.5rem; }
 .requests li.redeem { background: var(--copper); border-color: var(--copper); color: var(--bg); }
@@ -139,4 +167,4 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .stats dd { font-size: 2.25rem; line-height: 1.2; font-weight: 600; }
 .url { font-weight: 400; overflow-wrap: anywhere; user-select: all; }
 
-@media (prefers-reduced-motion: reduce) { .cup.new { animation: none; } .toast { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cup.new, .ball.roll { animation: none; } .toast { transition: none; } }

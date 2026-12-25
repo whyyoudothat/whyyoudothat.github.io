@@ -18,7 +18,14 @@ Theken-Passwort ist `demo`. Zum Ausprobieren Kundenseite und Theke in zwei Tabs 
 - Jeder Stempel und jeder Gratis-Kaffee zählt erst, wenn die Theke ihn bestätigt.
 - Bis zu 6 Personen teilen sich eine Karte. Den Gratis-Kaffee kann jeder von ihnen einlösen.
 - Eigene Stempel kommen beim Beitreten und Verlassen mit. Offene Gratis-Kaffees bleiben bei der Gruppe.
-- Pro 10 bezahlte Kaffees gibt es immer genau einen gratis, auch in der Gruppe.
+- **Schneeball:** Jede Person hat einen eigenen Einladungslink. Kommt jemand Neues darüber und trinkt den zweiten
+  Kaffee, bekommen beide einen Stempel extra (auf der Karte „+1“). Das gilt nur für direkte Einladungen und
+  höchstens 5-mal pro Person (`invite_bonus_max`, `0` schaltet den Stempel für Einladende ab). Für Freunde von
+  Freunden gibt es bewusst nichts: Prämien über mehrere Ebenen können als verbotenes Schneeballsystem gelten
+  (§ 16 Abs. 2 UWG). Die Seite zeigt nur an, wie groß der Schneeball geworden ist.
+- **Rang:** Espresso, Macchiato (5), Cappuccino (15), Barista (30), Capo (60 Kaffees). Nur zum Angeben, steht
+  auch an der Theke neben dem Namen. Grenzen in `ui.js`.
+- Nach jedem Stempel gibt es ein bisschen Italienisch (`parole.js`), bei voller Karte regnet es Kaffeebohnen.
 
 ## Einrichten
 
