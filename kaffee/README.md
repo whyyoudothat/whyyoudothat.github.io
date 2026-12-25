@@ -12,9 +12,10 @@ Theken-Passwort ist `demo`. Zum Ausprobieren Kundenseite und Theke in zwei Tabs 
 ## Regeln
 
 - 10 Kaffees ergeben einen Gratis-Kaffee, danach geht die Karte von vorne los.
-- Ein Kaffee zählt erst, wenn die Theke auf „Bezahlt“ tippt. In den Einstellungen der Theke lässt sich
-  das auf „ohne Bestätigung“ umstellen (höchstens 5 Kaffees am Tag, 10 Minuten Pause).
-  Gratis-Kaffees bestätigt immer die Theke.
+- Die Seite öffnet sich nur nach einem Chip-Scan und bleibt dann 30 Minuten offen. Zu Hause sieht man nur
+  einen Hinweis. Einladungen von Freunden merkt sich das Handy bis zum Scan.
+- Ein Stempel pro Besuch. Der nächste geht frühestens nach 3 Stunden (`visit_hours` in `kaffee.settings`).
+- Jeder Stempel und jeder Gratis-Kaffee zählt erst, wenn die Theke ihn bestätigt.
 - Bis zu 6 Personen teilen sich eine Karte. Den Gratis-Kaffee kann jeder von ihnen einlösen.
 - Eigene Stempel kommen beim Beitreten und Verlassen mit. Offene Gratis-Kaffees bleiben bei der Gruppe.
 - Pro 10 bezahlte Kaffees gibt es immer genau einen gratis, auch in der Gruppe.
@@ -34,6 +35,15 @@ Theken-Passwort ist `demo`. Zum Ausprobieren Kundenseite und Theke in zwei Tabs 
    „Chip einrichten“ steht die Adresse für den Chip. Mit Chrome auf Android lässt er sich dort direkt
    beschreiben, sonst mit der App „NFC Tools“. Mit einem anderen Handy testen, dann **sperren**, damit
    ihn niemand überschreiben kann.
+
+## Wie sicher ist das?
+
+Ein normaler NFC-Chip enthält immer dieselbe Adresse. Wer sie sich abschreibt, könnte die Seite auch zu Hause
+öffnen. Einen Stempel bekommt er trotzdem nicht, weil die Theke jeden Kaffee bestätigt. Wer niemanden vor sich
+stehen hat, tippt auf „Ablehnen“.
+
+Es gibt auch Chips, die bei jedem Scan eine neue Einmal-Adresse erzeugen (NTAG 424 DNA). Damit wäre auch das
+Öffnen zu Hause ausgeschlossen. Dafür muss die Datenbank erweitert werden, das ist noch nicht eingebaut.
 
 ## Gut zu wissen
 

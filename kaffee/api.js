@@ -17,8 +17,7 @@ const TEXTS = {
   card_full: 'Diese Karte ist schon voll besetzt.',
   already_pending: 'Du hast schon eine offene Anfrage an der Theke.',
   chip_invalid: 'Halte dein Handy nochmal an den Chip an der Theke.',
-  too_soon: 'Du hast gerade erst gestempelt. Warte ein paar Minuten.',
-  day_limit: 'Für heute ist das Stempel-Limit erreicht.',
+  one_per_visit: 'Pro Besuch gibt es einen Stempel. Bis zum nächsten Mal!',
   no_reward: 'Auf dieser Karte ist kein Gratis-Kaffee mehr offen.',
   gone: 'Diese Anfrage ist nicht mehr offen.',
   name_unknown: 'Diesen Namen gibt es nicht.',
@@ -61,10 +60,10 @@ export function supabaseCall({ supabaseUrl, supabaseKey }) {
 export const DEMO_STAFF_PASSWORD = 'demo';
 export const DEMO_CHIP = 'demo';
 const OPEN_MS = 10 * 60_000;
-const MAX_MEMBERS = 6, WAIT_MS = 10 * 60_000, PER_DAY = 5;
+const MAX_MEMBERS = 6, VISIT_MS = 3 * 3600_000;
 
 export function demoCall(storage) {
-  const KEY = 'kaffee-demo-db';
+  const KEY = 'kaffee-demo-db2';
   let db;
   const id = () => ++db.seq;
   const code = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)),
@@ -82,6 +81,9 @@ export function demoCall(storage) {
   const auth = (t) => db.members.find((m) => m.id === db.sessions[t]) ?? fail('session');
   const staff = (t) => { if (db.sessions[t] !== 'staff') fail('session'); };
   const checkPassword = (p) => { if ((p ?? '').length < 6) fail('password_length'); };
+  const checkChip = (c) => { if (c !== DEMO_CHIP) fail('chip_invalid'); };
+  const stamped = (m) => db.requests.some((r) => r.member === m.id && r.kind === 'stamp' && r.status === 'ok'
+    && !r.oldVisit && r.decided > Date.now() - VISIT_MS);
   const newCard = () => { const c = { id: id(), invite: code(10), rewards: 0 }; db.cards.push(c); return c; };
   const today = (r) => r.status === 'ok' && new Date(r.decided).toDateString() === new Date().toDateString();
 
@@ -110,7 +112,7 @@ export function demoCall(storage) {
   function fulfil(r) {
     const m = db.members.find((x) => x.id === r.member) ?? fail('gone');
     if (r.kind === 'stamp') {
-      for (let i = 0; i < r.qty; i++) db.stamps.push({ card: m.card, member: m.id });
+      db.stamps.push({ card: m.card, member: m.id });
       settle(m.card);
     } else {
       if (card(m.card).rewards < 1) fail('no_reward');
@@ -122,29 +124,30 @@ export function demoCall(storage) {
     const c = card(m.card), mine = db.requests.filter((r) => r.member === m.id);
     const pending = mine.findLast(isOpen), last = mine.findLast((r) => r.status === 'ok' || r.status === 'no');
     return {
-      name: m.name, rewards: c.rewards, invite_code: c.invite, max_members: MAX_MEMBERS,
+      name: m.name, rewards: c.rewards, invite_code: c.invite, max_members: MAX_MEMBERS, stamped: stamped(m),
       stamps: db.stamps.filter((s) => s.card === c.id).map((s) => ({
         name: db.members.find((x) => x.id === s.member)?.name ?? null, me: s.member === m.id })),
       members: crew(c.id).sort((a, b) => (b === m) - (a === m) || a.id - b.id).map((x) => ({
         name: x.name, me: x === m, stamps: db.stamps.filter((s) => s.member === x.id).length })),
-      pending: pending ? { id: pending.id, kind: pending.kind, qty: pending.qty } : null,
-      last: last ? { id: last.id, kind: last.kind, qty: last.qty, status: last.status } : null,
+      pending: pending ? { id: pending.id, kind: pending.kind } : null,
+      last: last ? { id: last.id, kind: last.kind, status: last.status } : null,
     };
   }
   function staffState() {
     const done = db.requests.filter(today);
     return {
-      auto: db.auto, chip_code: DEMO_CHIP,
+      chip_code: DEMO_CHIP,
       requests: db.requests.filter(isOpen).map((r) => ({
-        id: r.id, name: db.members.find((m) => m.id === r.member).name, kind: r.kind, qty: r.qty })),
-      today: done.filter((r) => r.kind === 'stamp').reduce((n, r) => n + r.qty, 0),
+        id: r.id, name: db.members.find((m) => m.id === r.member).name, kind: r.kind })),
+      today: done.filter((r) => r.kind === 'stamp').length,
       today_free: done.filter((r) => r.kind === 'redeem').length,
       customers: db.members.length,
     };
   }
 
   const fns = {
-    register({ p_name, hashed, p_password }) {
+    register({ p_name, hashed, p_password, p_chip }) {
+      checkChip(p_chip);
       const name = clean(p_name);
       if (name.length < 2 || name.length > 20 || /[<>\p{Cc}]/u.test(name)) fail('name_invalid');
       checkPassword(p_password);
@@ -173,22 +176,14 @@ export function demoCall(storage) {
       if (crew(m.card).length > 1) move(m, newCard().id);
       return state(m);
     },
-    request({ p_token, p_kind, p_qty, p_chip }) {
-      const m = auth(p_token), mine = db.requests.filter((r) => r.member === m.id);
-      if (mine.some(isOpen)) fail('already_pending');
-      if (p_kind === 'stamp') {
-        if (p_chip !== DEMO_CHIP) fail('chip_invalid');
-        if (!(p_qty >= 1 && p_qty <= 5)) fail('qty_invalid');
-        if (db.auto) {
-          const ok = mine.filter((r) => r.kind === 'stamp' && r.status === 'ok');
-          if (ok.some((r) => r.decided > Date.now() - WAIT_MS)) fail('too_soon');
-          if (ok.filter(today).reduce((n, r) => n + r.qty, 0) + p_qty > PER_DAY) fail('day_limit');
-        }
-      } else if (p_kind !== 'redeem') fail('kind_invalid');
+    request({ p_token, p_kind, p_chip }) {
+      const m = auth(p_token);
+      checkChip(p_chip);
+      if (db.requests.some((r) => r.member === m.id && isOpen(r))) fail('already_pending');
+      if (p_kind === 'stamp') { if (stamped(m)) fail('one_per_visit'); }
+      else if (p_kind !== 'redeem') fail('kind_invalid');
       else if (card(m.card).rewards < 1) fail('no_reward');
-      const r = { id: id(), member: m.id, kind: p_kind, qty: p_kind === 'stamp' ? p_qty : 1, status: 'pending', at: Date.now() };
-      db.requests.push(r);
-      if (p_kind === 'stamp' && db.auto) fulfil(r);
+      db.requests.push({ id: id(), member: m.id, kind: p_kind, status: 'pending', at: Date.now() });
       return state(m);
     },
     cancel({ p_token }) {
@@ -224,7 +219,6 @@ export function demoCall(storage) {
       if (p_ok) fulfil(r); else { r.status = 'no'; r.decided = Date.now(); }
       return staffState();
     },
-    staff_auto({ p_token, p_auto }) { staff(p_token); db.auto = !!p_auto; return staffState(); },
     staff_reset_password({ p_token, p_name, p_new, hashedNew }) {
       staff(p_token);
       const m = byName(p_name) ?? fail('name_unknown');
@@ -234,6 +228,16 @@ export function demoCall(storage) {
     },
   };
 
+  // Nur zum Vorführen, gibt es in der echten Datenbank nicht.
+  Object.assign(fns, {
+    demo_new_visit() { for (const r of db.requests) r.oldVisit = true; return {}; },
+    demo_fill({ p_token }) {
+      const m = auth(p_token);
+      while (db.stamps.filter((s) => s.card === m.card).length < 9) db.stamps.push({ card: m.card, member: m.id });
+      return state(m);
+    },
+  });
+
   return async (fn, args = {}) => {
     const a = { ...args };
     if (fn === 'staff_reset_password') a.p_new = code(8);
@@ -242,7 +246,7 @@ export function demoCall(storage) {
     if (a.p_new) a.hashedNew = await hash(a.p_new);
     // Ab hier ohne await, damit zwei Tabs sich nicht gegenseitig überschreiben.
     db = JSON.parse(storage.getItem(KEY) ?? 'null')
-      ?? { seq: 0, auto: false, cards: [], members: [], stamps: [], requests: [], sessions: {} };
+      ?? { seq: 0, cards: [], members: [], stamps: [], requests: [], sessions: {} };
     const result = fns[fn](a);
     storage.setItem(KEY, JSON.stringify(db));
     return result;

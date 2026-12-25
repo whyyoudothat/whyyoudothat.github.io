@@ -15,7 +15,7 @@
 <body>
 <div id="demo" class="demo" hidden>
   <p><b>Demo.</b> Alles bleibt nur auf diesem Gerät.</p>
-  <p><a href="?chip=demo">Chip-Scan nachspielen</a> <a href="theke.html" target="_blank" rel="noopener">Theke öffnen</a></p>
+  <p><a href="?chip=demo">Chip scannen (neuer Besuch)</a> <a href="theke.html" target="_blank" rel="noopener">Theke öffnen</a> <a href="#" id="demo-fill" hidden>Karte fast voll machen</a></p>
 </div>
 
 <main>
@@ -23,6 +23,14 @@
     <p class="logo"><img src="bilder/logo.webp" width="960" height="256" alt="" data-cafe></p>
     <h1>Zehn trinken, der elfte geht aufs Haus.</h1>
   </header>
+
+  <!-- Ohne Chip-Scan kommt man nicht weiter -->
+  <section id="gate" class="panel" hidden>
+    <h2 class="k">Nur im Café</h2>
+    <p id="gate-invite" hidden></p>
+    <p>Diese Seite öffnet sich nur mit dem Chip an unserer Theke. Halte dein Handy dran, dann kannst du Kaffees sammeln.</p>
+    <p id="gate-address" hidden></p>
+  </section>
 
   <!-- Einladung, wenn schon angemeldet -->
   <section id="invite" class="panel" hidden>
@@ -34,7 +42,7 @@
     </div>
   </section>
 
-  <section class="card" aria-labelledby="card-title">
+  <section id="card" class="card" hidden aria-labelledby="card-title">
     <div class="card-top">
       <h2 id="card-title" class="k">Deine Karte</h2>
       <p id="count" class="count"></p>
@@ -50,19 +58,13 @@
   <!-- Aktion: stempeln -->
   <section id="act" class="panel" hidden aria-live="polite">
     <div id="act-buy" hidden>
-      <h2>Wie viele Kaffees hast du gekauft?</h2>
-      <div class="row buy">
-        <div class="stepper">
-          <button type="button" id="minus" aria-label="Einer weniger">−</button>
-          <output id="qty">1</output>
-          <button type="button" id="plus" aria-label="Einer mehr">+</button>
-        </div>
-        <button class="btn" id="buy" type="button">Kaffee gekauft</button>
-      </div>
-    </div>
-    <div id="act-scan" hidden>
       <h2>Kaffee gekauft?</h2>
-      <p>Halte dein Handy an den Chip an der Theke. Dann kannst du hier stempeln.</p>
+      <p>Pro Besuch gibt es einen Stempel.</p>
+      <button class="btn wide" id="buy" type="button">Ja, Kaffee gekauft</button>
+    </div>
+    <div id="act-done" hidden>
+      <h2>Dein Stempel ist drin</h2>
+      <p>Pro Besuch gibt es einen. Halte dein Handy beim nächsten Besuch wieder an den Chip.</p>
     </div>
     <div id="act-wait" hidden>
       <h2 id="wait-title"></h2>

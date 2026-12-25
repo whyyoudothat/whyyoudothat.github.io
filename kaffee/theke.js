@@ -55,7 +55,7 @@ async function stayAwake() {
 
 const rows = new Map();  // id -> li, damit Knöpfe beim Aktualisieren nicht unter dem Finger wegspringen
 function row(r) {
-  const what = r.kind === 'redeem' ? 'Gratis-Kaffee einlösen' : r.qty === 1 ? '1 Kaffee' : `${r.qty} Kaffees`;
+  const what = r.kind === 'redeem' ? 'Gratis-Kaffee einlösen' : '1 Kaffee gekauft';
   const yes = el('button', { className: 'btn', type: 'button', textContent: r.kind === 'redeem' ? 'Ausgegeben' : 'Bezahlt' });
   const no = el('button', { className: 'btn quiet', type: 'button', textContent: 'Ablehnen' });
   yes.setAttribute('aria-label', `${r.name}, ${what}: ${yes.textContent}`);
@@ -84,7 +84,6 @@ function render() {
   $('today').textContent = state.today;
   $('today-free').textContent = state.today_free;
   $('customers').textContent = state.customers;
-  $('auto').checked = state.auto;
   $('chip-url').textContent = chipUrl();
 }
 const chipUrl = () => new URL(`./?chip=${state.chip_code}`, location.href).href;
@@ -103,10 +102,6 @@ $('login-form').addEventListener('submit', async (ev) => {
 });
 $('logout').addEventListener('click', async () => {
   try { await call('logout'); signOut(); } catch (e) { toast(errorText(e)); }
-});
-$('auto').addEventListener('change', async (ev) => {
-  try { update(await call('staff_auto', { p_auto: ev.target.checked })); }
-  catch (e) { ev.target.checked = !ev.target.checked; toast(errorText(e)); }
 });
 $('reset-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();

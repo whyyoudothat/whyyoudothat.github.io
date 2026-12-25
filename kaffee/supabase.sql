@@ -16,9 +16,7 @@ create table if not exists kaffee.settings (
   id             boolean primary key default true check (id),
   staff_password text,
   chip_code      text not null,
-  auto_confirm   boolean not null default false,  -- true: zählt ohne Bestätigung an der Theke
-  auto_wait_min  int not null default 10,         -- nur bei auto_confirm: Pause zwischen zwei Klicks
-  auto_per_day   int not null default 5,          -- nur bei auto_confirm: Kaffees pro Person und Tag
+  visit_hours    int not null default 3,  -- ein Stempel pro Besuch: so lange dauert es bis zum nächsten
   max_members    int not null default 6,          -- Personen pro Karte
   timezone       text not null default 'Europe/Berlin'
 );
@@ -54,7 +52,6 @@ create table if not exists kaffee.requests (
   id         bigint generated always as identity primary key,
   member_id  bigint references kaffee.members on delete set null,
   kind       text not null check (kind in ('stamp', 'redeem')),
-  qty        int not null check (qty between 1 and 5),
   status     text not null default 'pending' check (status in ('pending', 'ok', 'no', 'cancelled')),
   created_at timestamptz not null default now(),
   decided_at timestamptz
@@ -175,13 +172,26 @@ begin
   if m.id is null then raise exception 'gone'; end if;
   perform 1 from cards where id = m.card_id for update;
   if r.kind = 'stamp' then
-    insert into stamps (card_id, member_id) select m.card_id, m.id from generate_series(1, r.qty);
+    insert into stamps (card_id, member_id) values (m.card_id, m.id);
     perform settle(m.card_id);
   else
     update cards set rewards = rewards - 1 where id = m.card_id and rewards > 0;
     if not found then raise exception 'no_reward'; end if;
   end if;
   update requests set status = 'ok', decided_at = now() where id = r.id;
+end $$;
+
+-- Hat das Mitglied für diesen Besuch schon einen Stempel?
+create or replace function kaffee.stamped_this_visit(p_member bigint) returns boolean
+language sql stable set search_path = kaffee, extensions, pg_temp as $$
+  select exists (select 1 from requests where member_id = p_member and kind = 'stamp' and status = 'ok'
+    and decided_at > now() - make_interval(hours => (select visit_hours from settings)));
+$$;
+
+create or replace function kaffee.check_chip(p_chip text) returns void
+language plpgsql set search_path = kaffee, extensions, pg_temp as $$
+begin
+  if p_chip is distinct from (select chip_code from settings) then raise exception 'chip_invalid'; end if;
 end $$;
 
 create or replace function kaffee.open_since() returns timestamptz
@@ -194,6 +204,7 @@ language sql stable set search_path = kaffee, extensions, pg_temp as $$
     'rewards', c.rewards,
     'invite_code', c.invite_code,
     'max_members', s.max_members,
+    'stamped', stamped_this_visit(m.id),
     'stamps', coalesce((
       select jsonb_agg(jsonb_build_object('name', sm.name, 'me', coalesce(sm.id = m.id, false)) order by st.id)
       from stamps st left join members sm on sm.id = st.member_id where st.card_id = c.id), '[]'),
@@ -203,11 +214,11 @@ language sql stable set search_path = kaffee, extensions, pg_temp as $$
                order by (o.id = m.id) desc, o.id)
       from members o where o.card_id = c.id),
     'pending', (
-      select jsonb_build_object('id', r.id, 'kind', r.kind, 'qty', r.qty) from requests r
+      select jsonb_build_object('id', r.id, 'kind', r.kind) from requests r
       where r.member_id = m.id and r.status = 'pending' and r.created_at > open_since()
       order by r.id desc limit 1),
     'last', (
-      select jsonb_build_object('id', r.id, 'kind', r.kind, 'qty', r.qty, 'status', r.status) from requests r
+      select jsonb_build_object('id', r.id, 'kind', r.kind, 'status', r.status) from requests r
       where r.member_id = m.id and r.status in ('ok', 'no') order by r.id desc limit 1))
   from members m join cards c on c.id = m.card_id cross join settings s
   where m.id = p_member;
@@ -215,10 +226,11 @@ $$;
 
 -- ---------------------------------------------------------------- Für Kunden
 
-create or replace function public.kaffee_register(p_name text, p_password text) returns jsonb
+create or replace function public.kaffee_register(p_name text, p_password text, p_chip text) returns jsonb
 language plpgsql security definer set search_path = kaffee, extensions, pg_temp as $$
 declare v_name text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g'); v_card bigint; v_id bigint;
 begin
+  perform check_chip(p_chip);
   if length(v_name) not between 2 and 20 or v_name ~ '[[:cntrl:]<>]' then raise exception 'name_invalid'; end if;
   perform check_password(p_password);
   insert into cards (invite_code) values (random_code(10)) returning id into v_card;
@@ -295,33 +307,22 @@ begin
   return state(m.id);
 end $$;
 
-create or replace function public.kaffee_request(p_token text, p_kind text, p_qty int, p_chip text) returns jsonb
+create or replace function public.kaffee_request(p_token text, p_kind text, p_chip text) returns jsonb
 language plpgsql security definer set search_path = kaffee, extensions, pg_temp as $$
-declare m members := member_of(p_token, true); s settings; v_id bigint; v_today int; v_last timestamptz;
+declare m members := member_of(p_token, true);
 begin
-  select * into s from settings;
+  perform check_chip(p_chip);
   if exists (select 1 from requests where member_id = m.id and status = 'pending' and created_at > open_since()) then
     raise exception 'already_pending';
   end if;
   if p_kind = 'stamp' then
-    if p_chip is distinct from s.chip_code then raise exception 'chip_invalid'; end if;
-    if p_qty is null or p_qty not between 1 and 5 then raise exception 'qty_invalid'; end if;
-    if s.auto_confirm then
-      select max(decided_at), coalesce(sum(qty) filter
-               (where decided_at >= date_trunc('day', now() at time zone s.timezone) at time zone s.timezone), 0)
-        into v_last, v_today from requests where member_id = m.id and kind = 'stamp' and status = 'ok';
-      if v_last > now() - make_interval(mins => s.auto_wait_min) then raise exception 'too_soon'; end if;
-      if v_today + p_qty > s.auto_per_day then raise exception 'day_limit'; end if;
-    end if;
+    if stamped_this_visit(m.id) then raise exception 'one_per_visit'; end if;
   elsif p_kind = 'redeem' then
     if (select rewards from cards where id = m.card_id) < 1 then raise exception 'no_reward'; end if;
   else
     raise exception 'kind_invalid';
   end if;
-  insert into requests (member_id, kind, qty)
-  values (m.id, p_kind, case when p_kind = 'stamp' then p_qty else 1 end) returning id into v_id;
-  -- Gratis-Kaffees bestätigt immer die Theke.
-  if p_kind = 'stamp' and s.auto_confirm then perform fulfil(v_id); end if;
+  insert into requests (member_id, kind) values (m.id, p_kind);
   return state(m.id);
 end $$;
 
@@ -373,14 +374,12 @@ begin
   select * into s from settings;
   v_day := date_trunc('day', now() at time zone s.timezone) at time zone s.timezone;
   return jsonb_build_object(
-    'auto', s.auto_confirm,
     'chip_code', s.chip_code,
     'requests', coalesce((
-      select jsonb_agg(jsonb_build_object('id', r.id, 'name', m.name, 'kind', r.kind, 'qty', r.qty) order by r.id)
+      select jsonb_agg(jsonb_build_object('id', r.id, 'name', m.name, 'kind', r.kind) order by r.id)
       from requests r join members m on m.id = r.member_id
       where r.status = 'pending' and r.created_at > open_since()), '[]'),
-    'today', (select coalesce(sum(qty) filter (where kind = 'stamp'), 0) from requests
-              where status = 'ok' and decided_at >= v_day),
+    'today', (select count(*) from requests where status = 'ok' and kind = 'stamp' and decided_at >= v_day),
     'today_free', (select count(*) from requests where status = 'ok' and kind = 'redeem' and decided_at >= v_day),
     'customers', (select count(*) from members));
 end $$;
@@ -394,14 +393,6 @@ begin
   if not found then raise exception 'gone'; end if;
   if p_ok then perform fulfil(p_id);
   else update requests set status = 'no', decided_at = now() where id = p_id; end if;
-  return public.kaffee_staff_state(p_token);
-end $$;
-
-create or replace function public.kaffee_staff_auto(p_token text, p_auto boolean) returns jsonb
-language plpgsql security definer set search_path = kaffee, extensions, pg_temp as $$
-begin
-  perform require_staff(p_token);
-  update settings set auto_confirm = coalesce(p_auto, false) where id;
   return public.kaffee_staff_state(p_token);
 end $$;
 

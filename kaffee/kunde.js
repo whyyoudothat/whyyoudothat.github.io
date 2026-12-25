@@ -4,24 +4,24 @@ import { $, el, toast, cup, initials, copy } from './ui.js';
 
 const api = createApi(config);
 const TOKEN = 'kaffee-token', CHIP = 'kaffee-chip', INVITE = 'kaffee-einladung';
-const CHIP_MS = 15 * 60_000;  // so lange nach dem Scan darf gestempelt werden
+const CHIP_MS = 30 * 60_000;  // so lange bleibt die Seite nach einem Scan offen
 
 let token = localStorage.getItem(TOKEN);
 let state = null;       // letzter Stand vom Server
 let invite = null;      // { code, names, full }
 let registering = true;
-let qty = 1;
 let waitingFor = null;  // id der offenen Anfrage
 let poll;
 
 // Chip-Code und Einladung merken und aus der Adresse nehmen, damit sie nicht im Lesezeichen landen.
 const params = new URLSearchParams(location.search);
-if (params.has('chip')) sessionStorage.setItem(CHIP, JSON.stringify({ code: params.get('chip'), at: Date.now() }));
-if (params.has('einladung')) sessionStorage.setItem(INVITE, params.get('einladung'));
+const scanned = params.has('chip');
+if (scanned) localStorage.setItem(CHIP, JSON.stringify({ code: params.get('chip'), at: Date.now() }));
+if (params.has('einladung')) localStorage.setItem(INVITE, params.get('einladung'));
 if (params.size) history.replaceState(null, '', location.pathname);
 
 const chip = () => {
-  const c = JSON.parse(sessionStorage.getItem(CHIP) ?? 'null');
+  const c = JSON.parse(localStorage.getItem(CHIP) ?? 'null');
   return c && Date.now() - c.at < CHIP_MS ? c.code : null;
 };
 
@@ -30,7 +30,7 @@ async function call(fn, args) {
     return await api.call(fn, { p_token: token, ...args });
   } catch (e) {
     if (e.code === 'session') signOut();
-    if (e.code === 'chip_invalid') sessionStorage.removeItem(CHIP);
+    if (e.code === 'chip_invalid') localStorage.removeItem(CHIP);
     throw e;
   }
 }
@@ -66,12 +66,7 @@ function update(next) {
 function announce(done) {
   navigator.vibrate?.(done.status === 'ok' ? [60, 60, 120] : 200);
   if (done.status === 'no') toast('Die Theke hat das nicht bestätigt. Frag kurz nach.');
-  else if (done.kind === 'redeem') toast('Bestätigt. Lass dir deinen Gratis-Kaffee schmecken!');
-  else stamped(done.qty);
-}
-function stamped(n) {
-  sessionStorage.removeItem(CHIP);  // ein Scan, ein Einkauf
-  toast(n === 1 ? 'Gestempelt!' : `${n} Stempel dazu!`);
+  else toast(done.kind === 'redeem' ? 'Bestätigt. Lass dir deinen Gratis-Kaffee schmecken!' : 'Gestempelt!');
 }
 
 async function refresh() {
@@ -91,6 +86,14 @@ function render(before) {
   const on = !!state, others = state?.members.filter((m) => !m.me) ?? [];
   const foreign = invite && invite.code !== state?.invite_code;
 
+  // Tür: ohne frischen Chip-Scan ist alles zu (eine offene Anfrage darf man noch abwarten)
+  const open = !!chip() || !!state?.pending;
+  $('gate').hidden = open;
+  $('card').hidden = !open;
+  $('gate-invite').hidden = !foreign || invite.full;
+  if (invite) $('gate-invite').textContent = `Du bist eingeladen, mit ${invite.names.join(', ')} eine Karte zu füllen. Die Einladung ist auf diesem Handy gemerkt.`;
+  $('demo-fill').hidden = !on || !open;
+
   // Karte
   const stamps = state?.stamps ?? [], had = before ? before.stamps.length : stamps.length;
   const isNew = (i) => before && (state.rewards > before.rewards || i >= had);
@@ -109,21 +112,18 @@ function render(before) {
   $('redeem').hidden = !n || !!state.pending;
 
   // Aktion
-  $('act').hidden = !on;
+  $('act').hidden = !on || !open;
   if (on) {
-    const p = state.pending, scanned = !!chip();
+    const p = state.pending;
     $('act-wait').hidden = !p;
-    $('act-buy').hidden = !!p || !scanned;
-    $('act-scan').hidden = !!p || scanned;
+    $('act-buy').hidden = !!p || state.stamped;
+    $('act-done').hidden = !!p || !state.stamped;
     if (p) $('wait-title').textContent = p.kind === 'redeem' ? 'Gratis-Kaffee: wartet auf die Theke'
-      : `${p.qty} ${p.qty === 1 ? 'Kaffee' : 'Kaffees'}: wartet auf die Theke`;
+      : 'Dein Kaffee: wartet auf die Theke';
   }
-  $('qty').textContent = qty;
-  $('minus').disabled = qty <= 1;
-  $('plus').disabled = qty >= 5;
 
   // Einladung
-  $('invite').hidden = !(on && foreign);
+  $('invite').hidden = !(on && foreign && open);
   if (on && foreign) {
     const who = invite.names.join(', ');
     $('invite-title').textContent = `Mit ${who} sammeln?`;
@@ -134,7 +134,7 @@ function render(before) {
   }
 
   // Anmelden
-  $('auth').hidden = on || !!token;
+  $('auth').hidden = on || !!token || !open;
   $('auth-title').textContent = registering ? 'Karte anlegen' : 'Anmelden';
   $('auth-text').hidden = !invite;
   if (invite) $('auth-text').textContent = invite.full
@@ -146,7 +146,7 @@ function render(before) {
   $('auth-form').password.autocomplete = registering ? 'new-password' : 'current-password';
 
   // Freunde und Konto
-  $('friends').hidden = $('account').hidden = !on;
+  $('friends').hidden = $('account').hidden = !on || !open;
   if (on) {
     const room = state.max_members - state.members.length;
     $('friends-text').textContent = others.length
@@ -165,18 +165,9 @@ function render(before) {
 
 // ---------------------------------------------------------------- Aktionen
 
-$('minus').addEventListener('click', () => { qty--; render(); });
-$('plus').addEventListener('click', () => { qty++; render(); });
-
-onClick('buy', async () => {
-  const next = await call('request', { p_kind: 'stamp', p_qty: qty, p_chip: chip() });
-  const n = qty;
-  qty = 1;
-  if (!next.pending) stamped(n);
-  update(next);
-});
+onClick('buy', async () => update(await call('request', { p_kind: 'stamp', p_chip: chip() })));
 onClick('redeem', async () => {
-  update(await call('request', { p_kind: 'redeem', p_qty: 1, p_chip: null }));
+  update(await call('request', { p_kind: 'redeem', p_chip: chip() }));
   $('act').scrollIntoView({ block: 'center', behavior: 'smooth' });
 });
 onClick('cancel', async () => { waitingFor = null; update(await call('cancel')); });
@@ -195,7 +186,7 @@ onClick('leave', async () => {
   update(await call('leave'));
 });
 
-function forgetInvite() { invite = null; sessionStorage.removeItem(INVITE); }
+function forgetInvite() { invite = null; localStorage.removeItem(INVITE); }
 onClick('invite-yes', async () => {
   const next = await call('join', { p_code: invite.code });
   forgetInvite();
@@ -211,7 +202,7 @@ $('auth-form').addEventListener('submit', async (ev) => {
   $('auth-error').textContent = '';
   $('auth-submit').disabled = true;
   try {
-    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value });
+    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value, ...(isNew && { p_chip: chip() }) });
     token = r.token;
     localStorage.setItem(TOKEN, token);
     form.reset();
@@ -222,7 +213,8 @@ $('auth-form').addEventListener('submit', async (ev) => {
     }
     await refresh();
   } catch (e) {
-    $('auth-error').textContent = errorText(e);
+    if (e.code === 'chip_invalid') { localStorage.removeItem(CHIP); render(); toast(errorText(e)); }
+    else $('auth-error').textContent = errorText(e);
   } finally {
     $('auth-submit').disabled = false;
   }
@@ -250,13 +242,19 @@ onClick('delete', async () => {
 $('demo').hidden = !api.demo;
 if (config.operator) { $('operator').textContent = `Verantwortlich: ${config.operator}`; $('operator').hidden = false; }
 if (config.imprintUrl) { $('imprint').href = config.imprintUrl; $('imprint').hidden = false; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+if (config.address) { $('gate-address').textContent = config.address; $('gate-address').hidden = false; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(state); refresh(); } });
+setInterval(() => { if (!chip() && $('gate').hidden) render(state); }, 30_000);
+
+// In der Demo zählt jeder nachgespielte Scan als neuer Besuch.
+if (api.demo && scanned) await api.call('demo_new_visit');
+$('demo-fill').addEventListener('click', async (ev) => { ev.preventDefault(); update(await call('demo_fill')); });
 
 render();
 refresh();
-const code = sessionStorage.getItem(INVITE);
+const code = localStorage.getItem(INVITE);
 if (code) {
   api.call('invite_info', { p_code: code })
     .then((info) => { invite = { code, ...info }; render(); })
-    .catch((e) => { if (e.code === 'invite_invalid') sessionStorage.removeItem(INVITE); toast(errorText(e)); });
+    .catch((e) => { if (e.code === 'invite_invalid') localStorage.removeItem(INVITE); toast(errorText(e)); });
 }
