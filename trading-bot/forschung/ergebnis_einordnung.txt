@@ -1,0 +1,4 @@
+K2 BTC/ETH/SOL        Sh  1.24 R  34.0 DD  37.9 | Sh  1.35 R  36.8 DD  37.9 | Sh  1.13 R  31.3 DD  27.2
+  Mischung 30 % BTC   Sh  0.85 R  14.5 DD  31.7 | Sh  0.80 R  15.9 DD  31.7 | Sh  0.97 R  13.1 DD  18.6
+K2 BTC/ETH            Sh  0.97 R  19.5 DD  33.3 | Sh  1.10 R  24.4 DD  33.3 | Sh  0.82 R  14.8 DD  22.1
+  Mischung 24 % BTC   Sh  0.85 R  11.7 DD  25.9 | Sh  0.80 R  12.9 DD  25.9 | Sh  0.97 R  10.4 DD  15.0

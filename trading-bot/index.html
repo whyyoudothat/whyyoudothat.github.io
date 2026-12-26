@@ -6,13 +6,13 @@
 <meta name="robots" content="noindex">
 <title>Trading-Bot</title>
 <style>
-  :root { color-scheme: light dark; --bg:#fff; --text:#191919; --text2:#666; --linie:#e4e4e4; --k2:#257de0; --bot:#f47230; --x2:#00b894; --btc:#8a8a8a; --flaeche:#f7f7f7; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#191919; --text:#efefef; --text2:#9c9c9c; --linie:#343434; --k2:#338ced; --bot:#e76624; --x2:#00a888; --btc:#8f8f8f; --flaeche:#222; } }
+  :root { color-scheme: light dark; --bg:#fff; --text:#191919; --text2:#666; --linie:#e4e4e4; --k2:#257de0; --bot:#f47230; --x2:#00b894; --btc:#8a8a8a; --mix:#8a8a8a; --flaeche:#f7f7f7; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#191919; --text:#efefef; --text2:#9c9c9c; --linie:#343434; --k2:#338ced; --bot:#e76624; --x2:#00a888; --btc:#8f8f8f; --mix:#8f8f8f; --flaeche:#222; } }
   * { box-sizing:border-box; } body { margin:0 auto; max-width:760px; padding:24px 16px 48px; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
   h1 { font-size:1.5rem; margin:0; } h2 { font-size:1.05rem; margin:36px 0 8px; } p { margin:4px 0; } .leise { color:var(--text2); font-size:.9rem; }
   #konten { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0 24px; margin-top:20px; }
   .konto { border-top:3px solid var(--f); padding:12px 0 16px; } .konto b { display:block; font-size:1.7rem; font-weight:600; line-height:1.25; }
-  .legende { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:.9rem; color:var(--text2); } .legende span::before, .tipp span::before { content:""; display:inline-block; width:14px; height:0; border-top:3px solid var(--f); margin-right:6px; vertical-align:middle; }
+  .legende { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:.9rem; color:var(--text2); } .legende .mix::before, .tipp .mix::before { border-top-style:dashed !important; } .legende span::before, .tipp span::before { content:""; display:inline-block; width:14px; height:0; border-top:3px solid var(--f); margin-right:6px; vertical-align:middle; }
   #bild { position:relative; margin-top:8px; touch-action:pan-y; } svg { display:block; width:100%; height:260px; overflow:visible; } svg text { fill:var(--text2); font-size:12px; }
   .tipp { position:absolute; top:0; pointer-events:none; background:var(--bg); border:1px solid var(--linie); border-radius:6px; padding:8px 10px; font-size:.85rem; white-space:nowrap; } .tipp div { display:flex; justify-content:space-between; gap:14px; } .tipp span { color:var(--text2); }
   .rolle { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; } th { text-align:left; font-weight:500; color:var(--text2); } th,td { padding:7px 12px 7px 0; border-bottom:1px solid var(--linie); white-space:nowrap; } .r { text-align:right; }
@@ -63,10 +63,12 @@ function zeigen(s) {
     $("konten").append(k);
   }
   const tage = Object.keys(s.btc).filter((d) => d >= AB).sort();
-  const reihen = [...KONTEN.map(([id, name]) => [id, name, s.konten[id].verlauf]), ["btc", "Bitcoin halten", s.btc]]
+  // Fairer Massstab: so viel Bitcoin, wie K2 im Schnitt investiert ist, ohne jede Regel
+  const mix = {}; tage.forEach((d, i) => { mix[d] = i ? mix[tage[i - 1]] * (1 + 0.3 * (s.btc[d] / s.btc[tage[i - 1]] - 1)) : 1; });
+  const reihen = [...KONTEN.map(([id, name]) => [id, name, s.konten[id].verlauf]), ["btc", "Bitcoin halten", s.btc], ["mix", "30 % Bitcoin, 70 % Bargeld", mix]]
     .map(([id, name, v]) => ({ id, name, w: tage.map((d) => (v[d] / v[tage.find((t) => v[t])] - 1) * 100) }));
-  for (const r of reihen) { const e = el("span", r.name); e.style.setProperty("--f", `var(--${r.id})`); $("legende").append(e); }
-  $("tage").append(zeile(["Tag", ...reihen.map((r) => r.name)], "th", [1,2,3,4]), ...tage.map((d, i) => zeile([tag(d) + d.slice(0,4), ...reihen.map((r) => proz(r.w[i]))], "td", [1,2,3,4])).reverse());
+  for (const r of reihen) { const e = el("span", r.name, r.id); e.style.setProperty("--f", `var(--${r.id})`); $("legende").append(e); }
+  $("tage").append(zeile(["Tag", ...reihen.map((r) => r.name)], "th", [1,2,3,4,5]), ...tage.map((d, i) => zeile([tag(d) + d.slice(0,4), ...reihen.map((r) => proz(r.w[i]))], "td", [1,2,3,4,5])).reverse());
   bild(tage, reihen);
   const alle = KONTEN.flatMap(([id, name]) => s.konten[id].journal.map((j) => ({ ...j, name }))).sort((a, b) => b.zeit.localeCompare(a.zeit)).slice(0, 30);
   $("trades").append(zeile(["Zeit (UTC)", "Konto", "Was", "Kurs", "Ergebnis", "Grund"], "th", [3,4]), ...alle.map((j) => zeile([tag(j.zeit) + " " + j.zeit.slice(11), j.name, j.art + " " + j.coin,
@@ -82,13 +84,13 @@ function bild(tage, reihen) {
     for (let v = lo; v <= hi + 1e-9; v += st) g.append(sv("line", { x1: L, x2: B - R, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--text2)" : "var(--linie)" }), sv("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, (v < 0 ? "−" : "") + Math.abs(v) + " %"));
     const n = Math.min(tage.length, Math.max(2, Math.floor(B / 110)));
     for (let k = 0; k < n; k++) { const i = Math.round(k * (tage.length - 1) / Math.max(1, n - 1)); g.append(sv("text", { x: x(i), y: H - 4, "text-anchor": k === 0 ? "start" : k === n - 1 ? "end" : "middle" }, tag(tage[i]))); }
-    for (const r of [...reihen].reverse()) g.append(sv("path", { d: r.w.map((v, i) => Number.isFinite(v) ? (Number.isFinite(r.w[i - 1]) ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1) : "").join(""), fill: "none", stroke: `var(--${r.id})`, "stroke-width": 2, "stroke-linejoin": "round" }));
+    for (const r of [...reihen].reverse()) g.append(sv("path", { d: r.w.map((v, i) => Number.isFinite(v) ? (Number.isFinite(r.w[i - 1]) ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1) : "").join(""), fill: "none", stroke: `var(--${r.id})`, "stroke-width": 2, "stroke-linejoin": "round", "stroke-dasharray": r.id === "mix" ? "5 4" : "none" }));
     const strich = sv("line", { y1: O, y2: H - U, stroke: "var(--text2)", visibility: "hidden" }); g.append(strich); box.append(g);
     const tipp = el("div", null, "tipp"); tipp.hidden = true; box.append(tipp); let i0 = tage.length - 1;
     const an = (i) => {
       i0 = i = Math.max(0, Math.min(tage.length - 1, i)); strich.setAttribute("x1", x(i)); strich.setAttribute("x2", x(i)); strich.setAttribute("visibility", "visible");
       tipp.textContent = ""; tipp.append(el("strong", tag(tage[i]) + tage[i].slice(0,4)));
-      for (const r of reihen) { const d = el("div"), n = el("span", r.name); n.style.setProperty("--f", `var(--${r.id})`); d.append(n, el("strong", proz(r.w[i]))); tipp.append(d); }
+      for (const r of reihen) { const d = el("div"), n = el("span", r.name, r.id); n.style.setProperty("--f", `var(--${r.id})`); d.append(n, el("strong", proz(r.w[i]))); tipp.append(d); }
       tipp.hidden = false; const b = tipp.offsetWidth; tipp.style.left = (x(i) + 12 + b > B ? Math.max(0, x(i) - 12 - b) : x(i) + 12) + "px";
     };
     const aus = () => { tipp.hidden = true; strich.setAttribute("visibility", "hidden"); };
