@@ -36,7 +36,7 @@ const QUELLE = "https://raw.githubusercontent.com/whyyoudothat/whyyoudothat.gith
 const KONTEN = [["k2","K2","1 % Risiko, kein Nachkauf"],["bot","Bot","1 % Risiko"],["x2","X2","2 % Risiko, mit Hebel"]];
 const AB = "2026-11-12", $ = (id) => document.getElementById(id);
 const euro = (x) => x.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
-const proz = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}) + " %";
+const proz = (x) => !Number.isFinite(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}) + " %";
 const tag = (d) => d.slice(8,10) + "." + d.slice(5,7) + ".";
 const el = (t, text, klasse) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (klasse) e.className = klasse; return e; };
 const zeile = (werte, t = "td", rechts = []) => { const r = el("tr"); werte.forEach((w,i) => r.append(el(t, w, rechts.includes(i) ? "r" : ""))); return r; };
@@ -44,14 +44,15 @@ const sv = (n, a, text) => { const e = document.createElementNS("http://www.w3.o
 
 async function holen() {
   for (const u of [QUELLE + "?" + Math.floor(Date.now() / 3e5), "start.json"]) {
-    try { const r = await fetch(u); if (r.ok) return await r.json(); } catch {}
+    try { const r = await fetch(u); if (r.ok) return { ...await r.json(), ersatz: u === "start.json" }; } catch {}
   }
   throw new Error();
 }
 function zeigen(s) {
   $("zeit").textContent = "Stand: " + new Date(s.zeit).toLocaleString("de-DE",{dateStyle:"medium",timeStyle:"short"}) + " Uhr.";
   const alt = (Date.now() - s.zeit) / 36e5;
-  if (alt > 14) { $("warnung").hidden = false; $("warnung").textContent = "Der letzte Lauf ist " + Math.round(alt) + " Stunden her. Beim nächsten Lauf holt der Bot alles nach."; }
+  if (s.ersatz) { $("warnung").hidden = false; $("warnung").textContent = "Der aktuelle Stand ist gerade nicht abrufbar. Du siehst den Stand vom Umzug des Bots."; }
+  else if (alt > 14) { $("warnung").hidden = false; $("warnung").textContent = "Der letzte Lauf ist " + Math.round(alt) + " Stunden her. Beim nächsten Lauf holt der Bot alles nach."; }
   for (const [id, name, info] of KONTEN) {
     const z = s.konten[id]; let w = z.bargeld; for (const c in z.positionen) w += z.positionen[c].menge * s.preise[c];
     const k = el("div", null, "konto"); k.style.setProperty("--f", `var(--${id})`);
@@ -63,7 +64,7 @@ function zeigen(s) {
   }
   const tage = Object.keys(s.btc).filter((d) => d >= AB).sort();
   const reihen = [...KONTEN.map(([id, name]) => [id, name, s.konten[id].verlauf]), ["btc", "Bitcoin halten", s.btc]]
-    .map(([id, name, v]) => ({ id, name, w: tage.map((d) => (v[d] / v[tage[0]] - 1) * 100) }));
+    .map(([id, name, v]) => ({ id, name, w: tage.map((d) => (v[d] / v[tage.find((t) => v[t])] - 1) * 100) }));
   for (const r of reihen) { const e = el("span", r.name); e.style.setProperty("--f", `var(--${r.id})`); $("legende").append(e); }
   $("tage").append(zeile(["Tag", ...reihen.map((r) => r.name)], "th", [1,2,3,4]), ...tage.map((d, i) => zeile([tag(d) + d.slice(0,4), ...reihen.map((r) => proz(r.w[i]))], "td", [1,2,3,4])).reverse());
   bild(tage, reihen);
@@ -81,7 +82,7 @@ function bild(tage, reihen) {
     for (let v = lo; v <= hi + 1e-9; v += st) g.append(sv("line", { x1: L, x2: B - R, y1: y(v), y2: y(v), stroke: v === 0 ? "var(--text2)" : "var(--linie)" }), sv("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, (v < 0 ? "−" : "") + Math.abs(v) + " %"));
     const n = Math.min(tage.length, Math.max(2, Math.floor(B / 110)));
     for (let k = 0; k < n; k++) { const i = Math.round(k * (tage.length - 1) / Math.max(1, n - 1)); g.append(sv("text", { x: x(i), y: H - 4, "text-anchor": k === 0 ? "start" : k === n - 1 ? "end" : "middle" }, tag(tage[i]))); }
-    for (const r of [...reihen].reverse()) g.append(sv("path", { d: r.w.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(""), fill: "none", stroke: `var(--${r.id})`, "stroke-width": 2, "stroke-linejoin": "round" }));
+    for (const r of [...reihen].reverse()) g.append(sv("path", { d: r.w.map((v, i) => Number.isFinite(v) ? (Number.isFinite(r.w[i - 1]) ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1) : "").join(""), fill: "none", stroke: `var(--${r.id})`, "stroke-width": 2, "stroke-linejoin": "round" }));
     const strich = sv("line", { y1: O, y2: H - U, stroke: "var(--text2)", visibility: "hidden" }); g.append(strich); box.append(g);
     const tipp = el("div", null, "tipp"); tipp.hidden = true; box.append(tipp); let i0 = tage.length - 1;
     const an = (i) => {

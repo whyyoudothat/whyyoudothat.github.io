@@ -84,6 +84,34 @@ class Nachspielen(unittest.TestCase):
         self.assertTrue(all(z["hoechststand"] >= 1000 and not z["notaus"] for z in s["konten"].values()))
 
 
+    def test_spaete_4h_kerze_aendert_nichts(self):
+        for g in range(START + 5 * H4, START + 60 * H4, 5 * H4):
+            m = welt(saat=2); a, b = frisch(m), frisch(m); jetzt = g + 2 * M5
+            kurse = lambda bis, ohne=None: {c: {"m5": {z: k for z, k in m[c]["m5"].items() if z < bis},
+                                                "h4": {z: k for z, k in m[c]["h4"].items() if z + H4 <= bis and (c, z) != ohne}} for c in COINS}
+            luecke = kurse(jetzt, ("SOL", g - H4)); bis = bot.grenze_finden(a, luecke, jetzt); self.assertEqual(bis, g)
+            bot.abspielen(a, luecke, bis); voll = kurse(g + H4); self.assertEqual(bot.grenze_finden(a, voll, g + H4), g + H4)
+            bot.abspielen(a, voll, g + H4); bot.abspielen(b, voll, g + H4); self.assertEqual(a, b)
+
+    def test_gestrichener_coin_haelt_die_anderen_nicht_auf(self):
+        m = welt(saat=1); schluss = START + 5 * 6 * H4; ende = START + 70 * H4
+        for art in ("m5", "h4"):
+            m["SOL"][art] = {z: k for z, k in m["SOL"][art].items() if z < schluss}
+        s = frisch(m)
+        for z in range(START + 7 * H4, ende + 1, 7 * H4):
+            bis = bot.grenze_finden(s, m, z)
+            if bis > s["zeit"]: bot.abspielen(s, m, bis)
+        self.assertEqual(s["zeit"], ende)
+        self.assertTrue(all("SOL" not in k["positionen"] for k in s["konten"].values()))
+
+    def test_in_einer_handelspause_wird_nicht_gehandelt(self):
+        m = welt(saat=5); pause = range(START + 20 * H4 - 6 * M5, START + 20 * H4 + 12 * M5, M5)
+        for z in pause: del m["ETH"]["m5"][z]
+        s = frisch(m); bot.abspielen(s, m, START + 60 * H4)
+        zeiten = {bot.uhr(z) for z in pause}
+        self.assertFalse([j for k in s["konten"].values() for j in k["journal"] if j["coin"] == "ETH" and j["zeit"] in zeiten])
+
+
 class Regeln(unittest.TestCase):
     def konto(self, name="bot", **mehr):
         z = bot.neues_konto(); z.update(tag=bot.datum(START), **mehr); return z, bot.KONTEN[name]
@@ -128,7 +156,10 @@ class Datei(unittest.TestCase):
     def test_kaputt_oder_weg_legt_kein_neues_konto_an(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "stand.json"); self.assertRaises(bot.Fehler, bot.laden, p)
-            for inhalt in ("{", "{}", '{"konten": {}, "zeit": 0}'):
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "start.json"), encoding="utf-8") as f: gut = json.load(f)
+            kaputt = json.loads(json.dumps(gut)); kaputt["konten"]["k2"]["bargeld"] = float("nan")
+            ohne = json.loads(json.dumps(gut)); del ohne["konten"]["k2"]["sperre"]
+            for inhalt in ("{", "{}", '{"konten": {}, "zeit": 0}', json.dumps(kaputt), json.dumps(ohne), json.dumps({**gut, "zeit": 9 * 10**15})):
                 with open(p, "w") as f: f.write(inhalt)
                 self.assertRaises(bot.Fehler, bot.laden, p)
                 with open(p) as f: self.assertEqual(f.read(), inhalt)
