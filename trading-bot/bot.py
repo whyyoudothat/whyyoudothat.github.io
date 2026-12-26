@@ -10,11 +10,13 @@ und spielt sie der Reihe nach ab. Wann und wie oft er startet, aendert am Ergebn
 Regel (alle Konten): SMA 20 ueber SMA 50 auf 4-Stunden-Kerzen = investiert, sonst Bargeld.
 Stop bei 2 x ATR(14). Unterschiede stehen in KONTEN. Anleitung: README.md
 """
+import http.client
 import json
 import math
 import os
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -28,6 +30,7 @@ STOP_SCHLUPF = 0.001     # Stops werden 0,1 % schlechter ausgefuehrt (am alten B
 GEBUEHR = 0.001          # wird mitgezaehlt, aber getrennt ausgewiesen (der alte Bot kannte keine)
 ZINS_JAHR = 0.10         # X2: geliehenes Spielgeld
 NOTAUS = 50.0            # Prozent unter dem Hoechststand
+EINGESTELLT = 3 * TAG    # so lange keine Kerze: der Coin gilt als gestrichen
 STAND = os.environ.get("BOT_STAND", os.path.join(os.path.dirname(os.path.abspath(__file__)), "stand.json"))
 
 KONTEN = {
@@ -57,7 +60,9 @@ def _abruf(parameter):
         try:
             with urllib.request.urlopen(url, timeout=20) as antwort:
                 return json.load(antwort)
-        except (OSError, ValueError) as fehler:
+        except (OSError, ValueError, http.client.HTTPException) as fehler:
+            if isinstance(fehler, urllib.error.HTTPError) and fehler.code == 400:
+                return []                   # Coin gibt es nicht mehr
             letzter = fehler
             time.sleep(2 ** versuch)
     raise Fehler(f"Kurse nicht erreichbar: {letzter}")
@@ -195,16 +200,41 @@ def schritt(z, regel, zeit, kerze, signale):
 def abspielen(stand, markt, bis):
     """Spielt alle 5-Minuten-Kerzen von stand['zeit'] bis `bis` ab."""
     letzte = stand["preise"]
+    gesehen = stand.setdefault("gesehen", {c: stand["zeit"] for c in COINS})
+    warten = stand.setdefault("warten", {})
     for zeit in range(stand["zeit"], bis, M5):
         kerze = {}
         for c in COINS:                     # fehlt eine Kerze (Handelspause), gilt der letzte Kurs
-            kerze[c] = markt[c]["m5"].get(zeit) or (letzte[c],) * 4
+            echt = markt[c]["m5"].get(zeit)
+            kerze[c] = echt or (letzte[c],) * 4
             letzte[c] = kerze[c][3]
-        signale = {c: signal(markt[c]["h4"], zeit) for c in COINS} if zeit % H4 == 0 else {}
+            if echt:
+                gesehen[c] = zeit
+            if zeit % H4 == 0:
+                neu = signal(markt[c]["h4"], zeit)
+                if neu:
+                    warten[c] = list(neu)
+        # In einer Handelspause kann niemand handeln: Das Signal wartet auf die erste echte Kerze.
+        signale = {c: warten.pop(c) for c in list(warten) if gesehen[c] == zeit}
         for name, z in stand["konten"].items():
             schritt(z, KONTEN[name], zeit, kerze, signale)
+            for c in COINS:
+                if zeit - gesehen[c] >= EINGESTELLT and c in z["positionen"]:
+                    verkaufen(z, c, letzte[c], "Handel eingestellt", zeit)
         stand["btc"][datum(zeit)] = letzte["BTC"]
     stand["zeit"] = bis
+
+
+def grenze_finden(stand, markt, bis):
+    """Nur so weit spielen, wie die Kurse aller Coins vollstaendig sind. Den Rest holt der naechste Lauf."""
+    ende = {c: max(markt[c]["m5"], default=stand.get("gesehen", {}).get(c, stand["zeit"]) - M5) + M5 for c in COINS}
+    aktiv = [c for c in COINS if ende[c] > max(ende.values()) - EINGESTELLT]
+    bis = min([bis] + [ende[c] for c in aktiv])
+    grenze = (bis - 1) // H4 * H4            # letzte 4h-Grenze, an der noch gehandelt wuerde
+    if grenze >= stand["zeit"] and any(grenze - H4 not in markt[c]["h4"] and
+                                       any(grenze - H4 <= z < grenze for z in markt[c]["m5"]) for c in aktiv):
+        bis = grenze                        # die Boerse liefert die 4h-Kerze noch nicht
+    return bis
 
 
 # ---------------------------------------------------------------- Datei und Start
@@ -214,8 +244,13 @@ def laden(pfad=STAND):
     try:
         with open(pfad, encoding="utf-8") as f:
             stand = json.load(f)
-        if set(stand["konten"]) != set(KONTEN) or stand["zeit"] % M5 or not all(stand["preise"][c] > 0 for c in COINS):
+        if set(stand["konten"]) != set(KONTEN) or stand["zeit"] % M5 or not isinstance(stand["btc"], dict):
             raise ValueError("Inhalt passt nicht")
+        if stand["zeit"] > time.time() * 1000 or not all(0 < stand["preise"][c] < math.inf for c in COINS):
+            raise ValueError("Zeit oder Kurse passen nicht")
+        for z in stand["konten"].values():
+            if set(neues_konto()) - set(z) or not math.isfinite(wert(z, stand["preise"])):
+                raise ValueError("Ein Konto ist beschaedigt")
         return stand
     except (OSError, ValueError, KeyError, TypeError) as fehler:
         raise Fehler(f"{pfad} ist nicht lesbar ({fehler}). Es wird nicht gehandelt.")
@@ -223,7 +258,7 @@ def laden(pfad=STAND):
 
 def speichern(stand, pfad=STAND):
     with open(pfad + ".neu", "w", encoding="utf-8") as f:
-        json.dump(stand, f, ensure_ascii=False, indent=1)
+        json.dump(stand, f, ensure_ascii=False, indent=1, allow_nan=False)
     os.replace(pfad + ".neu", pfad)
 
 
@@ -242,12 +277,12 @@ def main(befehl):
         bis = int(time.time() * 1000 - 20_000) // M5 * M5      # nur fertige Kerzen
         if bis > stand["zeit"]:
             markt = markt_laden(stand["zeit"], bis)
-            for c in COINS:                                     # Boerse hinkt nach: nur bis zur letzten Kerze aller Coins
-                if not markt[c]["m5"]:
-                    raise Fehler(f"Keine neuen Kurse fuer {c}. Naechster Lauf holt alles nach.")
-                bis = min(bis, max(markt[c]["m5"]) + M5)
-            abspielen(stand, markt, bis)
-            speichern(stand)
+            if not any(m["m5"] for m in markt.values()):
+                raise Fehler("Keine neuen Kurse. Der naechste Lauf holt alles nach.")
+            bis = grenze_finden(stand, markt, bis)
+            if bis > stand["zeit"]:
+                abspielen(stand, markt, bis)
+                speichern(stand)
     elif befehl != "status":
         raise Fehler(__doc__)
     anzeigen(stand)

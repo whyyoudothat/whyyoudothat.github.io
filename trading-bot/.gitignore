@@ -4,3 +4,4 @@ __pycache__/
 forschung/daten/
 forschung/*.pkl
 forschung/info.json
+forschung/daten_tag/
