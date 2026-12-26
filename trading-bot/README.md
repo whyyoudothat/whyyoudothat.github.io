@@ -47,7 +47,12 @@ vor allem vor großen Verlusten.
 Drei Verbesserungen fielen in vorab festgeschriebenen Tests durch (`forschung/`): die Mischung „Team“ (Schritt 36) und die
 langsame „Abstimmung“ in zwei Varianten (Schritt 37). Die Variante mit nur BTC und ETH war knapp: gleich gut wie K2
 (Sharpe 1,21 gegen 1,24) bei kleinerem Rückgang (21 % gegen 38 %). Filter mit Funding oder Open Interest haben ebenfalls nicht
-geholfen (`recherche/`). Kein Echtgeld.
+geholfen (`recherche/`).
+
+Wichtig zur Einordnung (`forschung/ergebnis_einordnung.txt`): Ohne SOL fällt K2 von Sharpe 1,24 auf 0,97. SOL wurde gewählt, als sein
+Anstieg schon bekannt war. Mit denselben zwei Coins war die langsame Regel im Rückblick besser (1,21, 21 % Rückgang gegen 33 %). Das ist
+nachträglich gerechnet und deshalb kein Beweis. Ob sie wirklich besser ist, könnte nur ein Papier-Konto mit neuen Kursen zeigen.
+Kein Echtgeld.
 
 Kurse: Binance Vision (data-api.binance.vision). Rohdaten liegen nicht im Repo.
 
