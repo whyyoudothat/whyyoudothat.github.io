@@ -1,0 +1,34 @@
+Bot                    Kaeufe   731  Rendite   23.2  Rueckgang  44.6  M  0.52 | 1.H  0.63  2.H  0.48 | Live 27.08.-26.12.  -20.8 %
+K2                     Kaeufe   421  Rendite   31.9  Rueckgang  37.2  M  0.86 | 1.H  0.88  2.H  1.12 | Live 27.08.-26.12.  -17.9 %
+Team K10               Kaeufe  1582  Rendite   26.9  Rueckgang  25.0  M  1.07 | 1.H  1.23  2.H  1.20 | Live 27.08.-26.12.  -10.8 %
+  a 1/3 K2             Kaeufe  1582  Rendite   24.8  Rueckgang  21.5  M  1.15 | 1.H  1.38  2.H  1.23 | Live 27.08.-26.12.   -8.3 %
+  b 2/3 K2             Kaeufe  1582  Rendite   28.9  Rueckgang  28.5  M  1.01 | 1.H  1.11  2.H  1.17 | Live 27.08.-26.12.  -13.3 %
+  c ohne Schwank.      Kaeufe  1577  Rendite   43.5  Rueckgang  39.6  M  1.10 | 1.H  1.48  2.H  1.17 | Live 27.08.-26.12.  -12.1 %
+K6-Vol allein          Kaeufe  1161  Rendite   20.0  Rueckgang  18.7  M  1.07 | 1.H  1.42  2.H  0.82 | Live 27.08.-26.12.   -3.0 %
+Zuege besser als K2: 71.7 %   (gegen Bot 99.8 %)
+
+Gruppe C: M (Rendite/Rueckgang)
+  LINK   bis 12.2026  K2 -0.06 ( -1.7/30.2)  Team  0.06 (  1.4/23.9) *
+  EOS    bis 05.2025  K2  0.40 (  8.6/21.5)  Team  0.19 (  4.3/22.9) 
+  VET    bis 12.2026  K2  0.28 (  8.0/28.8)  Team  0.41 ( 11.1/27.5) *
+  XTZ    bis 12.2026  K2  0.13 (  3.2/25.7)  Team  0.06 (  1.4/22.1) 
+  BAND   bis 12.2026  K2 -0.12 ( -5.7/47.3)  Team -0.15 ( -6.0/39.6) 
+  OMG    bis 06.2024  K2 -0.03 ( -0.8/28.2)  Team -0.06 ( -1.4/24.4) 
+  ZEC    bis 12.2026  K2  0.22 (  8.6/38.4)  Team  0.45 ( 13.8/30.6) *
+  NEO    bis 12.2026  K2  0.27 (  8.5/30.8)  Team  0.20 (  6.0/29.9) 
+  ONT    bis 12.2026  K2  0.03 (  0.8/28.8)  Team -0.00 ( -0.1/24.2) 
+  QTUM   bis 12.2026  K2  0.28 (  7.2/25.6)  Team  0.22 (  5.8/26.2) 
+  LEND   bis 10.2020  K2  0.00 (  0.0/ 0.0)  Team  0.00 (  0.0/ 0.0) 
+  ALGO   bis 12.2026  K2  0.21 (  6.6/30.8)  Team  0.26 (  7.7/29.4) *
+  IOST   bis 12.2026  K2  0.21 (  6.1/28.7)  Team  0.22 (  5.9/26.2) *
+  KAVA   bis 12.2026  K2 -0.12 ( -4.8/40.1)  Team -0.12 ( -4.1/33.3) 
+  WAVES  bis 06.2024  K2  0.61 ( 12.5/20.3)  Team  0.67 ( 13.5/20.3) *
+  COMP   bis 12.2026  K2 -0.02 ( -0.4/25.6)  Team -0.02 ( -0.5/26.1) 
+  XMR    bis 02.2024  K2 -0.05 ( -1.1/20.3)  Team -0.08 ( -2.4/29.1) 
+  BAT    bis 12.2026  K2 -0.10 ( -3.6/36.5)  Team -0.05 ( -2.1/40.2) *
+  ZRX    bis 12.2026  K2 -0.10 ( -3.9/38.0)  Team  0.02 (  0.5/25.4) *
+  THETA  bis 12.2026  K2  0.89 ( 16.5/18.6)  Team  0.49 ( 19.0/38.7) 
+C1: 8 von 20
+C2 K2                  Kaeufe  2594  Rendite    8.3  Rueckgang  39.4  M  0.21 | 1.H  0.19  2.H  0.29 | Live 27.08.-26.12.   -2.4 %
+C2 Team                Kaeufe  9565  Rendite    7.1  Rueckgang  26.5  M  0.27 | 1.H  0.26  2.H  0.33 | Live 27.08.-26.12.   -0.9 %
+Punkte 1-6: [True, True, np.False_, np.False_, True, np.True_] AMPEL: ROT

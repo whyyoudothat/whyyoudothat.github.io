@@ -1,0 +1,6 @@
+stand.json
+*.neu
+__pycache__/
+forschung/daten/
+forschung/*.pkl
+forschung/info.json

@@ -1,0 +1,52 @@
+name: Trading-Bot
+
+on:
+  schedule:
+    # kurz nach jedem Schluss einer 4-Stunden-Kerze (UTC); Verspaetung oder Ausfall aendert am Ergebnis nichts
+    - cron: "11 0,4,8,12,16,20 * * *"
+  workflow_dispatch:
+  push:
+    paths: ["trading-bot/**", ".github/workflows/trading-bot.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trading-bot-${{ github.ref }}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BOT_STAND: ${{ github.workspace }}/../daten/stand.json
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tests
+        run: python3 -m unittest
+        working-directory: trading-bot
+      - name: Letzten Stand holen
+        run: |
+          if git ls-remote --exit-code --heads origin bot-daten; then
+            git fetch origin bot-daten
+            git worktree add ../daten -B bot-daten origin/bot-daten
+          else
+            git worktree add --detach ../daten
+            cd ../daten
+            git checkout --orphan bot-daten
+            git rm -rfq .
+            cp "$GITHUB_WORKSPACE/trading-bot/start.json" stand.json
+          fi
+      - name: Bot ausführen (nur Spielgeld)
+        run: python3 bot.py run
+        working-directory: trading-bot
+      - name: Stand speichern
+        if: github.ref == 'refs/heads/main'
+        working-directory: ../daten
+        run: |
+          git add stand.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Trading-Bot: Stand aktualisiert"
+          git push origin bot-daten
