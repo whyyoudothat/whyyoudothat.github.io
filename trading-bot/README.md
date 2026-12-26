@@ -41,6 +41,8 @@ Tagessperre bei 3 % Tagesverlust (X2: 6 %), Notaus bei 50 % unter dem Höchststa
 Ehrlich: Ein Gewinn ist nicht bewiesen. Im Rückblick (10.2020 bis 08.2026, mit Gebühren) kam K2 mit
 BTC/ETH/SOL auf 32 % im Jahr bei 37 % größtem Rückgang. Auf 20 anderen Coins, die das Projekt vorher nie
 angefasst hatte und von denen vier später gestrichen wurden, waren es nur **8 % im Jahr bei 39 % Rückgang**.
+Einfaches Halten dieser 20 Coins brachte im selben Zeitraum −1 % im Jahr bei 93 % Rückgang. Die Regel schützt also
+vor allem vor großen Verlusten.
 Die neue Mischung „Team“ fiel im vorab festgeschriebenen Test durch (`forschung/`). Kein Echtgeld.
 
 ## Selbst benutzen
