@@ -104,6 +104,26 @@ class Nachspielen(unittest.TestCase):
         self.assertEqual(s["zeit"], ende)
         self.assertTrue(all("SOL" not in k["positionen"] for k in s["konten"].values()))
 
+    def test_absturz_in_einer_datenluecke_loest_den_stop_aus(self):
+        n = 0
+        for saat in range(6):
+            m = welt(saat=saat); s = frisch(m); z = START + 6 * H4
+            while z < START + 60 * H4 and "ETH" not in s["konten"]["bot"]["positionen"]:
+                z += H4; bot.abspielen(s, m, z + M5)
+            if "ETH" not in s["konten"]["bot"]["positionen"]: continue
+            n += 1; stop = s["konten"]["bot"]["positionen"]["ETH"]["stop"]; b = json.loads(json.dumps(s))
+            for i in (20, 21): del m["ETH"]["m5"][z + i * M5]
+            o, h, _, c = m["ETH"]["h4"][z]; m["ETH"]["h4"][z] = (o, h, stop * 0.9, c); ende = z + H4
+            fertig = lambda bis: {c: {"m5": {t: k for t, k in m[c]["m5"].items() if t < bis},
+                                      "h4": {t: k for t, k in m[c]["h4"].items() if t + H4 <= bis}} for c in COINS}
+            bot.abspielen(s, fertig(ende), bot.grenze_finden(s, fertig(ende), ende))
+            for t in range(z + 5 * M5, ende + 1, M5):                   # viele kleine Laeufe: dasselbe Ergebnis
+                bis = bot.grenze_finden(b, fertig(t), t)
+                if bis > b["zeit"]: bot.abspielen(b, fertig(t), bis)
+            self.assertEqual(s, b)
+            self.assertTrue([j for j in s["konten"]["bot"]["journal"] if j["coin"] == "ETH" and j["grund"] == "Stop" and j["zeit"] >= bot.uhr(z)])
+        self.assertGreater(n, 2)
+
     def test_in_einer_handelspause_wird_nicht_gehandelt(self):
         m = welt(saat=5); pause = range(START + 20 * H4 - 6 * M5, START + 20 * H4 + 12 * M5, M5)
         for z in pause: del m["ETH"]["m5"][z]

@@ -197,6 +197,16 @@ def schritt(z, regel, zeit, kerze, signale):
     z["verlauf"][datum(zeit)] = round(wert(z, preise), 2)
 
 
+def luecke(m, zeit, bis, letzter):
+    """Ersatz fuer eine fehlende 5-Minuten-Kerze: der letzte Kurs. Zeigt die 4h-Kerze ein tieferes Tief als alle
+    vorhandenen 5-Minuten-Kerzen, lag es in der Luecke. Dann zaehlt es, damit kein Stop uebersehen wird."""
+    start = zeit // H4 * H4
+    gross = m["h4"].get(start) if start + H4 <= bis else None
+    tiefs = [m["m5"][z][2] for z in range(start, start + H4, M5) if z in m["m5"]]
+    tief = gross[2] if gross and tiefs and gross[2] < min(tiefs) else letzter
+    return letzter, letzter, min(letzter, tief), letzter
+
+
 def abspielen(stand, markt, bis):
     """Spielt alle 5-Minuten-Kerzen von stand['zeit'] bis `bis` ab."""
     letzte = stand["preise"]
@@ -206,7 +216,7 @@ def abspielen(stand, markt, bis):
         kerze = {}
         for c in COINS:                     # fehlt eine Kerze (Handelspause), gilt der letzte Kurs
             echt = markt[c]["m5"].get(zeit)
-            kerze[c] = echt or (letzte[c],) * 4
+            kerze[c] = echt or luecke(markt[c], zeit, bis, letzte[c])
             letzte[c] = kerze[c][3]
             if echt:
                 gesehen[c] = zeit
@@ -230,6 +240,8 @@ def grenze_finden(stand, markt, bis):
     ende = {c: max(markt[c]["m5"], default=stand.get("gesehen", {}).get(c, stand["zeit"]) - M5) + M5 for c in COINS}
     aktiv = [c for c in COINS if ende[c] > max(ende.values()) - EINGESTELLT]
     bis = min([bis] + [ende[c] for c in aktiv])
+    for c in aktiv:                         # Luecke in der laufenden 4h-Kerze: erst aufloesen, wenn diese fertig ist
+        bis = next((z for z in range(max(bis // H4 * H4, stand["zeit"]), bis, M5) if z not in markt[c]["m5"]), bis)
     grenze = (bis - 1) // H4 * H4            # letzte 4h-Grenze, an der noch gehandelt wuerde
     if grenze >= stand["zeit"] and any(grenze - H4 not in markt[c]["h4"] and
                                        any(grenze - H4 <= z < grenze for z in markt[c]["m5"]) for c in aktiv):

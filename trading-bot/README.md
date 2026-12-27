@@ -44,10 +44,16 @@ angefasst hatte und von denen fünf später gestrichen wurden, waren es nur **8 
 Einfaches Halten dieser 20 Coins brachte im selben Zeitraum −1 % im Jahr bei 93 % Rückgang. Die Regel schützt also
 vor allem vor großen Verlusten.
 
-Drei Verbesserungen fielen in vorab festgeschriebenen Tests durch (`forschung/`): die Mischung „Team“ (Schritt 36) und die
+Mehrere Verbesserungen fielen in vorab festgeschriebenen Tests durch (`forschung/`): die Mischung „Team“ (Schritt 36) und die
 langsame „Abstimmung“ in zwei Varianten (Schritt 37). Die Variante mit nur BTC und ETH war knapp: gleich gut wie K2
 (Sharpe 1,21 gegen 1,24) bei kleinerem Rückgang (21 % gegen 38 %). Filter mit Funding oder Open Interest haben ebenfalls nicht
 geholfen (`recherche/`).
+
+Schritt 38 prüfte zwei Vorschläge von ChatGPT. K3 (SMA 20/50 mit 1 % Sicherheitsabstand) war knapp: Sharpe 1,20 gegen 1,28 bei K2,
+Rückgang 26 % gegen 35 %, abgelehnt. K4 (KAMA) handelte viel zu oft und war klar schlechter (0,50).
+
+Bekannte Grenzen: Die drei Konten ziehen Gebühren nicht vom Bargeld ab, sie werden daneben ausgewiesen. Das echte Risiko je Trade liegt mit
+Kosten etwas über 1 %. Beides bleibt so, damit der laufende Vergleich vom November gültig bleibt. Neue Konten rechnen netto.
 
 Wichtig zur Einordnung (`forschung/ergebnis_einordnung.txt`): Ohne SOL fällt K2 von Sharpe 1,24 auf 0,97. SOL wurde gewählt, als sein
 Anstieg schon bekannt war. Mit denselben zwei Coins war die langsame Regel im Rückblick besser (1,21, 21 % Rückgang gegen 33 %). Das ist

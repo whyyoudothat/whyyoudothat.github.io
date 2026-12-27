@@ -11,3 +11,7 @@ t=time.time(); bot.abspielen(S,M,b); print("Sekunden",round(time.time()-t,1)); b
 print("Server am 26.12. 21:37: Bot 821,28 (44) | K2 944,26 (9) | X2 931,39 (12)")
 for k in ("k2","bot"):
     print("---",k); [print("  ",j["zeit"],j["art"],j["coin"],j["preis"],j.get("gewinn",""),j["grund"]) for j in S["konten"][k]["journal"]]
+SOLL={"bot":(821.28,44),"k2":(944.26,9),"x2":(931.39,12)}
+for k,(w,n) in SOLL.items():
+    z=S["konten"][k]; assert z["trades"]==n and abs(bot.wert(z,S["preise"])/w-1)<.006,(k,"weicht vom Server ab")
+print("Vergleich mit dem Server bestanden")
