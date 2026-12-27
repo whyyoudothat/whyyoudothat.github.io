@@ -13,6 +13,7 @@ let state = null;       // letzter Stand vom Server
 let invite = null;      // { code, names, full }
 let registering = true;
 let waitingFor = null;  // id der offenen Anfrage
+let justStamped = false;  // gerade eben bestätigt, nicht erst beim erneuten Scannen
 let poll;
 
 // Chip-Code und Einladung merken und aus der Adresse nehmen, damit sie nicht im Lesezeichen landen.
@@ -68,6 +69,7 @@ function update(next) {
 }
 
 function announce(done) {
+  justStamped = done.status === 'ok' && done.kind === 'stamp';
   navigator.vibrate?.(done.status === 'ok' ? [60, 60, 120] : 200);
   if (done.status === 'no') toast('Die Theke hat das nicht bestätigt. Frag kurz nach.');
   else toast(done.kind === 'redeem' ? 'Bestätigt. Lass dir deinen Gratis-Kaffee schmecken!' : 'Gestempelt!');
@@ -147,7 +149,10 @@ function render(before) {
     $('act-wait').hidden = !p;
     $('act-buy').hidden = !!p || state.stamped;
     $('act-done').hidden = !!p || !state.stamped;
-    $('buy-text').textContent = state.comeback ? 'Schön, dass du wieder da bist! Heute gibt es einen Stempel extra.' : 'Pro Besuch gibt es einen Stempel.';
+    $('done-title').textContent = justStamped ? 'Dein Stempel ist drin' : 'Du hast schon gestempelt';
+    $('done-text').textContent = justStamped ? 'Bis zum nächsten Mal!'
+      : `Du kannst nur einmal in ${state.visit_hours} Stunden stempeln. Komm später wieder, dann gibt es den nächsten.`;
+    $('buy-text').textContent = state.comeback ? 'Schön, dass du wieder da bist! Heute gibt es einen Stempel extra.' : 'Tippe hier und sag kurz an der Theke Bescheid.';
     if (p) $('wait-title').textContent = p.kind === 'redeem' ? 'Gratis-Kaffee: wartet auf die Theke'
       : 'Dein Kaffee: wartet auf die Theke';
   }

@@ -245,6 +245,7 @@ language sql stable set search_path = kaffee, extensions, pg_temp as $$
         'bonus_left', greatest(s.invite_bonus_max - m.bonus_given, 0)) from ball),
     'max_members', s.max_members,
     'stamped', stamped_this_visit(m.id),
+    'visit_hours', s.visit_hours,
     'comeback', is_comeback(m.id),
     'stamps', coalesce((
       select jsonb_agg(jsonb_build_object('name', sm.name, 'me', coalesce(sm.id = m.id, false),

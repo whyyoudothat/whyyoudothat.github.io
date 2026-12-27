@@ -17,7 +17,7 @@ const TEXTS = {
   card_full: 'Diese Karte ist schon voll besetzt.',
   already_pending: 'Du hast schon eine offene Anfrage an der Theke.',
   chip_invalid: 'Halte dein Handy nochmal an den Chip oder scanne den QR-Code an der Theke.',
-  one_per_visit: 'Pro Besuch gibt es einen Stempel. Bis zum nächsten Mal!',
+  one_per_visit: 'Du hast schon gestempelt. Bis zum nächsten Mal!',
   no_reward: 'Auf dieser Karte ist kein Gratis-Kaffee mehr offen.',
   gone: 'Diese Anfrage ist nicht mehr offen.',
   name_unknown: 'Diesen Namen gibt es nicht.',
@@ -62,7 +62,7 @@ export function supabaseCall({ supabaseUrl, supabaseKey }) {
 export const DEMO_STAFF_PASSWORD = 'demo';
 export const DEMO_CHIP = 'demo';
 const OPEN_MS = 10 * 60_000;
-const MAX_MEMBERS = 6, BONUS_MAX = 5, VISIT_MS = 3 * 3600_000, COMEBACK_MS = 28 * 86400_000;
+const MAX_MEMBERS = 6, BONUS_MAX = 5, VISIT_HOURS = 3, VISIT_MS = VISIT_HOURS * 3600_000, COMEBACK_MS = 28 * 86400_000;
 
 export function demoCall(storage) {
   const KEY = 'kaffee-demo-db3';
@@ -147,7 +147,7 @@ export function demoCall(storage) {
       name: m.name, rewards: c.rewards, invite_code: m.invite, coffees: m.coffees, invited_by: nameOf(m.invitedBy),
       snowball: { friends: friendsOf(m).length, total: ball(m).length,
         waiting: friendsOf(m).filter((f) => f.coffees < 2).length, bonus_left: Math.max(BONUS_MAX - m.bonus, 0) },
-      max_members: MAX_MEMBERS, stamped: stamped(m), comeback: comeback(m),
+      max_members: MAX_MEMBERS, stamped: stamped(m), visit_hours: VISIT_HOURS, comeback: comeback(m),
       stamps: db.stamps.filter((s) => s.card === c.id).map((s) => ({
         name: nameOf(s.member), me: s.member === m.id, bonus: !!s.bonus })),
       members: crew(c.id).sort((a, b) => (b === m) - (a === m) || a.id - b.id).map((x) => ({

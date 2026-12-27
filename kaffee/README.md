@@ -14,7 +14,7 @@ Theken-Passwort ist `demo`. Ohne `?demo` läuft die Seite mit der echten Datenba
 - 10 Kaffees ergeben einen Gratis-Kaffee, danach geht die Karte von vorne los.
 - Die Seite öffnet sich nur nach einem Chip-Scan und bleibt dann 30 Minuten offen. Zu Hause sieht man nur
   einen Hinweis. Einladungen von Freunden merkt sich das Handy bis zum Scan.
-- Ein Stempel pro Besuch. Der nächste geht frühestens nach 3 Stunden (`visit_hours` in `kaffee.settings`).
+- Ein Stempel pro Besuch. Der nächste geht frühestens nach 3 Stunden, auch wenn man neu scannt (`visit_hours` in `kaffee.settings`).
 - Jeder Stempel und jeder Gratis-Kaffee zählt erst, wenn die Theke ihn bestätigt.
 - Bis zu 6 Personen teilen sich eine Karte. Den Gratis-Kaffee kann jeder von ihnen einlösen.
 - Eigene Stempel kommen beim Beitreten und Verlassen mit. Offene Gratis-Kaffees bleiben bei der Gruppe.
