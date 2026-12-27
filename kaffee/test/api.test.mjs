@@ -9,7 +9,7 @@ import { demoCall, ApiError, DEMO_STAFF_PASSWORD } from '../api.js';
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 const fails = (promise, code) => assert.rejects(promise, (e) => { assert.equal(e.code, code); return true; });
 
-async function scenario(call, staffPassword, newVisit) {
+async function scenario(call, staffPassword, newVisit, fourWeeks) {
   // Theke
   await fails(call('staff_login', { p_password: 'nein' }), 'password_wrong');
   const staff = (await call('staff_login', { p_password: staffPassword })).token;
@@ -126,6 +126,16 @@ async function scenario(call, staffPassword, newVisit) {
   assert.deepEqual([s.members.length, s.stamps.length], [1, 3]);
   assert.deepEqual((await me(uma)).snowball, { friends: 6, total: 7, waiting: 0, bonus_left: 0 });
   assert.equal(s.invited_by, 'Uma');
+  // Nach 4 Wochen Pause gibt es beim Wiederkommen einen Extra-Stempel
+  assert.equal((await me(vic)).comeback, false);
+  assert.equal((await call('staff_state', { p_token: staff })).today_free, 1);
+  await fourWeeks();
+  assert.deepEqual([(await me(vic)).comeback, (await me(uma)).comeback], [true, false], 'Uma war noch nie da');
+  const solo = await call('leave', { p_token: vic });
+  s = await buy(vic);
+  assert.deepEqual([s.stamps.length, s.stamps.at(-1).bonus, s.comeback], [solo.stamps.length + 2, true, false]);
+  assert.equal((await buy(vic)).stamps.length, solo.stamps.length + 3);
+
   await ask(uma);
   const [open] = (await call('staff_state', { p_token: staff })).requests;
   assert.deepEqual([open.name, open.coffees, open.invited_by], ['Uma', 0, null]);
@@ -150,14 +160,14 @@ async function scenario(call, staffPassword, newVisit) {
   assert.deepEqual([s.stamps.length, s.stamps[0].name, s.members.length], [2, null, 5]);
   await call('delete_account', { p_token: again });
   const end = await call('staff_state', { p_token: staff });
-  assert.deepEqual([end.requests.length, end.today_free, end.customers], [0, 1, 14]);
+  assert.deepEqual([end.requests.length, end.today_free, end.customers], [0, 0, 14]);
   await call('logout', { p_token: lena });
   await fails(me(lena), 'session');
 }
 
 test('Demo', () => {
   const call = demoCall(memory());
-  return scenario(call, DEMO_STAFF_PASSWORD, () => call('demo_new_visit'));
+  return scenario(call, DEMO_STAFF_PASSWORD, () => call('demo_new_visit'), () => call('demo_four_weeks'));
 });
 
 test('supabase.sql', { skip: !process.env.DATABASE_URL && 'DATABASE_URL fehlt' }, async () => {
@@ -187,7 +197,7 @@ test('supabase.sql', { skip: !process.env.DATABASE_URL && 'DATABASE_URL fehlt' }
     };
     // Neuer Besuch: 3 Stunden vergehen lassen
     await scenario(call, password, () => pool.query(`update kaffee.requests set decided_at = decided_at - interval '3 hours'
-      where kind = 'stamp'`));
+      where kind = 'stamp'`), () => pool.query(`update kaffee.requests set decided_at = decided_at - interval '29 days'`));
 
     // Sperre nach 8 falschen Passwörtern
     for (let i = 0; i < 8; i++) await fails(call('login', { p_name: 'Ada', p_password: 'falsch!' }), 'login_wrong');

@@ -23,6 +23,8 @@ Theken-Passwort ist `demo`. Zum Ausprobieren Kundenseite und Theke in zwei Tabs 
   höchstens 5-mal pro Person (`invite_bonus_max`, `0` schaltet den Stempel für Einladende ab). Für Freunde von
   Freunden gibt es bewusst nichts: Prämien über mehrere Ebenen können als verbotenes Schneeballsystem gelten
   (§ 16 Abs. 2 UWG). Die Seite zeigt nur an, wie groß der Schneeball geworden ist.
+- **Wiederkommen:** Wer 4 Wochen nicht da war, bekommt beim nächsten Kaffee einen Stempel extra (`comeback_days`).
+  Die automatische Nachricht dazu und die Karte im Wallet gibt es bisher nur als Vorschau in der Demo.
 - **Rang:** Espresso, Macchiato (5), Cappuccino (15), Barista (30), Capo (60 Kaffees). Nur zum Angeben, steht
   auch an der Theke neben dem Namen. Grenzen in `ui.js`.
 - Nach jedem Stempel gibt es ein bisschen Italienisch (`parole.js`), bei voller Karte regnet es Kaffeebohnen.

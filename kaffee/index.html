@@ -14,8 +14,16 @@
 </head>
 <body>
 <div id="demo" class="demo" hidden>
-  <p><b>Demo.</b> Alles bleibt nur auf diesem Gerät.</p>
-  <p><a href="?chip=demo">Chip scannen (neuer Besuch)</a> <a href="theke.html" target="_blank" rel="noopener">Theke öffnen</a> <span id="demo-more" hidden><a href="#" id="demo-fill">Karte fast voll machen</a> <a href="#" id="demo-friend">Neuen Freund nachspielen</a></span></p>
+  <p><b>Demo.</b> Alles bleibt nur auf diesem Gerät. Zum Vorführen:</p>
+  <p class="chips">
+    <a href="?chip=demo">Chip scannen</a>
+    <a href="theke.html" target="_blank" rel="noopener">Theke öffnen</a>
+    <span id="demo-more" hidden>
+      <button type="button" id="demo-fill">Karte fast voll</button>
+      <button type="button" id="demo-friend">Neuer Freund</button>
+      <button type="button" id="demo-weeks">4 Wochen später</button>
+    </span>
+  </p>
 </div>
 
 <main>
@@ -44,22 +52,23 @@
 
   <section id="card" class="card" hidden aria-labelledby="card-title">
     <div class="card-top">
-      <h2 id="card-title" class="k">Deine Karte</h2>
-      <p id="count" class="count"></p>
+      <img src="bilder/marke.webp" width="256" height="170" alt="">
+      <h2 id="card-title">Deine Karte</h2>
+      <p class="count"><small>Stempel</small><b id="count"></b></p>
     </div>
     <ol id="slots" class="slots"></ol>
-
     <div class="coupon" id="coupon">
-      <p id="coupon-text"></p>
+      <p><small>Prämie</small><b id="coupon-text"></b><span id="coupon-left"></span></p>
       <button class="btn" id="redeem" type="button" hidden>Einlösen</button>
     </div>
   </section>
+  <button class="btn light wide" id="wallet" type="button" hidden>Karte im Wallet ansehen</button>
 
   <!-- Aktion: stempeln -->
   <section id="act" class="panel" hidden aria-live="polite">
     <div id="act-buy" hidden>
       <h2>Kaffee gekauft?</h2>
-      <p>Pro Besuch gibt es einen Stempel.</p>
+      <p id="buy-text"></p>
       <button class="btn wide" id="buy" type="button">Ja, Kaffee gekauft</button>
     </div>
     <div id="act-done" hidden>
@@ -144,6 +153,25 @@
   </details>
   <p class="imprint"><a id="imprint" hidden>Impressum</a></p>
 </main>
+
+<!-- Handy-Vorschau, nur in der Demo -->
+<dialog id="phone" class="phone" aria-labelledby="phone-note">
+  <div class="screen" id="screen-wallet" hidden>
+    <p class="screen-title">Wallet</p>
+    <div id="wallet-card"></div>
+    <div class="stub"></div><div class="stub"></div>
+  </div>
+  <div class="screen lock" id="screen-lock" hidden>
+    <p class="lock-date" id="lock-date"></p>
+    <p class="lock-time">10:30</p>
+    <button class="push" id="push" type="button">
+      <img src="bilder/icon.png" width="192" height="192" alt="">
+      <span><b>BA’RE:SE</b><small>jetzt</small><span>Lust auf einen Caffè? Komm vorbei, heute gibt es einen Stempel extra!</span></span>
+    </button>
+  </div>
+  <p id="phone-note" class="phone-note"></p>
+  <button class="btn light wide" id="phone-close" type="button">Schließen</button>
+</dialog>
 
 <div id="toast" class="toast" role="status"></div>
 <noscript>Bitte schalte JavaScript ein, damit die Kaffeekarte funktioniert.</noscript>

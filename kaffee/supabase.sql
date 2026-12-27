@@ -19,6 +19,7 @@ create table if not exists kaffee.settings (
   visit_hours    int not null default 3,  -- ein Stempel pro Besuch: so lange dauert es bis zum nächsten
   max_members    int not null default 6,          -- Personen pro Karte
   invite_bonus_max int not null default 5,  -- so viele Extra-Stempel gibt es höchstens fürs Einladen
+  comeback_days  int not null default 28,  -- wer so lange nicht da war, bekommt einen Extra-Stempel (0 = aus)
   timezone       text not null default 'Europe/Berlin'
 );
 
@@ -49,7 +50,7 @@ create table if not exists kaffee.stamps (
   id        bigint generated always as identity primary key,
   card_id   bigint not null references kaffee.cards on delete cascade,
   member_id bigint references kaffee.members on delete set null,
-  bonus     boolean not null default false  -- Extra-Stempel aus dem Schneeball
+  bonus     boolean not null default false  -- Extra-Stempel (Schneeball oder Wiederkommen)
 );
 create index if not exists stamps_card on kaffee.stamps (card_id);
 create index if not exists stamps_member on kaffee.stamps (member_id);
@@ -181,6 +182,9 @@ begin
   perform 1 from cards where id in (m.card_id, inviter.card_id) order by id for update;
   if r.kind = 'stamp' then
     insert into stamps (card_id, member_id) values (m.card_id, m.id);
+    if is_comeback(m.id) then
+      insert into stamps (card_id, member_id, bonus) values (m.card_id, m.id, true);
+    end if;
     update members set coffees = coffees + 1 where id = m.id;
     if inviter.id is not null then
       insert into stamps (card_id, member_id, bonus) values (m.card_id, m.id, true);
@@ -203,6 +207,13 @@ create or replace function kaffee.stamped_this_visit(p_member bigint) returns bo
 language sql stable set search_path = kaffee, extensions, pg_temp as $$
   select exists (select 1 from requests where member_id = p_member and kind = 'stamp' and status = 'ok'
     and decided_at > now() - make_interval(hours => (select visit_hours from settings)));
+$$;
+
+-- War das Mitglied schon mal da, aber lange nicht mehr?
+create or replace function kaffee.is_comeback(p_member bigint) returns boolean
+language sql stable set search_path = kaffee, extensions, pg_temp as $$
+  select coalesce(max(r.decided_at) < now() - make_interval(days => max(s.comeback_days)) and max(s.comeback_days) > 0, false)
+  from requests r cross join settings s where r.member_id = p_member and r.kind = 'stamp' and r.status = 'ok';
 $$;
 
 create or replace function kaffee.check_chip(p_chip text) returns void
@@ -234,6 +245,7 @@ language sql stable set search_path = kaffee, extensions, pg_temp as $$
         'bonus_left', greatest(s.invite_bonus_max - m.bonus_given, 0)) from ball),
     'max_members', s.max_members,
     'stamped', stamped_this_visit(m.id),
+    'comeback', is_comeback(m.id),
     'stamps', coalesce((
       select jsonb_agg(jsonb_build_object('name', sm.name, 'me', coalesce(sm.id = m.id, false),
                'bonus', st.bonus) order by st.id)

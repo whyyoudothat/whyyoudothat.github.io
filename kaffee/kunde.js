@@ -116,22 +116,24 @@ function render(before) {
   $('gate-invite').hidden = !foreign || (on && invite.full);
   if (invite) $('gate-invite').textContent = `Du bist eingeladen, mit ${invite.names.join(', ')} Kaffees zu sammeln. Die Einladung ist auf diesem Handy gemerkt.`;
   $('demo-more').hidden = !on || !open;
+  $('wallet').hidden = !on || !open || !api.demo;
 
   // Karte
   const stamps = state?.stamps ?? [], had = before ? before.stamps.length : stamps.length;
   const isNew = (i) => before && (state.rewards > before.rewards || i >= had);
+  const free = state?.rewards ?? 0;
   $('slots').replaceChildren(...Array.from({ length: 10 }, (_, i) => {
     const s = stamps[i];
     const c = s ? cup(s.bonus ? '+1' : initials(s.name), s.me ? 'mine' : 'theirs') : cup(i + 1, 'free');
     if (s && isNew(i)) c.classList.add('new');
     return el('li', { ariaLabel: s ? `${s.bonus ? 'Extra-Stempel' : 'Kaffee'} ${i + 1}, ${s.me ? 'von dir' : `von ${s.name ?? 'früher'}`}` : `Platz ${i + 1}, noch frei` }, c);
-  }));
+  }), el('li', { className: `free-cup${free ? ' won' : ''}`, textContent: 'Gratis' }));
   $('card-title').textContent = others.length ? 'Eure Karte' : 'Deine Karte';
-  $('count').textContent = `${stamps.length} von 10`;
+  $('count').textContent = `${stamps.length}/10`;
   const n = state?.rewards ?? 0, left = 10 - stamps.length;
   $('coupon').classList.toggle('won', n > 0);
-  $('coupon-text').textContent = n > 1 ? `${n} Kaffees gratis!` : n === 1 ? '1 Kaffee gratis!'
-    : on && stamps.length ? `Noch ${left}, dann ist einer gratis` : 'Der 11. ist gratis';
+  $('coupon-text').textContent = n > 1 ? `${n} Caffè gratis` : '1 Caffè gratis';
+  $('coupon-left').textContent = n ? 'Für dich, aufs Haus!' : left === 1 ? 'Nur noch 1 Stempel' : `Noch ${left} Stempel`;
   $('redeem').hidden = !n || !!state.pending;
 
   // Aktion
@@ -141,6 +143,7 @@ function render(before) {
     $('act-wait').hidden = !p;
     $('act-buy').hidden = !!p || state.stamped;
     $('act-done').hidden = !!p || !state.stamped;
+    $('buy-text').textContent = state.comeback ? 'Schön, dass du wieder da bist! Heute gibt es einen Stempel extra.' : 'Pro Besuch gibt es einen Stempel.';
     if (p) $('wait-title').textContent = p.kind === 'redeem' ? 'Gratis-Kaffee: wartet auf die Theke'
       : 'Dein Kaffee: wartet auf die Theke';
   }
@@ -197,7 +200,7 @@ function render(before) {
       ? `${state.invited_by} hat dich eingeladen. Bei deinem zweiten Kaffee bekommt ihr beide einen Stempel extra.`
       : !bonus ? 'Du hast dir alle Extra-Stempel geholt. Dein Schneeball wächst trotzdem weiter.'
         : waiting ? `${waiting === 1 ? '1 Freund war' : `${waiting} Freunde waren`} noch keine zweimal da. Beim zweiten Kaffee bekommt ihr beide einen Stempel extra.`
-          : `Beim zweiten Kaffee eines Freundes bekommt ihr beide einen Stempel extra. ${left}`;
+          : `Beide werden belohnt: Beim zweiten Kaffee deines Freundes bekommt ihr beide einen Stempel extra. ${left}`;
     $('pw-form').username.value = state.name;
   }
 }
@@ -284,8 +287,32 @@ setInterval(() => { if (!chip() && $('gate').hidden) render(state); }, 30_000);
 // In der Demo zählt jeder nachgespielte Scan als neuer Besuch.
 if (api.demo && scanned) await api.call('demo_new_visit');
 for (const [id, fn] of [['demo-fill', 'demo_fill'], ['demo-friend', 'demo_friend']]) {
-  $(id).addEventListener('click', async (ev) => { ev.preventDefault(); update(await call(fn)); });
+  onClick(id, async () => update(await call(fn)));
 }
+
+// Handy-Vorschau für die Demo: Karte im Wallet und Nachricht nach 4 Wochen.
+function showPhone(screen, note) {
+  $('screen-wallet').hidden = screen !== 'wallet';
+  $('screen-lock').hidden = screen !== 'lock';
+  $('phone-note').textContent = note;
+  $('phone').showModal();
+}
+$('wallet').addEventListener('click', () => {
+  const card = $('card').cloneNode(true);
+  for (const node of [card, ...card.querySelectorAll('*')]) { node.removeAttribute('id'); node.classList.remove('new'); }
+  card.querySelector('button').remove();
+  $('wallet-card').replaceChildren(card);
+  showPhone('wallet', 'Vorschau: So liegt die Karte im Wallet auf dem Handy, ganz ohne App.');
+});
+onClick('demo-weeks', async () => {
+  await api.call('demo_four_weeks');
+  const day = new Date(Date.now() + 28 * 86400_000);
+  $('lock-date').textContent = day.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  showPhone('lock', 'Vorschau: Wer 4 Wochen nicht da war, bekommt automatisch diese Nachricht. Tippe darauf.');
+});
+$('push').addEventListener('click', () => { $('phone').close(); location.search = '?chip=demo'; });
+$('phone-close').addEventListener('click', () => $('phone').close());
+$('phone').addEventListener('close', refresh);
 
 render();
 refresh();

@@ -60,7 +60,7 @@ export function supabaseCall({ supabaseUrl, supabaseKey }) {
 export const DEMO_STAFF_PASSWORD = 'demo';
 export const DEMO_CHIP = 'demo';
 const OPEN_MS = 10 * 60_000;
-const MAX_MEMBERS = 6, BONUS_MAX = 5, VISIT_MS = 3 * 3600_000;
+const MAX_MEMBERS = 6, BONUS_MAX = 5, VISIT_MS = 3 * 3600_000, COMEBACK_MS = 28 * 86400_000;
 
 export function demoCall(storage) {
   const KEY = 'kaffee-demo-db3';
@@ -84,6 +84,10 @@ export function demoCall(storage) {
   const checkChip = (c) => { if (c !== DEMO_CHIP) fail('chip_invalid'); };
   const stamped = (m) => db.requests.some((r) => r.member === m.id && r.kind === 'stamp' && r.status === 'ok'
     && !r.oldVisit && r.decided > Date.now() - VISIT_MS);
+  const comeback = (m) => {
+    const last = db.requests.findLast((r) => r.member === m.id && r.kind === 'stamp' && r.status === 'ok');
+    return !!last && last.decided < Date.now() - COMEBACK_MS;
+  };
   const byInvite = (c) => db.members.find((m) => m.invite === c);
   const newCard = () => { const c = { id: id(), rewards: 0 }; db.cards.push(c); return c; };
   const today = (r) => r.status === 'ok' && new Date(r.decided).toDateString() === new Date().toDateString();
@@ -113,6 +117,7 @@ export function demoCall(storage) {
     const m = db.members.find((x) => x.id === r.member) ?? fail('gone');
     if (r.kind === 'stamp') {
       db.stamps.push({ card: m.card, member: m.id });
+      if (comeback(m)) db.stamps.push({ card: m.card, member: m.id, bonus: true });
       const inviter = ++m.coffees === 2 && db.members.find((x) => x.id === m.invitedBy);
       if (inviter) {
         db.stamps.push({ card: m.card, member: m.id, bonus: true });
@@ -140,7 +145,7 @@ export function demoCall(storage) {
       name: m.name, rewards: c.rewards, invite_code: m.invite, coffees: m.coffees, invited_by: nameOf(m.invitedBy),
       snowball: { friends: friendsOf(m).length, total: ball(m).length,
         waiting: friendsOf(m).filter((f) => f.coffees < 2).length, bonus_left: Math.max(BONUS_MAX - m.bonus, 0) },
-      max_members: MAX_MEMBERS, stamped: stamped(m),
+      max_members: MAX_MEMBERS, stamped: stamped(m), comeback: comeback(m),
       stamps: db.stamps.filter((s) => s.card === c.id).map((s) => ({
         name: nameOf(s.member), me: s.member === m.id, bonus: !!s.bonus })),
       members: crew(c.id).sort((a, b) => (b === m) - (a === m) || a.id - b.id).map((x) => ({
@@ -253,6 +258,7 @@ export function demoCall(storage) {
   // Nur zum Vorführen, gibt es in der echten Datenbank nicht.
   Object.assign(fns, {
     demo_new_visit() { for (const r of db.requests) r.oldVisit = true; return {}; },
+    demo_four_weeks() { for (const r of db.requests) { r.at -= COMEBACK_MS + 1; if (r.decided) r.decided -= COMEBACK_MS + 1; } return {}; },
     demo_fill({ p_token }) {
       const m = auth(p_token);
       while (db.stamps.filter((s) => s.card === m.card).length < 9) db.stamps.push({ card: m.card, member: m.id });
