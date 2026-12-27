@@ -1,10 +1,10 @@
 {
  "hinweis": "Nur Spielgeld",
- "zeit": 1798360800000,
+ "zeit": 1798363200000,
  "preise": {
-  "BTC": 49763.55,
-  "ETH": 1597.28,
-  "SOL": 60.53
+  "BTC": 49800.01,
+  "ETH": 1597.18,
+  "SOL": 60.48
  },
  "btc": {
   "2026-11-12": 71686.75,
@@ -52,7 +52,7 @@
   "2026-12-24": 49212.94,
   "2026-12-25": 49907.12,
   "2026-12-26": 49345.75,
-  "2026-12-27": 49763.55
+  "2026-12-27": 49800.01
  },
  "konten": {
   "bot": {
@@ -208,7 +208,10 @@
      "menge": 3.03489654,
      "grund": "Aufwärtstrend"
     }
-   ]
+   ],
+   "netto": {
+    "2026-12-27": 792.25
+   }
   },
   "k2": {
    "bargeld": 944.2607902811001,
@@ -327,10 +330,13 @@
      "grund": "Stop",
      "gewinn": -10.07
     }
-   ]
+   ],
+   "netto": {
+    "2026-12-27": 938.07
+   }
   },
   "x2": {
-   "bargeld": -296.2097053889698,
+   "bargeld": -296.21195965602936,
    "positionen": {
     "BTC": {
      "menge": 0.00937357,
@@ -354,7 +360,7 @@
    "tag": "2026-12-27",
    "tag_start": 935.5679704152172,
    "tagessperre": false,
-   "zinsen": 0.5789780589688521,
+   "zinsen": 0.5812323260284368,
    "gebuehren": 11.2914,
    "trades": 12,
    "gewinner": 1,
@@ -404,7 +410,7 @@
     "2026-12-24": 936.12,
     "2026-12-25": 951.81,
     "2026-12-26": 935.63,
-    "2026-12-27": 947.35
+    "2026-12-27": 947.33
    },
    "journal": [
     {
@@ -482,13 +488,51 @@
      "menge": 6.58466543,
      "grund": "Aufwärtstrend"
     }
-   ]
+   ],
+   "netto": {
+    "2026-12-27": 930.4
+   }
+  },
+  "k3": {
+   "bargeld": 1000.0,
+   "positionen": {},
+   "sperre": [],
+   "hoechststand": 1000.0,
+   "notaus": false,
+   "tag": "",
+   "tag_start": 1000.0,
+   "tagessperre": false,
+   "zinsen": 0.0,
+   "gebuehren": 0.0,
+   "trades": 0,
+   "gewinner": 0,
+   "verlauf": {},
+   "netto": {},
+   "journal": []
+  },
+  "langsam": {
+   "bargeld": 1000.0,
+   "positionen": {},
+   "sperre": [],
+   "hoechststand": 1000.0,
+   "notaus": false,
+   "tag": "",
+   "tag_start": 1000.0,
+   "tagessperre": false,
+   "zinsen": 0.0,
+   "gebuehren": 0.0,
+   "trades": 0,
+   "gewinner": 0,
+   "verlauf": {},
+   "netto": {},
+   "journal": []
   }
  },
  "gesehen": {
-  "BTC": 1798360500000,
-  "ETH": 1798360500000,
-  "SOL": 1798360500000
+  "BTC": 1798362900000,
+  "ETH": 1798362900000,
+  "SOL": 1798362900000
  },
- "warten": {}
+ "warten": {},
+ "warten_tag": {}
 }
