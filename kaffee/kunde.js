@@ -245,7 +245,7 @@ $('auth-form').addEventListener('submit', async (ev) => {
   $('auth-error').textContent = '';
   $('auth-submit').disabled = true;
   try {
-    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value, ...(isNew && { p_chip: chip(), p_invite: invite?.code ?? null }) });
+    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value, ...(isNew && { p_chip: chip(), p_invite: localStorage.getItem(INVITE) }) });
     token = r.token;
     localStorage.setItem(TOKEN, token);
     form.reset();
