@@ -26,7 +26,9 @@ const TEXTS = {
 export const errorText = (e) => TEXTS[e?.code] ?? 'Das hat nicht geklappt. Probier es nochmal.';
 
 export function createApi(config) {
-  return config.supabaseUrl && config.supabaseKey
+  // Mit ?demo in der Adresse bleibt der Tab in der Demo, auch wenn die echte Datenbank verbunden ist.
+  if (new URLSearchParams(location.search).has('demo')) sessionStorage.setItem('kaffee-demo', '1');
+  return config.supabaseUrl && config.supabaseKey && !sessionStorage.getItem('kaffee-demo')
     ? { demo: false, call: supabaseCall(config) }
     : { demo: true, call: demoCall(globalThis.localStorage) };
 }
