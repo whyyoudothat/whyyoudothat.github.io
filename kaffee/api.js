@@ -16,7 +16,7 @@ const TEXTS = {
   invite_invalid: 'Dieser Einladungslink gilt nicht mehr. Lass dir einen neuen schicken.',
   card_full: 'Diese Karte ist schon voll besetzt.',
   already_pending: 'Du hast schon eine offene Anfrage an der Theke.',
-  chip_invalid: 'Halte dein Handy nochmal an den Chip an der Theke.',
+  chip_invalid: 'Halte dein Handy nochmal an den Chip oder scanne den QR-Code an der Theke.',
   one_per_visit: 'Pro Besuch gibt es einen Stempel. Bis zum nächsten Mal!',
   no_reward: 'Auf dieser Karte ist kein Gratis-Kaffee mehr offen.',
   gone: 'Diese Anfrage ist nicht mehr offen.',
@@ -87,7 +87,7 @@ export function demoCall(storage) {
   const stamped = (m) => db.requests.some((r) => r.member === m.id && r.kind === 'stamp' && r.status === 'ok'
     && !r.oldVisit && r.decided > Date.now() - VISIT_MS);
   const comeback = (m) => {
-    const last = db.requests.findLast((r) => r.member === m.id && r.kind === 'stamp' && r.status === 'ok');
+    const last = db.requests.filter((r) => r.member === m.id && r.kind === 'stamp' && r.status === 'ok').pop();
     return !!last && last.decided < Date.now() - COMEBACK_MS;
   };
   const byInvite = (c) => db.members.find((m) => m.invite === c);
@@ -142,7 +142,7 @@ export function demoCall(storage) {
 
   function state(m) {
     const c = card(m.card), mine = db.requests.filter((r) => r.member === m.id);
-    const pending = mine.findLast(isOpen), last = mine.findLast((r) => r.status === 'ok' || r.status === 'no');
+    const pending = mine.filter(isOpen).pop(), last = mine.filter((r) => r.status === 'ok' || r.status === 'no').pop();
     return {
       name: m.name, rewards: c.rewards, invite_code: m.invite, coffees: m.coffees, invited_by: nameOf(m.invitedBy),
       snowball: { friends: friendsOf(m).length, total: ball(m).length,

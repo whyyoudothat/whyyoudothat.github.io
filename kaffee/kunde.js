@@ -20,7 +20,7 @@ const params = new URLSearchParams(location.search);
 const scanned = params.has('chip');
 if (scanned) localStorage.setItem(CHIP, JSON.stringify({ code: params.get('chip'), at: Date.now() }));
 if (params.has('einladung')) localStorage.setItem(INVITE, params.get('einladung'));
-if (params.size) history.replaceState(null, '', location.pathname);
+if (location.search) history.replaceState(null, '', location.pathname);
 
 const chip = () => {
   const c = JSON.parse(localStorage.getItem(CHIP) ?? 'null');
@@ -76,7 +76,8 @@ function announce(done) {
 // Eine volle Karte wird gefeiert: Es regnet Kaffeebohnen.
 function beans() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const rain = el('div', { className: 'beans', ariaHidden: 'true' });
+  const rain = el('div', { className: 'beans' });
+  rain.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < 36; i++) {
     const bean = el('i');
     bean.style.cssText = `left:${Math.random() * 100}%;--turn:${Math.random() * 900 - 450}deg;--size:${0.8 + Math.random()}rem;`
@@ -127,7 +128,9 @@ function render(before) {
     const s = stamps[i];
     const c = s ? cup(s.bonus ? '+1' : initials(s.name), s.me ? 'mine' : 'theirs') : cup(i + 1, 'free');
     if (s && isNew(i)) c.classList.add('new');
-    return el('li', { ariaLabel: s ? `${s.bonus ? 'Extra-Stempel' : 'Kaffee'} ${i + 1}, ${s.me ? 'von dir' : `von ${s.name ?? 'früher'}`}` : `Platz ${i + 1}, noch frei` }, c);
+    const li = el('li', {}, c);
+    li.setAttribute('aria-label', s ? `${s.bonus ? 'Extra-Stempel' : 'Kaffee'} ${i + 1}, ${s.me ? 'von dir' : `von ${s.name ?? 'früher'}`}` : `Platz ${i + 1}, noch frei`);
+    return li;
   }), el('li', { className: `free-cup${free ? ' won' : ''}`, textContent: 'Gratis' }));
   $('card-title').textContent = others.length ? 'Eure Karte' : 'Deine Karte';
   $('count').textContent = `${stamps.length}/10`;

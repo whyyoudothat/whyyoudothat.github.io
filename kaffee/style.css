@@ -78,9 +78,9 @@ h1:not(.k) { font-size: clamp(1.5rem, 7.2vw, 1.9rem); line-height: 1.2; text-wra
 #wallet { margin-top: .875rem; }
 
 /* Handy-Vorschau (Demo) */
-.phone { width: min(21rem, calc(100vw - 2rem)); max-height: calc(100dvh - 1rem); overflow: auto; border: 0; padding: .5rem; background: transparent; color: var(--white); }
+.phone { width: min(21rem, calc(100vw - 2rem)); max-height: calc(100vh - 1rem); overflow: auto; border: 0; padding: .5rem; background: transparent; color: var(--white); }
 .phone::backdrop { background: rgb(0 0 0 / .85); }
-.screen { height: min(34rem, calc(100dvh - 11rem)); overflow: hidden; border: .5rem solid #000; outline: 2px solid #555; border-radius: 2.5rem; padding: 2.25rem .875rem; background: #f2f2f5; }
+.screen { height: min(34rem, calc(100vh - 13rem)); overflow: hidden; border: .5rem solid #000; outline: 2px solid #555; border-radius: 2.5rem; padding: 2.25rem .875rem; background: #f2f2f5; }
 .screen-title { color: #000; font-size: 1.75rem; font-weight: 600; margin-bottom: .75rem; }
 .screen .cup { --size: min(2.15rem, 8.2vw); }
 .screen .free-cup { height: min(2.15rem, 8.2vw); font-size: .9375rem; }
@@ -197,5 +197,24 @@ input::placeholder { color: var(--soft); opacity: 1; }
 .stats dt { font-size: .9375rem; }
 .stats dd { font-size: 2.25rem; line-height: 1.2; font-weight: 600; }
 .url { font-weight: 400; overflow-wrap: anywhere; user-select: all; }
+
+/* QR-Code und Schild zum Ausdrucken */
+.qr { width: 11rem; margin: .875rem 0; }
+.qr svg, #sign-qr svg { display: block; width: 100%; height: auto; }
+.more .btn + p { margin-top: 1.25rem; }
+.sign { display: none; }
+@media print {
+  @page { size: A5 portrait; margin: 10mm; }
+  html, body { background: #fff; }
+  .staff > :not(.sign) { display: none !important; }
+  .sign { display: block; color: #000; text-align: center; font-size: 12pt; font-weight: 400; }
+  .sign > img { width: 75mm; height: auto; filter: invert(1); }
+  .sign-title { font-size: 19pt; font-weight: 600; line-height: 1.2; margin: 4mm 0 5mm; text-wrap: balance; }
+  .sign-ways b { font-size: 14pt; }
+  .sign-or { margin: 2mm 0; }
+  .sign-chip { display: grid; place-items: center; width: 36mm; height: 36mm; margin: 0 auto 1mm; border: .6mm dashed #000; border-radius: 50%; line-height: 1.2; }
+  #sign-qr { width: 50mm; margin: -3mm auto; }
+  .sign > p:last-child { margin-top: 5mm; }
+}
 
 @media (prefers-reduced-motion: reduce) { .cup.new, .ball.roll, .push { animation: none; } .toast { transition: none; } }

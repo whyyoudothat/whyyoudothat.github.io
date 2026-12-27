@@ -40,8 +40,10 @@ Theken-Passwort ist `demo`. Ohne `?demo` läuft die Seite mit der echten Datenba
    *Project URL* und den *Publishable key* (oder *anon key*) aus den API-Einstellungen eintragen.
    Niemals den *secret* oder *service_role* Key, denn diese Datei ist öffentlich.
 4. **Theke:** `theke.html` auf dem Tablet oder Handy an der Theke öffnen, anmelden und offen lassen.
-5. **Chip:** NTAG213-Aufkleber kaufen (auf Metall „On-Metal“-Aufkleber). In der Theke unter
-   „Chip einrichten“ steht die Adresse für den Chip. Mit Chrome auf Android lässt er sich dort direkt
+5. **QR-Code:** Dort lässt sich unter „Chip und QR-Code“ auch ein Schild mit QR-Code drucken, für Handys ohne NFC.
+   Wie der Chip enthält er immer dieselbe Adresse, also schützt auch hier die Bestätigung an der Theke.
+6. **Chip:** NTAG213-Aufkleber kaufen (auf Metall „On-Metal“-Aufkleber). In der Theke unter
+   „Chip und QR-Code“ steht die Adresse für den Chip. Mit Chrome auf Android lässt er sich dort direkt
    beschreiben, sonst mit der App „NFC Tools“. Mit einem anderen Handy testen, dann **sperren**, damit
    ihn niemand überschreiben kann.
 

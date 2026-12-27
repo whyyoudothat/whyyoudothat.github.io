@@ -1,5 +1,6 @@
 import config from './config.js';
 import { createApi, errorText } from './api.js';
+import { renderSVG } from './qr.js';
 import { $, el, toast, copy, rank } from './ui.js';
 
 const api = createApi(config);
@@ -46,7 +47,7 @@ function ding() {
     o.start(t); o.stop(t + 0.35);
   }
 }
-document.addEventListener('pointerdown', () => { audio ??= new AudioContext(); audio.resume(); });
+document.addEventListener('pointerdown', () => { audio = audio ?? new AudioContext(); audio.resume(); });
 
 // Bildschirm anlassen, solange die Seite offen ist.
 async function stayAwake() {
@@ -86,7 +87,11 @@ function render() {
   $('today').textContent = state.today;
   $('today-free').textContent = state.today_free;
   $('customers').textContent = state.customers;
-  $('chip-url').textContent = chipUrl();
+  if ($('chip-url').textContent !== chipUrl()) {
+    $('chip-url').textContent = chipUrl();
+    const svg = renderSVG(chipUrl(), { ecc: 'M', border: 4 });
+    $('qr').innerHTML = $('sign-qr').innerHTML = svg;  // eigener Code, kein fremder Text
+  }
 }
 const chipUrl = () => new URL(`./?${api.demo ? 'demo&' : ''}chip=${state.chip_code}`, location.href).href;
 
@@ -115,6 +120,7 @@ $('reset-form').addEventListener('submit', async (ev) => {
   } catch (e) { $('reset-result').textContent = errorText(e); }
 });
 
+$('print').addEventListener('click', () => window.print());
 $('chip-copy').addEventListener('click', async () => { if (await copy(chipUrl())) toast('Adresse kopiert.'); });
 if ('NDEFReader' in window) {
   $('chip-help').textContent = 'Tippe auf „Auf Chip schreiben“ und halte das Handy an den Chip. Teste ihn danach mit einem anderen Handy. Klappt alles, dann sperre ihn, sonst kann ihn jeder überschreiben.';
