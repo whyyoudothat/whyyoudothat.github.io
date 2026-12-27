@@ -16,9 +16,9 @@ Von Hand starten: GitHub, **Actions > Trading-Bot > Run workflow**. Abschalten: 
 Schlägt ein Lauf fehl, schickt GitHub normalerweise eine E-Mail. GitHub kann Zeitpläne nach 60 Tagen ohne
 Aktivität im Repo abschalten, dann dort wieder einschalten.
 
-## Die drei Konten
+## Die Konten
 
-Alle kaufen, wenn der Durchschnitt der letzten 20 Vier-Stunden-Kerzen über dem der letzten 50 liegt, und
+Bot, K2 und X2 kaufen, wenn der Durchschnitt der letzten 20 Vier-Stunden-Kerzen über dem der letzten 50 liegt, und
 verkaufen, wenn er darunter fällt. Stop: 2 x ATR(14) unter dem Kaufkurs.
 
 | Konto | Besonderheit | Risiko je Trade | Deckel je Coin |
@@ -28,6 +28,14 @@ verkaufen, wenn er darunter fällt. Stop: 2 x ATR(14) unter dem Kaufkurs.
 | X2 | wie Bot, mit Hebel 2 und Zinsen | 2 % | 80 % |
 
 Tagessperre bei 3 % Tagesverlust (X2: 6 %), Notaus bei 50 % unter dem Höchststand.
+
+Ab dem 01.01.2027 laufen zwei Versuche mit, je 1.000 € Spielgeld und 0,15 % Kosten je Seite sofort abgezogen. Regeln und Auswertung stehen
+vorab in `forschung/VORREGISTRIERUNG_SCHRITT39.md`:
+
+- **K3:** wie K2, kauft erst bei 1 % Abstand der beiden Durchschnitte und verkauft erst bei -1 %.
+- **Langsam:** nur BTC und ETH, einmal am Tag, Anteil nach sechs langsamen Trendsignalen und Schwankung, kein Stop.
+
+`forschung/abgleich_neue_konten.py` prüft, dass der Bot beide Regeln genau wie die Forschungsprogramme rechnet.
 
 ## Geprüft
 
