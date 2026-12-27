@@ -1,0 +1,23 @@
+// Nach jedem Stempel ein bisschen Italienisch.
+export default [
+  ['Salute!', 'Zum Wohl!'],
+  ['Dolce far niente', 'Das süße Nichtstun'],
+  ['Un caffè, per favore', 'Einen Kaffee, bitte'],
+  ['Che buono!', 'Wie lecker!'],
+  ['Piano piano', 'Immer mit der Ruhe'],
+  ['Andiamo!', 'Los geht’s!'],
+  ['Amici miei', 'Meine Freunde'],
+  ['Offro io', 'Ich lade euch ein'],
+  ['Il conto, per favore', 'Die Rechnung, bitte'],
+  ['In bocca al lupo', 'Viel Glück (wörtlich: ins Maul des Wolfs)'],
+  ['Chi va piano, va sano e va lontano', 'Wer langsam geht, geht gesund und kommt weit'],
+  ['Ci vediamo domani', 'Wir sehen uns morgen'],
+  ['Magari!', 'Schön wär’s!'],
+  ['Bella giornata', 'Ein schöner Tag'],
+  ['Tutto bene?', 'Alles gut?'],
+  ['Ancora uno', 'Noch einer'],
+  ['Meno male!', 'Zum Glück!'],
+  ['Senza zucchero', 'Ohne Zucker'],
+  ['Buongiorno, Dinslaken', 'Guten Morgen, Dinslaken'],
+  ['Alla prossima!', 'Bis zum nächsten Mal!'],
+];

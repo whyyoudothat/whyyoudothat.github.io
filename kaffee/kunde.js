@@ -1,27 +1,28 @@
 import config from './config.js';
 import { createApi, errorText } from './api.js';
-import { $, el, toast, cup, initials, copy } from './ui.js';
+import { $, el, toast, cup, initials, copy, rank } from './ui.js';
+import PAROLE from './parole.js';
 
 const api = createApi(config);
 const TOKEN = 'kaffee-token', CHIP = 'kaffee-chip', INVITE = 'kaffee-einladung';
-const CHIP_MS = 15 * 60_000;  // so lange nach dem Scan darf gestempelt werden
+const CHIP_MS = 30 * 60_000;  // so lange bleibt die Seite nach einem Scan offen
 
 let token = localStorage.getItem(TOKEN);
 let state = null;       // letzter Stand vom Server
 let invite = null;      // { code, names, full }
 let registering = true;
-let qty = 1;
 let waitingFor = null;  // id der offenen Anfrage
 let poll;
 
 // Chip-Code und Einladung merken und aus der Adresse nehmen, damit sie nicht im Lesezeichen landen.
 const params = new URLSearchParams(location.search);
-if (params.has('chip')) sessionStorage.setItem(CHIP, JSON.stringify({ code: params.get('chip'), at: Date.now() }));
-if (params.has('einladung')) sessionStorage.setItem(INVITE, params.get('einladung'));
+const scanned = params.has('chip');
+if (scanned) localStorage.setItem(CHIP, JSON.stringify({ code: params.get('chip'), at: Date.now() }));
+if (params.has('einladung')) localStorage.setItem(INVITE, params.get('einladung'));
 if (params.size) history.replaceState(null, '', location.pathname);
 
 const chip = () => {
-  const c = JSON.parse(sessionStorage.getItem(CHIP) ?? 'null');
+  const c = JSON.parse(localStorage.getItem(CHIP) ?? 'null');
   return c && Date.now() - c.at < CHIP_MS ? c.code : null;
 };
 
@@ -30,7 +31,7 @@ async function call(fn, args) {
     return await api.call(fn, { p_token: token, ...args });
   } catch (e) {
     if (e.code === 'session') signOut();
-    if (e.code === 'chip_invalid') sessionStorage.removeItem(CHIP);
+    if (e.code === 'chip_invalid') localStorage.removeItem(CHIP);
     throw e;
   }
 }
@@ -59,6 +60,8 @@ function update(next) {
     waitingFor = null;
   }
   render(before);
+  if (before && state.rewards > before.rewards) beans();
+  if (before && state.snowball.total > before.snowball.total) roll();
   clearTimeout(poll);
   if (state.pending) poll = setTimeout(refresh, 2000);
 }
@@ -66,12 +69,27 @@ function update(next) {
 function announce(done) {
   navigator.vibrate?.(done.status === 'ok' ? [60, 60, 120] : 200);
   if (done.status === 'no') toast('Die Theke hat das nicht bestätigt. Frag kurz nach.');
-  else if (done.kind === 'redeem') toast('Bestätigt. Lass dir deinen Gratis-Kaffee schmecken!');
-  else stamped(done.qty);
+  else toast(done.kind === 'redeem' ? 'Bestätigt. Lass dir deinen Gratis-Kaffee schmecken!' : 'Gestempelt!');
 }
-function stamped(n) {
-  sessionStorage.removeItem(CHIP);  // ein Scan, ein Einkauf
-  toast(n === 1 ? 'Gestempelt!' : `${n} Stempel dazu!`);
+
+// Eine volle Karte wird gefeiert: Es regnet Kaffeebohnen.
+function beans() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const rain = el('div', { className: 'beans', ariaHidden: 'true' });
+  for (let i = 0; i < 36; i++) {
+    const bean = el('i');
+    bean.style.cssText = `left:${Math.random() * 100}%;--turn:${Math.random() * 900 - 450}deg;--size:${0.8 + Math.random()}rem;`
+      + `animation-delay:${Math.random() * 1.2}s;animation-duration:${1.6 + Math.random() * 1.4}s`;
+    rain.append(bean);
+  }
+  document.body.append(rain);
+  setTimeout(() => rain.remove(), 4500);
+}
+function roll() {
+  const ball = $('ball').parentElement;
+  ball.classList.remove('roll');
+  void ball.offsetWidth;  // Animation neu starten
+  ball.classList.add('roll');
 }
 
 async function refresh() {
@@ -91,39 +109,47 @@ function render(before) {
   const on = !!state, others = state?.members.filter((m) => !m.me) ?? [];
   const foreign = invite && invite.code !== state?.invite_code;
 
+  // Tür: ohne frischen Chip-Scan ist alles zu (eine offene Anfrage darf man noch abwarten)
+  const open = !!chip() || !!state?.pending;
+  $('gate').hidden = open;
+  $('card').hidden = !open;
+  $('gate-invite').hidden = !foreign || (on && invite.full);
+  if (invite) $('gate-invite').textContent = `Du bist eingeladen, mit ${invite.names.join(', ')} Kaffees zu sammeln. Die Einladung ist auf diesem Handy gemerkt.`;
+  $('demo-more').hidden = !on || !open;
+  $('wallet').hidden = !on || !open || !api.demo;
+
   // Karte
   const stamps = state?.stamps ?? [], had = before ? before.stamps.length : stamps.length;
   const isNew = (i) => before && (state.rewards > before.rewards || i >= had);
+  const free = state?.rewards ?? 0;
   $('slots').replaceChildren(...Array.from({ length: 10 }, (_, i) => {
     const s = stamps[i];
-    const c = s ? cup(initials(s.name), s.me ? 'mine' : 'theirs') : cup(i + 1, 'free');
+    const c = s ? cup(s.bonus ? '+1' : initials(s.name), s.me ? 'mine' : 'theirs') : cup(i + 1, 'free');
     if (s && isNew(i)) c.classList.add('new');
-    return el('li', { ariaLabel: s ? `Kaffee ${i + 1}, ${s.me ? 'von dir' : `von ${s.name ?? 'früher'}`}` : `Platz ${i + 1}, noch frei` }, c);
-  }));
+    return el('li', { ariaLabel: s ? `${s.bonus ? 'Extra-Stempel' : 'Kaffee'} ${i + 1}, ${s.me ? 'von dir' : `von ${s.name ?? 'früher'}`}` : `Platz ${i + 1}, noch frei` }, c);
+  }), el('li', { className: `free-cup${free ? ' won' : ''}`, textContent: 'Gratis' }));
   $('card-title').textContent = others.length ? 'Eure Karte' : 'Deine Karte';
-  $('count').textContent = `${stamps.length} von 10`;
+  $('count').textContent = `${stamps.length}/10`;
   const n = state?.rewards ?? 0, left = 10 - stamps.length;
   $('coupon').classList.toggle('won', n > 0);
-  $('coupon-text').textContent = n > 1 ? `${n} Kaffees gratis!` : n === 1 ? '1 Kaffee gratis!'
-    : on && stamps.length ? `Noch ${left}, dann ist einer gratis` : 'Der 11. ist gratis';
+  $('coupon-text').textContent = n > 1 ? `${n} Caffè gratis` : '1 Caffè gratis';
+  $('coupon-left').textContent = n ? 'Für dich, aufs Haus!' : left === 1 ? 'Nur noch 1 Stempel' : `Noch ${left} Stempel`;
   $('redeem').hidden = !n || !!state.pending;
 
   // Aktion
-  $('act').hidden = !on;
+  $('act').hidden = !on || !open;
   if (on) {
-    const p = state.pending, scanned = !!chip();
+    const p = state.pending;
     $('act-wait').hidden = !p;
-    $('act-buy').hidden = !!p || !scanned;
-    $('act-scan').hidden = !!p || scanned;
+    $('act-buy').hidden = !!p || state.stamped;
+    $('act-done').hidden = !!p || !state.stamped;
+    $('buy-text').textContent = state.comeback ? 'Schön, dass du wieder da bist! Heute gibt es einen Stempel extra.' : 'Pro Besuch gibt es einen Stempel.';
     if (p) $('wait-title').textContent = p.kind === 'redeem' ? 'Gratis-Kaffee: wartet auf die Theke'
-      : `${p.qty} ${p.qty === 1 ? 'Kaffee' : 'Kaffees'}: wartet auf die Theke`;
+      : 'Dein Kaffee: wartet auf die Theke';
   }
-  $('qty').textContent = qty;
-  $('minus').disabled = qty <= 1;
-  $('plus').disabled = qty >= 5;
 
   // Einladung
-  $('invite').hidden = !(on && foreign);
+  $('invite').hidden = !(on && foreign && open);
   if (on && foreign) {
     const who = invite.names.join(', ');
     $('invite-title').textContent = `Mit ${who} sammeln?`;
@@ -134,56 +160,63 @@ function render(before) {
   }
 
   // Anmelden
-  $('auth').hidden = on || !!token;
+  $('auth').hidden = on || !!token || !open;
   $('auth-title').textContent = registering ? 'Karte anlegen' : 'Anmelden';
   $('auth-text').hidden = !invite;
   if (invite) $('auth-text').textContent = invite.full
-    ? `Die Karte von ${invite.names.join(', ')} ist leider schon voll besetzt. Du kannst eine eigene anfangen.`
+    ? `${invite.from} lädt dich ein. Die gemeinsame Karte ist schon voll besetzt, du fängst eine eigene an. Den Extra-Stempel gibt es trotzdem.`
     : `Danach sammelst du zusammen mit ${invite.names.join(', ')}.`;
   $('auth-hint').hidden = !registering;
   $('auth-submit').textContent = registering ? 'Karte anlegen' : 'Anmelden';
   $('auth-switch').textContent = registering ? 'Ich habe schon eine Karte' : 'Neu hier? Karte anlegen';
   $('auth-form').password.autocomplete = registering ? 'new-password' : 'current-password';
 
-  // Freunde und Konto
-  $('friends').hidden = $('account').hidden = !on;
+  // Rang, Freunde, Schneeball, Konto
+  $('rank').hidden = $('snow').hidden = $('account').hidden = !on || !open;
+  $('friends').hidden = !on || !open || !others.length;
   if (on) {
-    const room = state.max_members - state.members.length;
-    $('friends-text').textContent = others.length
-      ? 'Alle Kaffees landen auf eurer Karte. Den Gratis-Kaffee kann jeder von euch einlösen, also sprecht euch ab.'
-      : `Zusammen geht’s schneller: Lade bis zu ${room} Freunde ein und füllt eine Karte gemeinsam. Deine Stempel behältst du.`;
-    $('members').hidden = !others.length;
+    const [it, de] = PAROLE[Math.max(state.coffees - 1, 0) % PAROLE.length];
+    $('parola').textContent = it;
+    $('parola-de').textContent = de;
+
+    const r = rank(state.coffees);
+    $('rank-name').textContent = r.name;
+    $('rank-next').textContent = r.next ? `Noch ${r.left} ${r.left === 1 ? 'Kaffee' : 'Kaffees'} bis ${r.next}` : 'Höher geht’s nicht. Complimenti!';
+    $('rank-bar').style.width = `${r.progress * 100}%`;
+
     $('members').replaceChildren(...state.members.map((m) => el('li', {},
       cup(initials(m.name), m.me ? 'mine' : 'theirs'),
       el('span', { textContent: m.me ? `${m.name} (du)` : m.name }),
       el('span', { className: 'num', textContent: `${m.stamps} Stempel` }))));
-    $('share').hidden = room < 1;
-    $('leave').hidden = !others.length;
+
+    const { friends, total, waiting, bonus_left: bonus } = state.snowball;
+    $('ball').textContent = total || '';
+    $('ball').parentElement.style.setProperty('--grow', Math.min(Math.sqrt(total / 25), 1));
+    $('snow-text').textContent = total
+      ? `${friends === 1 ? '1 Freund' : `${friends} Freunde`} von dir, ${total === 1 ? '1 Person' : `${total} Leute`} im ganzen Schneeball.`
+      : 'Lade Freunde ein. Die laden ihre Freunde ein, und dein Schneeball wächst.';
+    const left = bonus === 1 ? 'Einer ist für dich noch drin.' : `${bonus} sind für dich noch drin.`;
+    $('snow-bonus').textContent = state.invited_by && state.coffees < 2
+      ? `${state.invited_by} hat dich eingeladen. Bei deinem zweiten Kaffee bekommt ihr beide einen Stempel extra.`
+      : !bonus ? 'Du hast dir alle Extra-Stempel geholt. Dein Schneeball wächst trotzdem weiter.'
+        : waiting ? `${waiting === 1 ? '1 Freund war' : `${waiting} Freunde waren`} noch keine zweimal da. Beim zweiten Kaffee bekommt ihr beide einen Stempel extra.`
+          : `Beide werden belohnt: Beim zweiten Kaffee deines Freundes bekommt ihr beide einen Stempel extra. ${left}`;
     $('pw-form').username.value = state.name;
   }
 }
 
 // ---------------------------------------------------------------- Aktionen
 
-$('minus').addEventListener('click', () => { qty--; render(); });
-$('plus').addEventListener('click', () => { qty++; render(); });
-
-onClick('buy', async () => {
-  const next = await call('request', { p_kind: 'stamp', p_qty: qty, p_chip: chip() });
-  const n = qty;
-  qty = 1;
-  if (!next.pending) stamped(n);
-  update(next);
-});
+onClick('buy', async () => update(await call('request', { p_kind: 'stamp', p_chip: chip() })));
 onClick('redeem', async () => {
-  update(await call('request', { p_kind: 'redeem', p_qty: 1, p_chip: null }));
+  update(await call('request', { p_kind: 'redeem', p_chip: chip() }));
   $('act').scrollIntoView({ block: 'center', behavior: 'smooth' });
 });
 onClick('cancel', async () => { waitingFor = null; update(await call('cancel')); });
 
 onClick('share', async () => {
   const url = `${location.origin}${location.pathname}?einladung=${state.invite_code}`;
-  const text = `Sammel mit mir Kaffee-Stempel (${config.cafeName}): zehn trinken, der elfte ist gratis.`;
+  const text = `Sammel mit mir Kaffee-Stempel (${config.cafeName}): zehn trinken, der elfte ist gratis. Beim zweiten Besuch gibt es für uns beide einen Stempel extra.`;
   if (navigator.share) {
     try { return await navigator.share({ text, url }); }
     catch (e) { if (e.name === 'AbortError') return; }
@@ -195,7 +228,7 @@ onClick('leave', async () => {
   update(await call('leave'));
 });
 
-function forgetInvite() { invite = null; sessionStorage.removeItem(INVITE); }
+function forgetInvite() { invite = null; localStorage.removeItem(INVITE); }
 onClick('invite-yes', async () => {
   const next = await call('join', { p_code: invite.code });
   forgetInvite();
@@ -211,18 +244,15 @@ $('auth-form').addEventListener('submit', async (ev) => {
   $('auth-error').textContent = '';
   $('auth-submit').disabled = true;
   try {
-    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value });
+    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value, ...(isNew && { p_chip: chip(), p_invite: invite?.code ?? null }) });
     token = r.token;
     localStorage.setItem(TOKEN, token);
     form.reset();
-    // Wer über eine Einladung neu dazukommt, ist direkt mit auf der Karte.
-    if (isNew && invite && !invite.full) {
-      try { await call('join', { p_code: invite.code }); } catch (e) { toast(errorText(e)); }
-      forgetInvite();
-    }
+    if (isNew) forgetInvite();
     await refresh();
   } catch (e) {
-    $('auth-error').textContent = errorText(e);
+    if (e.code === 'chip_invalid') { localStorage.removeItem(CHIP); render(); toast(errorText(e)); }
+    else $('auth-error').textContent = errorText(e);
   } finally {
     $('auth-submit').disabled = false;
   }
@@ -250,13 +280,45 @@ onClick('delete', async () => {
 $('demo').hidden = !api.demo;
 if (config.operator) { $('operator').textContent = `Verantwortlich: ${config.operator}`; $('operator').hidden = false; }
 if (config.imprintUrl) { $('imprint').href = config.imprintUrl; $('imprint').hidden = false; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+if (config.address) { $('gate-address').textContent = config.address; $('gate-address').hidden = false; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(state); refresh(); } });
+setInterval(() => { if (!chip() && $('gate').hidden) render(state); }, 30_000);
+
+// In der Demo zählt jeder nachgespielte Scan als neuer Besuch.
+if (api.demo && scanned) await api.call('demo_new_visit');
+for (const [id, fn] of [['demo-fill', 'demo_fill'], ['demo-friend', 'demo_friend']]) {
+  onClick(id, async () => update(await call(fn)));
+}
+
+// Handy-Vorschau für die Demo: Karte im Wallet und Nachricht nach 4 Wochen.
+function showPhone(screen, note) {
+  $('screen-wallet').hidden = screen !== 'wallet';
+  $('screen-lock').hidden = screen !== 'lock';
+  $('phone-note').textContent = note;
+  $('phone').showModal();
+}
+$('wallet').addEventListener('click', () => {
+  const card = $('card').cloneNode(true);
+  for (const node of [card, ...card.querySelectorAll('*')]) { node.removeAttribute('id'); node.classList.remove('new'); }
+  card.querySelector('button').remove();
+  $('wallet-card').replaceChildren(card);
+  showPhone('wallet', 'Vorschau: So liegt die Karte im Wallet auf dem Handy, ganz ohne App.');
+});
+onClick('demo-weeks', async () => {
+  await api.call('demo_four_weeks');
+  const day = new Date(Date.now() + 28 * 86400_000);
+  $('lock-date').textContent = day.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  showPhone('lock', 'Vorschau: Wer 4 Wochen nicht da war, bekommt automatisch diese Nachricht. Tippe darauf.');
+});
+$('push').addEventListener('click', () => { $('phone').close(); location.search = '?chip=demo'; });
+$('phone-close').addEventListener('click', () => $('phone').close());
+$('phone').addEventListener('close', refresh);
 
 render();
 refresh();
-const code = sessionStorage.getItem(INVITE);
+const code = localStorage.getItem(INVITE);
 if (code) {
   api.call('invite_info', { p_code: code })
     .then((info) => { invite = { code, ...info }; render(); })
-    .catch((e) => { if (e.code === 'invite_invalid') sessionStorage.removeItem(INVITE); toast(errorText(e)); });
+    .catch((e) => { if (e.code === 'invite_invalid') localStorage.removeItem(INVITE); toast(errorText(e)); });
 }

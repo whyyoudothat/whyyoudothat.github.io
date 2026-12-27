@@ -2,6 +2,9 @@
 export default {
   cafeName: '[BA’RE:SE] Espressobar',
 
+  // Steht im Hinweis für Leute, die noch nicht im Café sind.
+  address: 'Neustraße 38, 46535 Dinslaken',
+
   // Verantwortlich für die Daten (steht unten auf der Seite): Name, Adresse, E-Mail.
   operator: 'BA’RE:SE Espressobar, Inhaber Francesco Ratti, Neustraße 38, 46535 Dinslaken, info@barese.de',
 

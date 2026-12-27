@@ -14,8 +14,16 @@
 </head>
 <body>
 <div id="demo" class="demo" hidden>
-  <p><b>Demo.</b> Alles bleibt nur auf diesem Gerät.</p>
-  <p><a href="?chip=demo">Chip-Scan nachspielen</a> <a href="theke.html" target="_blank" rel="noopener">Theke öffnen</a></p>
+  <p><b>Demo.</b> Alles bleibt nur auf diesem Gerät. Zum Vorführen:</p>
+  <p class="chips">
+    <a href="?chip=demo">Chip scannen</a>
+    <a href="theke.html" target="_blank" rel="noopener">Theke öffnen</a>
+    <span id="demo-more" hidden>
+      <button type="button" id="demo-fill">Karte fast voll</button>
+      <button type="button" id="demo-friend">Neuer Freund</button>
+      <button type="button" id="demo-weeks">4 Wochen später</button>
+    </span>
+  </p>
 </div>
 
 <main>
@@ -23,6 +31,14 @@
     <p class="logo"><img src="bilder/logo.webp" width="960" height="256" alt="" data-cafe></p>
     <h1>Zehn trinken, der elfte geht aufs Haus.</h1>
   </header>
+
+  <!-- Ohne Chip-Scan kommt man nicht weiter -->
+  <section id="gate" class="panel" hidden>
+    <h2 class="k">Nur im Café</h2>
+    <p id="gate-invite" hidden></p>
+    <p>Diese Seite öffnet sich nur mit dem Chip an unserer Theke. Halte dein Handy dran, dann kannst du Kaffees sammeln.</p>
+    <p id="gate-address" hidden></p>
+  </section>
 
   <!-- Einladung, wenn schon angemeldet -->
   <section id="invite" class="panel" hidden>
@@ -34,35 +50,31 @@
     </div>
   </section>
 
-  <section class="card" aria-labelledby="card-title">
+  <section id="card" class="card" hidden aria-labelledby="card-title">
     <div class="card-top">
-      <h2 id="card-title" class="k">Deine Karte</h2>
-      <p id="count" class="count"></p>
+      <img src="bilder/marke.webp" width="256" height="170" alt="">
+      <h2 id="card-title">Deine Karte</h2>
+      <p class="count"><small>Stempel</small><b id="count"></b></p>
     </div>
     <ol id="slots" class="slots"></ol>
-
     <div class="coupon" id="coupon">
-      <p id="coupon-text"></p>
+      <p><small>Prämie</small><b id="coupon-text"></b><span id="coupon-left"></span></p>
       <button class="btn" id="redeem" type="button" hidden>Einlösen</button>
     </div>
   </section>
+  <button class="btn light wide" id="wallet" type="button" hidden>Karte im Wallet ansehen</button>
 
   <!-- Aktion: stempeln -->
   <section id="act" class="panel" hidden aria-live="polite">
     <div id="act-buy" hidden>
-      <h2>Wie viele Kaffees hast du gekauft?</h2>
-      <div class="row buy">
-        <div class="stepper">
-          <button type="button" id="minus" aria-label="Einer weniger">−</button>
-          <output id="qty">1</output>
-          <button type="button" id="plus" aria-label="Einer mehr">+</button>
-        </div>
-        <button class="btn" id="buy" type="button">Kaffee gekauft</button>
-      </div>
-    </div>
-    <div id="act-scan" hidden>
       <h2>Kaffee gekauft?</h2>
-      <p>Halte dein Handy an den Chip an der Theke. Dann kannst du hier stempeln.</p>
+      <p id="buy-text"></p>
+      <button class="btn wide" id="buy" type="button">Ja, Kaffee gekauft</button>
+    </div>
+    <div id="act-done" hidden>
+      <h2>Dein Stempel ist drin</h2>
+      <p>Pro Besuch gibt es einen. Halte dein Handy beim nächsten Besuch wieder an den Chip.</p>
+      <p class="parola"><span>Dein Italienisch für heute</span><b id="parola" lang="it"></b><span id="parola-de"></span></p>
     </div>
     <div id="act-wait" hidden>
       <h2 id="wait-title"></h2>
@@ -89,15 +101,29 @@
     <button class="link" id="auth-switch" type="button"></button>
   </section>
 
-  <!-- Freunde -->
-  <section id="friends" class="friends" hidden>
+  <!-- Rang -->
+  <section id="rank" class="rank" hidden>
+    <p><b>Rang: <span id="rank-name"></span></b> <span id="rank-next"></span></p>
+    <div class="bar"><i id="rank-bar"></i></div>
+  </section>
+
+  <!-- Gemeinsame Karte -->
+  <section id="friends" class="block" hidden>
     <h2 class="k">Amici</h2>
-    <p id="friends-text"></p>
+    <p>Alle Kaffees landen auf eurer Karte. Den Gratis-Kaffee kann jeder von euch einlösen, also sprecht euch ab.</p>
     <ul id="members" class="members"></ul>
-    <div class="row">
-      <button class="btn light" id="share" type="button">Freunde einladen</button>
-      <button class="link" id="leave" type="button" hidden>Karte verlassen</button>
+    <button class="link" id="leave" type="button">Karte verlassen</button>
+  </section>
+
+  <!-- Freunde bringen Freunde mit -->
+  <section id="snow" class="block" hidden>
+    <h2 class="k">Schneeball</h2>
+    <div class="snow">
+      <div class="slope"><div class="hill"><span class="ball"><span id="ball"></span></span></div></div>
+      <p id="snow-text"></p>
     </div>
+    <p id="snow-bonus"></p>
+    <button class="btn light" id="share" type="button">Freunde einladen</button>
   </section>
 
   <details id="account" class="more" hidden>
@@ -120,13 +146,32 @@
 
   <details class="more">
     <summary>Datenschutz</summary>
-    <p>Gespeichert werden dein Name, dein Passwort (nur verschlüsselt), deine Stempel, wann du sie bekommen hast und mit wem du sammelst. Das ist nötig, damit die Karte funktioniert. Es gibt keine Werbung und kein Tracking. Damit du angemeldet bleibst, merkt sich dein Browser einen Anmelde-Schlüssel.</p>
+    <p>Gespeichert werden dein Name, dein Passwort (nur verschlüsselt), deine Stempel, wann du sie bekommen hast, mit wem du sammelst und wer dich eingeladen hat. Das ist nötig, damit die Karte funktioniert. Es gibt keine Werbung und kein Tracking. Damit du angemeldet bleibst, merkt sich dein Browser einen Anmelde-Schlüssel.</p>
     <p>Mit „Konto löschen“ verschwinden dein Name, dein Passwort und deine Anmeldung sofort. Übrig bleibt nur die anonyme Zahl der verkauften Kaffees.</p>
     <p>Die Daten liegen bei Supabase, die Seite selbst bei GitHub.</p>
     <p id="operator" hidden></p>
   </details>
   <p class="imprint"><a id="imprint" hidden>Impressum</a></p>
 </main>
+
+<!-- Handy-Vorschau, nur in der Demo -->
+<dialog id="phone" class="phone" aria-labelledby="phone-note">
+  <div class="screen" id="screen-wallet" hidden>
+    <p class="screen-title">Wallet</p>
+    <div id="wallet-card"></div>
+    <div class="stub"></div><div class="stub"></div>
+  </div>
+  <div class="screen lock" id="screen-lock" hidden>
+    <p class="lock-date" id="lock-date"></p>
+    <p class="lock-time">10:30</p>
+    <button class="push" id="push" type="button">
+      <img src="bilder/icon.png" width="192" height="192" alt="">
+      <span><b>BA’RE:SE</b><small>jetzt</small><span>Lust auf einen Caffè? Komm vorbei, heute gibt es einen Stempel extra!</span></span>
+    </button>
+  </div>
+  <p id="phone-note" class="phone-note"></p>
+  <button class="btn light wide" id="phone-close" type="button">Schließen</button>
+</dialog>
 
 <div id="toast" class="toast" role="status"></div>
 <noscript>Bitte schalte JavaScript ein, damit die Kaffeekarte funktioniert.</noscript>
