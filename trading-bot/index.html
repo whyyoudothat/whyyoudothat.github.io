@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex">
 <title>Trading-Bot</title>
 <style>
-  :root { color-scheme: light dark; --bg:#fff; --text:#191919; --text2:#666; --linie:#e4e4e4; --k2:#257de0; --bot:#f47230; --x2:#00b894; --btc:#8a8a8a; --mix:#8a8a8a; --flaeche:#f7f7f7; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#191919; --text:#efefef; --text2:#9c9c9c; --linie:#343434; --k2:#338ced; --bot:#e76624; --x2:#00a888; --btc:#8f8f8f; --mix:#8f8f8f; --flaeche:#222; } }
+  :root { color-scheme: light dark; --bg:#fff; --text:#191919; --text2:#666; --linie:#e4e4e4; --k2:#257de0; --bot:#f47230; --x2:#00b894; --btc:#8a8a8a; --mix:#8a8a8a; --k3:#f2a600; --langsam:#ee7fac; --flaeche:#f7f7f7; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#191919; --text:#efefef; --text2:#9c9c9c; --linie:#343434; --k2:#338ced; --bot:#e76624; --x2:#00a888; --btc:#8f8f8f; --mix:#8f8f8f; --k3:#d28e05; --langsam:#e24d8b; --flaeche:#222; } }
   * { box-sizing:border-box; } body { margin:0 auto; max-width:760px; padding:24px 16px 48px; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
   h1 { font-size:1.5rem; margin:0; } h2 { font-size:1.05rem; margin:36px 0 8px; } p { margin:4px 0; } .leise { color:var(--text2); font-size:.9rem; }
   #konten { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:0 24px; margin-top:20px; }
   .konto { border-top:3px solid var(--f); padding:12px 0 16px; } .konto b { display:block; font-size:1.7rem; font-weight:600; line-height:1.25; }
   .legende { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:.9rem; color:var(--text2); } .legende .mix::before, .tipp .mix::before { border-top-style:dashed !important; } .legende span::before, .tipp span::before { content:""; display:inline-block; width:14px; height:0; border-top:3px solid var(--f); margin-right:6px; vertical-align:middle; }
-  #bild { position:relative; margin-top:8px; touch-action:pan-y; } svg { display:block; width:100%; height:260px; overflow:visible; } svg text { fill:var(--text2); font-size:12px; }
+  .bild { position:relative; margin-top:8px; touch-action:pan-y; } svg { display:block; width:100%; height:260px; overflow:visible; } svg text { fill:var(--text2); font-size:12px; }
   .tipp { position:absolute; top:0; pointer-events:none; background:var(--bg); border:1px solid var(--linie); border-radius:6px; padding:8px 10px; font-size:.85rem; white-space:nowrap; } .tipp div { display:flex; justify-content:space-between; gap:14px; } .tipp span { color:var(--text2); }
   .rolle { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; } th { text-align:left; font-weight:500; color:var(--text2); } th,td { padding:7px 12px 7px 0; border-bottom:1px solid var(--linie); white-space:nowrap; } .r { text-align:right; }
   summary { cursor:pointer; padding:10px 0; } #warnung { background:var(--flaeche); padding:10px 12px; border-radius:6px; margin-top:14px; }
@@ -25,16 +25,17 @@
 <p id="warnung" hidden></p>
 <div id="konten"></div>
 <h2>Entwicklung seit dem 12. November 2026</h2>
-<div class="legende" id="legende"></div>
-<div id="bild"></div>
-<details><summary>Als Tabelle</summary><div class="rolle"><table id="tage"></table></div></details>
+<div id="teil1"></div>
+<h2>Versuch ab dem 1. Januar 2027</h2>
+<p class="leise">K3 und Langsam gegen K2, alle nach 0,15 % Kosten je Kauf oder Verkauf.</p>
+<div id="teil2"></div>
 <h2>Letzte Käufe und Verkäufe</h2>
 <div class="rolle"><table id="trades"></table></div>
-<p class="leise" style="margin-top:28px">K2 kauft nach einem Stop erst beim nächsten frischen Signal wieder. Bot kauft sofort nach. X2 macht dasselbe wie Bot mit doppeltem Einsatz und geliehenem Spielgeld. Keine Anlageberatung.</p>
+<p class="leise" style="margin-top:28px">K2 kauft nach einem Stop erst beim nächsten frischen Signal wieder. Bot kauft sofort nach. X2 macht dasselbe wie Bot mit doppeltem Einsatz und geliehenem Spielgeld. K3 wartet auf einen deutlicheren Trend, Langsam entscheidet einmal am Tag. Beide sind ein Versuch und nicht bewiesen besser. Keine Anlageberatung.</p>
 <script>
 const QUELLE = "https://raw.githubusercontent.com/whyyoudothat/whyyoudothat.github.io/bot-daten/stand.json";
-const KONTEN = [["k2","K2","1 % Risiko, kein Nachkauf"],["bot","Bot","1 % Risiko"],["x2","X2","2 % Risiko, mit Hebel"]];
-const AB = "2026-11-12", $ = (id) => document.getElementById(id);
+const KONTEN = [["k2","K2","1 % Risiko, kein Nachkauf"],["bot","Bot","1 % Risiko"],["x2","X2","2 % Risiko, mit Hebel"],["k3","K3","Versuch, mit Sicherheitsabstand"],["langsam","Langsam","Versuch, nur BTC und ETH"]];
+const AB = "2026-11-12", START2 = "2026-12-31", $ = (id) => document.getElementById(id);
 const euro = (x) => x.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 const proz = (x) => !Number.isFinite(x) ? "–" : (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}) + " %";
 const tag = (d) => d.slice(8,10) + "." + d.slice(5,7) + ".";
@@ -54,28 +55,40 @@ function zeigen(s) {
   if (s.ersatz) { $("warnung").hidden = false; $("warnung").textContent = "Der aktuelle Stand ist gerade nicht abrufbar. Du siehst den Stand vom Umzug des Bots."; }
   else if (alt > 14) { $("warnung").hidden = false; $("warnung").textContent = "Der letzte Lauf ist " + Math.round(alt) + " Stunden her. Beim nächsten Lauf holt der Bot alles nach."; }
   for (const [id, name, info] of KONTEN) {
-    const z = s.konten[id]; let w = z.bargeld; for (const c in z.positionen) w += z.positionen[c].menge * s.preise[c];
+    const z = s.konten[id], neu = id === "k3" || id === "langsam";
+    if (neu && !Object.keys(z?.verlauf ?? {}).length) {
+      const k = el("div", null, "konto"); k.style.setProperty("--f", `var(--${id})`);
+      k.append(el("div", name + " (" + info + ")", "leise"), el("b", euro(1000)), el("div", "Startet am 1. Januar 2027")); $("konten").append(k); continue;
+    }
+    let w = z.bargeld; for (const c in z.positionen) w += z.positionen[c].menge * s.preise[c];
     const k = el("div", null, "konto"); k.style.setProperty("--f", `var(--${id})`);
     const offen = Object.keys(z.positionen).join(", ") || "nichts";
     k.append(el("div", name + " (" + info + ")", "leise"), el("b", euro(w)), el("div", proz(w / 10 - 100) + " seit Start"),
-      el("div", "Mit Gebühren: " + euro(w - z.gebuehren), "leise"), el("div", z.trades + " Trades, " + z.gewinner + " mit Gewinn", "leise"), el("div", "Offen: " + offen, "leise"));
+      el("div", neu ? "Gebühren schon abgezogen" : "Mit Gebühren: " + euro(w - z.gebuehren), "leise"), el("div", z.trades + " Trades, " + z.gewinner + " mit Gewinn", "leise"), el("div", "Offen: " + offen, "leise"));
     if (z.notaus) k.append(el("div", "Notaus: handelt nicht mehr"));
     $("konten").append(k);
   }
-  const tage = Object.keys(s.btc).filter((d) => d >= AB).sort();
-  // Fairer Massstab: so viel Bitcoin, wie K2 im Schnitt investiert ist, ohne jede Regel
-  const mix = {}; tage.forEach((d, i) => { mix[d] = i ? mix[tage[i - 1]] * (1 + 0.3 * (s.btc[d] / s.btc[tage[i - 1]] - 1)) : 1; });
-  const reihen = [...KONTEN.map(([id, name]) => [id, name, s.konten[id].verlauf]), ["btc", "Bitcoin halten", s.btc], ["mix", "30 % Bitcoin, 70 % Bargeld", mix]]
-    .map(([id, name, v]) => ({ id, name, w: tage.map((d) => (v[d] / v[tage.find((t) => v[t])] - 1) * 100) }));
-  for (const r of reihen) { const e = el("span", r.name, r.id); e.style.setProperty("--f", `var(--${r.id})`); $("legende").append(e); }
-  $("tage").append(zeile(["Tag", ...reihen.map((r) => r.name)], "th", [1,2,3,4,5]), ...tage.map((d, i) => zeile([tag(d) + d.slice(0,4), ...reihen.map((r) => proz(r.w[i]))], "td", [1,2,3,4,5])).reverse());
-  bild(tage, reihen);
-  const alle = KONTEN.flatMap(([id, name]) => s.konten[id].journal.map((j) => ({ ...j, name }))).sort((a, b) => b.zeit.localeCompare(a.zeit)).slice(0, 30);
+  abschnitt($("teil1"), s, AB, ["k2", "bot", "x2"], (id) => s.konten[id].verlauf);
+  if (Object.keys(s.btc).some((d) => d > START2)) abschnitt($("teil2"), s, START2, ["k2", "k3", "langsam"], (id) => ({ ...(id === "k2" ? {} : { [START2]: 1000 }), ...s.konten[id].netto }));
+  else $("teil2").append(el("p", "Hier erscheint ab dem 1. Januar das Diagramm.", "leise"));
+  const alle = KONTEN.flatMap(([id, name]) => (s.konten[id]?.journal ?? []).map((j) => ({ ...j, name }))).sort((a, b) => b.zeit.localeCompare(a.zeit)).slice(0, 30);
   $("trades").append(zeile(["Zeit (UTC)", "Konto", "Was", "Kurs", "Ergebnis", "Grund"], "th", [3,4]), ...alle.map((j) => zeile([tag(j.zeit) + " " + j.zeit.slice(11), j.name, j.art + " " + j.coin,
     j.preis.toLocaleString("de-DE",{maximumFractionDigits:2}), j.gewinn == null ? "" : euro(j.gewinn), j.grund], "td", [3,4])));
 }
-function bild(tage, reihen) {
-  const box = $("bild"), H = 260, L = 48, R = 8, O = 10, U = 24;
+function abschnitt(ziel, s, ab, ids, werte) {
+  const legende = el("div", null, "legende"), box = el("div", null, "bild"), mehr = el("details"), rolle = el("div", null, "rolle"), tabelle = el("table");
+  rolle.append(tabelle); mehr.append(el("summary", "Als Tabelle"), rolle); ziel.append(legende, box, mehr);
+  const tage = Object.keys(s.btc).filter((d) => d >= ab).sort();
+  // Fairer Massstab: so viel Bitcoin, wie K2 im Schnitt investiert ist, ohne jede Regel
+  const mix = {}; tage.forEach((d, i) => { mix[d] = i ? mix[tage[i - 1]] * (1 + 0.3 * (s.btc[d] / s.btc[tage[i - 1]] - 1)) : 1; });
+  const reihen = [...KONTEN.filter(([id]) => ids.includes(id)).map(([id, name]) => [id, name, werte(id)]), ["btc", "Bitcoin halten", s.btc], ["mix", "30 % Bitcoin, 70 % Bargeld", mix]]
+    .map(([id, name, v]) => ({ id, name, w: tage.map((d) => (v[d] / v[tage.find((t) => v[t])] - 1) * 100) }));
+  for (const r of reihen) { const e = el("span", r.name, r.id); e.style.setProperty("--f", `var(--${r.id})`); legende.append(e); }
+  tabelle.append(zeile(["Tag", ...reihen.map((r) => r.name)], "th", [1,2,3,4,5]), ...tage.map((d, i) => zeile([tag(d) + d.slice(0,4), ...reihen.map((r) => proz(r.w[i]))], "td", [1,2,3,4,5])).reverse());
+  bild(box, tage, reihen);
+}
+function bild(box, tage, reihen) {
+  const H = 260, L = 48, R = 8, O = 10, U = 24;
   const alle = reihen.flatMap((r) => r.w).filter(Number.isFinite); let lo = Math.min(0, ...alle), hi = Math.max(0, ...alle);
   const st = [1,2,5,10,20,50,100,200,500].find((x) => (hi - lo) / x <= 5) || 1000; lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
   const malen = () => {

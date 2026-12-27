@@ -66,7 +66,8 @@ class Nachspielen(unittest.TestCase):
         for saat in range(4):
             m = welt(saat=saat); s = frisch(m); bot.abspielen(s, m, START + 72 * H4)
             for name, z in s["konten"].items():
-                offen = sum(p["menge"] * (s["preise"][c] - p["einstieg"]) for c, p in z["positionen"].items())
+                kauf = bot.KOSTEN_NEU if bot.KONTEN[name].get("netto") else 0        # Kaufkosten offener Positionen
+                offen = sum(p["menge"] * (s["preise"][c] - p["einstieg"] * (1 + kauf)) for c, p in z["positionen"].items())
                 gewinne = sum(j.get("gewinn", 0) for j in z["journal"])
                 self.assertAlmostEqual(bot.wert(z, s["preise"]), 1000 + gewinne + offen - z["zinsen"], delta=0.5)
 
@@ -172,6 +173,46 @@ class Regeln(unittest.TestCase):
         m = welt()["BTC"]["h4"]; self.assertIsNotNone(bot.signal(m, START)); del m[START - H4]; self.assertIsNone(bot.signal(m, START))
 
 
+class NeueKonten(unittest.TestCase):
+    AB = bot.KONTEN["k3"]["ab"]
+
+    def test_starten_erst_am_ersten_januar(self):
+        global START
+        alt, START = START, self.AB - 2 * 6 * H4
+        try: m = welt(tage=4, saat=2, vorlauf=1600)
+        finally: START = alt
+        s = frisch(m, self.AB - 2 * 6 * H4); bot.abspielen(s, m, self.AB)
+        self.assertEqual([s["konten"][k]["verlauf"] for k in ("k3", "langsam")], [{}, {}])
+        bot.abspielen(s, m, self.AB + bot.TAG)
+        self.assertEqual([list(s["konten"][k]["verlauf"]) for k in ("k3", "langsam")], [["2027-01-01"]] * 2)
+
+    def test_nach_dem_start_fehlend_ist_ein_fehler(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "stand.json")
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "start.json"), encoding="utf-8") as f: s = json.load(f)
+            s["zeit"] = self.AB + M5; echt = bot.time.time; bot.time.time = lambda: (self.AB + bot.TAG) / 1000
+            try:
+                with open(p, "w") as f: json.dump(s, f)
+                self.assertRaises(bot.Fehler, bot.laden, p)
+            finally: bot.time.time = echt
+
+    def test_kosten_gehen_sofort_vom_bargeld_ab(self):
+        z, r, p = bot.neues_konto(), bot.KONTEN["k3"], {c: 100.0 for c in COINS}
+        bot.kaufen(z, r, "BTC", 100.0, 5.0, p, START); m = z["positionen"]["BTC"]["menge"]
+        self.assertAlmostEqual(z["bargeld"], 1000 - m * 100 * 1.0015)
+        bot.verkaufen(z, "BTC", 95 * 0.999, "Stop", START, r)
+        self.assertAlmostEqual(z["bargeld"], 990, places=3)            # genau 1 % Risiko, Kosten eingeschlossen
+        self.assertAlmostEqual(z["journal"][-1]["gewinn"], -10, places=1)
+
+    def test_langsam_verkauft_zuerst_und_handelt_erst_ab_20_prozent(self):
+        z, r, p = bot.neues_konto(), bot.KONTEN["langsam"], {c: 100.0 for c in COINS}
+        bot.umschichten(z, r, {"BTC": 0.5, "ETH": 0.4}, p, START); n = len(z["journal"])
+        bot.umschichten(z, r, {"BTC": 0.45, "ETH": 0.42}, p, START); self.assertEqual(len(z["journal"]), n)
+        bot.umschichten(z, r, {"BTC": 0.0, "ETH": 0.6}, p, START)
+        self.assertEqual([j["art"] for j in z["journal"][n:]], ["Verkauf", "Kauf"]); self.assertNotIn("BTC", z["positionen"])
+        self.assertGreaterEqual(z["bargeld"], 0)
+
+
 class Datei(unittest.TestCase):
     def test_kaputt_oder_weg_legt_kein_neues_konto_an(self):
         with tempfile.TemporaryDirectory() as d:
@@ -187,7 +228,7 @@ class Datei(unittest.TestCase):
     def test_startstand_vom_server(self):
         s = bot.laden(os.path.join(os.path.dirname(os.path.abspath(__file__)), "start.json"))
         w = {n: round(bot.wert(z, s["preise"]), 2) for n, z in s["konten"].items()}
-        self.assertEqual(w, {"bot": 821.31, "k2": 944.26, "x2": 931.11})
+        self.assertEqual(w, {"bot": 821.31, "k2": 944.26, "x2": 931.11, "k3": 1000.0, "langsam": 1000.0})
 
     def test_unplausible_kurse_werden_abgelehnt(self):
         alt, bot._abruf = bot._abruf, lambda p: [[START, "100", "90", "95", "99"]]
