@@ -45,6 +45,16 @@ Theken-Passwort ist `demo`. Ohne `?demo` läuft die Seite mit der echten Datenba
    beschreiben, sonst mit der App „NFC Tools“. Mit einem anderen Handy testen, dann **sperren**, damit
    ihn niemand überschreiben kann.
 
+## Auf barese.de/karte legen
+
+1. `kaffee/paket.sh` ausführen, das baut `karte.zip` (nur die Dateien, die die Seite braucht).
+2. Beim Webhoster von barese.de im Dateimanager den Ordner der Webseite öffnen (meist `public_html`),
+   `karte.zip` hochladen und dort entpacken. Es entsteht der Ordner `karte`. WordPress bleibt unberührt.
+3. `https://www.barese.de/karte/theke.html` öffnen, anmelden und **erst jetzt** den Chip mit der Adresse von
+   dort beschreiben.
+
+Nach Änderungen im Repo das Paket neu bauen und wieder hochladen.
+
 ## Wie sicher ist das?
 
 Ein normaler NFC-Chip enthält immer dieselbe Adresse. Wer sie sich abschreibt, könnte die Seite auch zu Hause

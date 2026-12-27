@@ -280,6 +280,7 @@ onClick('delete', async () => {
 
 $('demo').hidden = !api.demo;
 if (config.operator) { $('operator').textContent = `Verantwortlich: ${config.operator}`; $('operator').hidden = false; }
+$('host').textContent = location.hostname.endsWith('.github.io') ? 'bei GitHub' : `auf ${location.hostname}`;
 if (config.imprintUrl) { $('imprint').href = config.imprintUrl; $('imprint').hidden = false; }
 if (config.address) { $('gate-address').textContent = config.address; $('gate-address').hidden = false; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(state); refresh(); } });

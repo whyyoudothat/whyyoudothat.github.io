@@ -2,6 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>
+// Immer mit www, sonst merkt sich das Handy zwei getrennte Anmeldungen.
+if (location.hostname === 'barese.de') location.replace(location.href.replace('//barese.de', '//www.barese.de'));
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1a1a1a">
 <meta name="robots" content="noindex">

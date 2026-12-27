@@ -2,6 +2,10 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<script>
+// Immer mit www, sonst merkt sich das Handy zwei getrennte Anmeldungen.
+if (location.hostname === 'barese.de') location.replace(location.href.replace('//barese.de', '//www.barese.de'));
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1a1a1a">
 <meta name="robots" content="noindex">
@@ -148,7 +152,7 @@
     <summary>Datenschutz</summary>
     <p>Gespeichert werden dein Name, dein Passwort (nur verschlüsselt), deine Stempel, wann du sie bekommen hast, mit wem du sammelst und wer dich eingeladen hat. Das ist nötig, damit die Karte funktioniert. Es gibt keine Werbung und kein Tracking. Damit du angemeldet bleibst, merkt sich dein Browser einen Anmelde-Schlüssel.</p>
     <p>Mit „Konto löschen“ verschwinden dein Name, dein Passwort und deine Anmeldung sofort. Übrig bleibt nur die anonyme Zahl der verkauften Kaffees.</p>
-    <p>Die Daten liegen bei Supabase, die Seite selbst bei GitHub.</p>
+    <p>Die Daten liegen bei Supabase, die Seite selbst <span id="host"></span>.</p>
     <p id="operator" hidden></p>
   </details>
   <p class="imprint"><a id="imprint" hidden>Impressum</a></p>
