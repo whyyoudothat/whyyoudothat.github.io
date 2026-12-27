@@ -11,8 +11,8 @@ export default {
   // Link zum Impressum (unten auf der Seite). Leer lassen, wenn es keins gibt.
   imprintUrl: 'https://www.barese.de/impressum',
 
-  // Aus Supabase. Solange beide leer sind, läuft die Seite als Demo nur auf dem eigenen Gerät.
+  // Aus Supabase. Mit ?demo in der Adresse (oder wenn beide leer sind) läuft die Demo nur auf dem eigenen Gerät.
   // Der "publishable" (oder "anon") Key darf öffentlich sein, der "secret"/"service_role" Key NIEMALS.
-  supabaseUrl: '',
-  supabaseKey: '',
+  supabaseUrl: 'https://wrdcqteiaqdqxqedjkvm.supabase.co',
+  supabaseKey: 'sb_publishable_lVf5qaMURcFRET6CcgoUBw_CuwSIbu7',
 };

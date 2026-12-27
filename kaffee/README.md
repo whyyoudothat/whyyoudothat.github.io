@@ -6,8 +6,8 @@ Stempelkarte fürs Handy. Kunden halten ihr Handy an einen NFC-Chip an der Theke
 - Kundenseite: `https://whyyoudothat.github.io/kaffee/`
 - Theke: `https://whyyoudothat.github.io/kaffee/theke.html`
 
-Ohne Einrichtung läuft alles als **Demo**: Die Daten bleiben nur im eigenen Browser, das
-Theken-Passwort ist `demo`. Zum Ausprobieren Kundenseite und Theke in zwei Tabs öffnen.
+**Demo zum Vorführen:** `https://whyyoudothat.github.io/kaffee/?demo`. Die Daten bleiben nur im eigenen Browser, das
+Theken-Passwort ist `demo`. Ohne `?demo` läuft die Seite mit der echten Datenbank.
 
 ## Regeln
 

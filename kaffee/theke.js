@@ -3,7 +3,7 @@ import { createApi, errorText } from './api.js';
 import { $, el, toast, copy, rank } from './ui.js';
 
 const api = createApi(config);
-const TOKEN = 'kaffee-theke';
+const TOKEN = api.demo ? 'demo-kaffee-theke' : 'kaffee-theke';
 const title = document.title;
 let token = localStorage.getItem(TOKEN);
 let state = null, known = null, poll, audio;
@@ -88,7 +88,7 @@ function render() {
   $('customers').textContent = state.customers;
   $('chip-url').textContent = chipUrl();
 }
-const chipUrl = () => new URL(`./?chip=${state.chip_code}`, location.href).href;
+const chipUrl = () => new URL(`./?${api.demo ? 'demo&' : ''}chip=${state.chip_code}`, location.href).href;
 
 $('login-form').addEventListener('submit', async (ev) => {
   ev.preventDefault();

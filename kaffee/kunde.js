@@ -4,7 +4,8 @@ import { $, el, toast, cup, initials, copy, rank } from './ui.js';
 import PAROLE from './parole.js';
 
 const api = createApi(config);
-const TOKEN = 'kaffee-token', CHIP = 'kaffee-chip', INVITE = 'kaffee-einladung';
+const own = (key) => (api.demo ? `demo-${key}` : key);  // Demo und echte Karte nicht vermischen
+const TOKEN = own('kaffee-token'), CHIP = own('kaffee-chip'), INVITE = own('kaffee-einladung');
 const CHIP_MS = 30 * 60_000;  // so lange bleibt die Seite nach einem Scan offen
 
 let token = localStorage.getItem(TOKEN);
@@ -215,7 +216,7 @@ onClick('redeem', async () => {
 onClick('cancel', async () => { waitingFor = null; update(await call('cancel')); });
 
 onClick('share', async () => {
-  const url = `${location.origin}${location.pathname}?einladung=${state.invite_code}`;
+  const url = `${location.origin}${location.pathname}?${api.demo ? 'demo&' : ''}einladung=${state.invite_code}`;
   const text = `Sammel mit mir Kaffee-Stempel (${config.cafeName}): zehn trinken, der elfte ist gratis. Beim zweiten Besuch gibt es für uns beide einen Stempel extra.`;
   if (navigator.share) {
     try { return await navigator.share({ text, url }); }
@@ -244,7 +245,7 @@ $('auth-form').addEventListener('submit', async (ev) => {
   $('auth-error').textContent = '';
   $('auth-submit').disabled = true;
   try {
-    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value, ...(isNew && { p_chip: chip(), p_invite: invite?.code ?? null }) });
+    const r = await api.call(isNew ? 'register' : 'login', { p_name: form.name.value, p_password: form.password.value, ...(isNew && { p_chip: chip(), p_invite: localStorage.getItem(INVITE) }) });
     token = r.token;
     localStorage.setItem(TOKEN, token);
     form.reset();
@@ -310,7 +311,7 @@ onClick('demo-weeks', async () => {
   $('lock-date').textContent = day.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   showPhone('lock', 'Vorschau: Wer 4 Wochen nicht da war, bekommt automatisch diese Nachricht. Tippe darauf.');
 });
-$('push').addEventListener('click', () => { $('phone').close(); location.search = '?chip=demo'; });
+$('push').addEventListener('click', () => { $('phone').close(); location.search = '?demo&chip=demo'; });
 $('phone-close').addEventListener('click', () => $('phone').close());
 $('phone').addEventListener('close', refresh);
 
